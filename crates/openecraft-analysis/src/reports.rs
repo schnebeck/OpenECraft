@@ -1038,7 +1038,8 @@ pub(crate) fn connection_cells(prj: &Project, c: &Connection) -> [String; 10] {
         c.cross_section.clone(),
         c.cable.clone(),
         c.core.clone(),
-        c.wire_type.clone(),
+        // A jumper between two terminals by its kind, instead of a wire.
+        if c.joint.is_empty() { c.wire_type.clone() } else { openecraft_core::strips::joint_title(c.joint).to_string() },
     ]
 }
 

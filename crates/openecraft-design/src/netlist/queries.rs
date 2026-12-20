@@ -13,7 +13,7 @@
 //! - `page_connections(page)`: the page as the connections read it, the placement of the
 //!   symbols none of which connects to anything set aside, so that moving one does not
 //!   change it.
-//! - `connections`: [`connections`] over both netlists, those pages and the rest of the project.
+//! - `connections`: [`connections`] over both netlists, those pages and the rest of the project (the jumpers of the strips among it).
 //!
 //! [`Netlist::build`] (every page scanned, nothing kept) stays beside it as the oracle of
 //! the equality tests and the answer when a query is cancelled.

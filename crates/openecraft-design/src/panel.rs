@@ -1933,7 +1933,8 @@ pub fn wire_connections(prj: &Project, conns: &[Connection]) -> Wired {
     let pos = positions(&prj.layout);
     // The links of one device made already (a schematic may run through one twice).
     let mut linked: HashSet<(String, String)> = HashSet::new();
-    for (n, c) in conns.iter().enumerate() {
+    // Terminals joined by a jumper or the mounting rail take no wire.
+    for (n, c) in conns.iter().enumerate().filter(|(_, c)| c.joint.is_empty()) {
         let sa = &prj.pages[c.a.page].symbols[c.a.sym];
         let sb = &prj.pages[c.b.page].symbols[c.b.sym];
         let from = crate::netlist::pin_designation(prj, c.a);

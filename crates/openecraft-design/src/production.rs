@@ -1291,7 +1291,7 @@ impl Ends {
 
     /// The ends of the connections of a project, cable cores included.
     pub fn new(prj: &Project, conns: &[crate::netlist::Connection]) -> Ends {
-        Ends::of(conns.iter().map(|c| (crate::netlist::pin_designation(prj, c.a), crate::netlist::pin_designation(prj, c.b), c.cross_section.clone())))
+        Ends::of(conns.iter().filter(|c| c.joint.is_empty()).map(|c| (crate::netlist::pin_designation(prj, c.a), crate::netlist::pin_designation(prj, c.b), c.cross_section.clone())))
     }
 
     /// The far ends and cross-sections of the wires at the connection point `at`.

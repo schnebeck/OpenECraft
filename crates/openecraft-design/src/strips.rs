@@ -4,7 +4,7 @@
 
 use openecraft_i18n::{tr, tr_fmt};
 use crate::model::*;
-use crate::netlist::{pin_designation, Netlist};
+use crate::netlist::{PinRef, pin_designation, Netlist};
 use crate::parts::FnKind;
 use crate::symbols::Func;
 
@@ -1008,6 +1008,11 @@ pub fn jumper_kind_title(k: JumperKind) -> &'static str {
     k.title()
 }
 
+/// Name of what joins two terminals without a wire ([`crate::netlist::Connection::joint`]).
+pub fn joint_title(code: &str) -> &'static str {
+    JumperKind::from_code(code).map_or_else(|| tr("mounting rail"), JumperKind::title)
+}
+
 /// Poles of a jumper part (tech data `Poles: 3`).
 fn poles(prj: &Project, number: &str) -> u32 {
     part_by_number(prj, number).and_then(|p| p.tech_value("Poles")).and_then(|v| v.trim().parse().ok()).unwrap_or(0)
@@ -1181,6 +1186,11 @@ pub fn on_rail(prj: &Project, strip: &str, key: &str) -> bool {
 /// The terminals each jumper of all strips joins ([`chains`]): (strip, terminal keys), the keys
 /// on the pages, so that the netlist joins them as before.
 pub fn jumper_groups(prj: &Project) -> Vec<(String, Vec<String>)> {
+    jumper_joints(prj).into_iter().map(|(strip, _, keys)| (strip, keys)).collect()
+}
+
+/// [`jumper_groups`] with the kind of each jumper.
+fn jumper_joints(prj: &Project) -> Vec<(String, JumperKind, Vec<String>)> {
     let linked: std::collections::HashSet<&str> = prj.strips.iter().filter(|(_, d)| !d.links.is_empty()).map(|(s, _)| s.as_str()).collect();
     if linked.is_empty() {
         return Vec::new();
@@ -1190,9 +1200,104 @@ pub fn jumper_groups(prj: &Project) -> Vec<(String, Vec<String>)> {
     let mut v = Vec::new();
     for (strip, data) in prj.strips.iter().filter(|(_, d)| !d.links.is_empty()) {
         let list = lists.get(strip.as_str()).map_or(&[][..], Vec::as_slice);
-        v.extend(chains_of(list, &data.links).into_iter().filter(|c| c.keys.len() > 1).map(|c| (strip.clone(), c.keys)));
+        v.extend(chains_of(list, &data.links).into_iter().filter(|c| c.keys.len() > 1).map(|c| (strip.clone(), c.kind, c.keys)));
     }
     v
+}
+
+/// What connects terminals with each other without a wire: the jumpers of the strips (but not
+/// wire jumpers, which are wires) and the mounting rail of the PE terminals. The wiring sets no
+/// wire between two terminals joined like this.
+#[derive(Default)]
+pub struct Joints {
+    /// The joints each terminal (strip, key) is on, as indexes into `joints`.
+    on: std::collections::HashMap<(String, String), Vec<usize>>,
+    /// The code of each joint ([`JumperKind::code`], [`JumperKind::RAIL`]) and the group of
+    /// joints that share terminals: all their terminals are connected.
+    joints: Vec<(&'static str, usize)>,
+}
+
+impl Joints {
+    pub fn new(prj: &Project) -> Joints {
+        let mut out = Joints::default();
+        for (strip, kind, keys) in jumper_joints(prj).into_iter().filter(|(_, kind, _)| *kind != JumperKind::Wire) {
+            out.join(kind.code(), keys.into_iter().map(|k| (strip.clone(), k)));
+        }
+        for rail in rail_groups(prj) {
+            out.join(JumperKind::RAIL, rail.into_iter());
+        }
+        out
+    }
+
+    fn join(&mut self, code: &'static str, terminals: impl Iterator<Item = (String, String)>) {
+        let n = self.joints.len();
+        self.joints.push((code, n));
+        for t in terminals {
+            let on = self.on.entry(t).or_default();
+            let met = on.first().map(|&j| self.joints[j].1);
+            on.push(n);
+            // Two joints on one terminal connect the terminals of both.
+            if let Some(met) = met {
+                let own = self.joints[n].1;
+                self.joints.iter_mut().filter(|j| j.1 == own).for_each(|j| j.1 = met);
+            }
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.joints.is_empty()
+    }
+
+    fn of(&self, prj: &Project, p: PinRef) -> Option<&Vec<usize>> {
+        let s = &prj.pages[p.page].symbols[p.sym];
+        if self.is_empty() || !is_terminal(prj, s) {
+            return None;
+        }
+        self.on.get(&(s.tag.clone(), prj.terminal_key(s)))
+    }
+
+    /// The terminals connected with the one of `p`, as a number they share.
+    fn group(&self, prj: &Project, p: PinRef) -> Option<usize> {
+        self.of(prj, p).and_then(|on| on.first()).map(|&j| self.joints[j].1)
+    }
+
+    /// The code of what connects the terminals of `a` and `b`: the joint both are on, else the
+    /// first of `a` (two jumpers that meet at a terminal between them). `None`: not connected,
+    /// or two points of one terminal.
+    pub fn between(&self, prj: &Project, a: PinRef, b: PinRef) -> Option<&'static str> {
+        let (on_a, on_b) = (self.of(prj, a)?, self.of(prj, b)?);
+        let key = |p: PinRef| (&prj.pages[p.page].symbols[p.sym].tag, prj.terminal_key(&prj.pages[p.page].symbols[p.sym]));
+        if key(a) == key(b) || self.group(prj, a) != self.group(prj, b) {
+            return None;
+        }
+        on_a.iter().find(|j| on_b.contains(j)).or(on_a.first()).map(|&j| self.joints[j].0)
+    }
+}
+
+/// The connection points a chain of wires has reached, those joined without a wire
+/// ([`Joints`]) with each other from the start.
+pub struct Reached {
+    group: std::collections::HashMap<(usize, usize, usize), usize>,
+}
+
+impl Reached {
+    pub fn new(prj: &Project, joints: &Joints, pairs: &[[PinRef; 2]]) -> Reached {
+        let mut group = std::collections::HashMap::new();
+        let mut first: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
+        for p in pairs.iter().flatten() {
+            let n = group.len();
+            let own = joints.group(prj, *p).map_or(n, |g| *first.entry(g).or_insert(n));
+            group.entry((p.page, p.sym, p.pin)).or_insert(own);
+        }
+        Reached { group }
+    }
+
+    /// Adds the wire `pair`; whether its ends were not connected yet.
+    pub fn add(&mut self, pair: &[PinRef; 2]) -> bool {
+        let [Some(a), Some(b)] = pair.map(|p| self.group.get(&(p.page, p.sym, p.pin)).copied()) else { return true };
+        self.group.values_mut().filter(|g| **g == b).for_each(|g| *g = a);
+        a != b
+    }
 }
 
 /// The terminals a jumper joins to others, by page and symbol index: those with the keys of

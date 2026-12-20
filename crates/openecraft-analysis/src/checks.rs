@@ -1218,7 +1218,7 @@ fn check_clamp_wires(prj: &Project, conns: &[openecraft_core::netlist::Connectio
     /// The point, the symbol showing it and the cross-sections of its wires.
     type Clamp = (openecraft_parts::ConnectionPoint, (usize, u64), Vec<String>);
     let mut points: BTreeMap<String, Clamp> = BTreeMap::new();
-    for c in conns {
+    for c in conns.iter().filter(|c| c.joint.is_empty()) {
         for end in [c.a, c.b] {
             if let Some((at, point)) = clamp_at(prj, end) {
                 let target = (end.page, prj.pages[end.page].symbols[end.sym].id);
@@ -1258,7 +1258,7 @@ fn check_clamp_wires(prj: &Project, conns: &[openecraft_core::netlist::Connectio
 fn check_terminal_clamps(prj: &Project, conns: &[openecraft_core::netlist::Connection], ends: &openecraft_core::production::Ends) -> Vec<Issue> {
     // The far ends of the wires at each clamp.
     let mut wires: BTreeMap<(usize, usize, usize), Vec<String>> = BTreeMap::new();
-    for c in conns {
+    for c in conns.iter().filter(|c| c.joint.is_empty()) {
         for (end, far) in [(c.a, c.b), (c.b, c.a)] {
             let s = &prj.pages[end.page].symbols[end.sym];
             if s.tag.is_empty() || prj.symbol(&s.sym).map(|d| s.func(&d)) != Some(Func::Terminal) || clamp_at(prj, end).is_some() {

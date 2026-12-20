@@ -1394,3 +1394,70 @@ fn a_jumper_of_a_terminal_parked_in_an_option_is_kept_and_is_no_loose_end() {
     openecraft_core::options::set_active(&mut prj, "A", true).unwrap();
     assert_eq!(numbers(&prj), [("2".to_string(), 1), ("3".to_string(), 1)]);
 }
+
+/// Terminals -X1:1 … 3 and the devices -K1 and -K2 in a row (1, K1, 2, K2, 3), their upper connection
+/// points on one line, so that the wires are chained from left to right.
+fn on_one_line() -> Project {
+    let mut prj = Project::default();
+    let mut points = Vec::new();
+    for (i, (sym, tag, label)) in [("term", "-X1", "1"), ("coil", "-K1", ""), ("term", "-X1", "2"), ("coil", "-K2", ""), ("term", "-X1", "3")].into_iter().enumerate() {
+        let (pos, def) = (openecraft_core::geom::p(40.0 + 20.0 * i as f32, 60.0), prj.symbol(sym).expect("symbol"));
+        points.push(def.pin_world(0, pos, 0, false));
+        prj.pages[0].symbols.push(SymbolInst { id: 1 + i as u64, sym: sym.into(), tag: tag.into(), label: label.into(), pos, ..Default::default() });
+    }
+    for (i, w) in points.windows(2).enumerate() {
+        prj.pages[0].wires.push(Wire { id: 100 + i as u64, a: w[0], b: w[1], ..Default::default() });
+    }
+    prj
+}
+
+/// The connections of `prj`: from, to, what joins them.
+fn joined(prj: &Project) -> Vec<(String, String, &'static str)> {
+    let (nl, open) = (Netlist::build(prj, true), Netlist::build(prj, false));
+    let mut v: Vec<_> = openecraft_core::netlist::connections(prj, &nl, &open)
+        .iter()
+        .map(|c| {
+            let mut ends = [pin_designation(prj, c.a), pin_designation(prj, c.b)].map(|e| e.trim_end_matches(":A1").to_string());
+            ends.sort();
+            let [a, b] = ends;
+            (a, b, c.joint)
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+fn links(v: &[(&str, &str, &'static str)]) -> Vec<(String, String, &'static str)> {
+    v.iter().map(|(a, b, j)| (a.to_string(), b.to_string(), *j)).collect()
+}
+
+#[test]
+fn a_chain_takes_no_second_wire_to_jumpered_terminals() {
+    let mut prj = on_one_line();
+    let all = [("-K1", "-X1:1", ""), ("-K1", "-X1:2", ""), ("-K2", "-X1:2", ""), ("-K2", "-X1:3", "")];
+    assert_eq!(joined(&prj), links(&all), "without a jumper every device is wired to the next");
+    jumper(&mut prj, 1, &["1", "2", "3"]);
+    assert_eq!(joined(&prj), links(&[("-K1", "-X1:1", ""), ("-K2", "-X1:2", "")]), "one wire to each device");
+    // A wire jumper is a wire: nothing is saved.
+    set_jumper_kind(&mut prj, "-X1", 1, JumperKind::Wire).unwrap();
+    assert_eq!(joined(&prj), links(&all));
+}
+
+#[test]
+fn a_line_between_jumpered_terminals_is_the_jumper() {
+    let mut prj = on_one_line();
+    // Without the devices the line runs from terminal to terminal.
+    prj.pages[0].symbols.retain(|s| s.sym == "term");
+    prj.pages[0].wires.iter_mut().for_each(|w| w.cross_section = "1.5 mm²".into());
+    assert_eq!(joined(&prj), links(&[("-X1:1", "-X1:2", ""), ("-X1:2", "-X1:3", "")]));
+    jumper(&mut prj, 1, &["1", "2"]);
+    assert_eq!(joined(&prj), links(&[("-X1:1", "-X1:2", "plug_in"), ("-X1:2", "-X1:3", "")]), "terminal 3 is not on the jumper");
+    let an = openecraft_core::analysis::Analysis::build(&prj);
+    let drawn = an.connections.iter().find(|c| c.joint == "plug_in").expect("the jumper");
+    assert_eq!((drawn.cross_section.as_str(), drawn.color.as_str()), ("", ""), "a jumper has no conductor");
+    let open: Vec<_> = an.open_wires.iter().map(|w| w.to.as_str()).collect();
+    assert_eq!(open.len(), 1, "only the wire to terminal 3 is wired in the cabinet: {open:?}");
+    // A core of a cable stays a core, whatever else joins its ends.
+    prj.pages[0].wires.iter_mut().for_each(|w| w.set_cable("-W1"));
+    assert!(joined(&prj).iter().all(|c| c.2.is_empty()));
+}

@@ -61,7 +61,7 @@ pub fn markers(prj: &Project, idx: &Index, conns: &[Connection]) -> Vec<Marker> 
             }
         }
     }
-    for c in conns.iter().filter(|c| c.cable.is_empty()) {
+    for c in conns.iter().filter(|c| c.cable.is_empty() && c.joint.is_empty()) {
         let (from, to) = (pin_designation(prj, c.a), pin_designation(prj, c.b));
         let tag = &prj.pages[c.a.page].symbols[c.a.sym].tag;
         let (enclosure, _) = placement(prj, tag);
