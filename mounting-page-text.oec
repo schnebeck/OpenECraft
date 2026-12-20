@@ -1,0 +1,65 @@
+{
+ "format": 8,
+ "info": {
+  "name": "mounting-page-text"
+ },
+ "pages": [
+  {
+   "id": 1,
+   "name": "1",
+   "description": "Mounting plate",
+   "kind": {
+    "Mounting": 2
+   },
+   "mounting_face": "Plate"
+  }
+ ],
+ "parts": [],
+ "devices": {},
+ "layout": {
+  "enclosures": [
+   {
+    "id": 2,
+    "name": "+A1",
+    "width": 600.0,
+    "height": 600.0,
+    "depth": 210.0,
+    "items": [
+     {
+      "id": 3,
+      "kind": "Device",
+      "tag": "-K1",
+      "x": 60.0,
+      "y": 150.0,
+      "w": 80.0,
+      "h": 100.0,
+      "d": 60.0,
+      "face": "Plate"
+     },
+     {
+      "id": 4,
+      "kind": "Device",
+      "tag": "-K2",
+      "x": 340.0,
+      "y": 150.0,
+      "w": 80.0,
+      "h": 100.0,
+      "d": 60.0,
+      "face": "Plate"
+     },
+     {
+      "id": 5,
+      "kind": "Duct",
+      "x": 220.0,
+      "y": 60.0,
+      "w": 40.0,
+      "h": 300.0,
+      "d": 60.0,
+      "face": "Plate"
+     }
+    ]
+   }
+  ]
+ },
+ "next_id": 100
+}

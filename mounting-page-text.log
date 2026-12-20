@@ -1,0 +1,12 @@
+$ openecraft-cli --version
+openecraft-cli 0.1.6
+
+$ openecraft-cli export --project mounting-page-text.oec --format svg --page 1 --path out.svg
+{
+  "bytes": 10755,
+  "changed": [],
+  "path": "out.svg"
+}
+
+$ grep 'L = 300' out.svg
+<text x="217.50" y="138.46" font-size="12.40" text-anchor="middle" fill="#000">40 × 60 mm, L = 300 mm</text>
