@@ -1,0 +1,23 @@
+$ openecraft-cli --version
+openecraft-cli 0.1.6
+
+$ openecraft-cli --project strip-wire.oec get_strip --strip=-X1   (jumpers)
+[{"number": 1, "kind": "wire", "span": ["1", "2"]}]
+
+$ openecraft-cli --project strip-wire.oec export --format wire_list
+Wire no.;From;To;Colour;Cross-section;Length (mm);Strip (mm);Termination (from);Termination (to);Terminal parts;Cable;Core;Potential
+;-X1:1;-X1:2;BU;0.75 mm²;;8;Ferrule 0.75 mm² grey;Ferrule 0.75 mm² grey;GEN.FER-0.75;;;N1
+
+
+$ openecraft-cli --project strip-wire.oec wiring_list   (summary)
+wires: 0  length (m): 0.0
+
+With the fix (branch fix/strip-wire-links):
+$ openecraft-cli --project strip-wire.oec wiring_list   (summary)
+wires: 1  length (m): 0.18
+  -X1:1 -> -X1:2 BU 0.75 mm² 179.0 mm
+
+$ openecraft-cli --project strip-wire.oec export --format wire_list
+Wire no.;From;To;Colour;Cross-section;Length (mm);Strip (mm);Termination (from);Termination (to);Terminal parts;Cable;Core;Potential
+;-X1:1;-X1:2;BU;0.75 mm²;179;8;Ferrule 0.75 mm² grey;Ferrule 0.75 mm² grey;GEN.FER-0.75;;;N1
+
