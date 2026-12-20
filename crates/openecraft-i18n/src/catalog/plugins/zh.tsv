@@ -1693,7 +1693,6 @@ plate (on stand-offs), partition, barrier or swing_frame	plate（支座上）、
 plate, door, left, right, rear, roof or bottom	plate、door、left、right、rear、roof 或 bottom
 plate, door, left, right, rear, roof, bottom or a side of a mounting plane (plane1a, plane1b)	plate、door、left、right、rear、roof、bottom 或安装平面的一侧（plane1a、plane1b）
 plug_in, saddle or wire	plug_in, saddle 或 wire
-plug_in, saddle, wire or busbar	plug_in, saddle, busbar 或 wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet、ethercat、ethernet_ip、profibus_dp、modbus_tcp 或 canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc 或 cable
 project, page, device, function, terminal, plc, cable or part	project, page, device, function, terminal, plc, cable 或 part

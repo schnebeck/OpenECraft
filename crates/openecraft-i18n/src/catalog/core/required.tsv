@@ -1262,6 +1262,7 @@ Letter codes of the project	Kennbuchstaben des Projekts	Codes lettres du projet	
 Letter landscape	Letter quer	Letter paysage	Letter horizontal
 Letters (A, B, C)	Buchstaben (A, B, C)	Lettres (A, B, C)	Letras (A, B, C)
 Letters before IEC 81346: -K1 relay and contactor, -H1 signal lamp, -V1 diode, -Y1 solenoid valve	Buchstaben vor IEC 81346: -K1 Relais und Schütz, -H1 Meldeleuchte, -V1 Diode, -Y1 Magnetventil	Lettres d'avant l'IEC 81346 : -K1 relais et contacteur, -H1 témoin d'avertissement, -V1 diode, -Y1 électrovanne	Letras anteriores a la IEC 81346: -K1 relé y contactor, -H1 luz de aviso, -V1 diodo, -Y1 electroválvula
+Level bridge	Etagenbrücke	Pont d'étage	Puente de niveles
 Level not found - choose another one in the page properties	Ebene nicht gefunden – in den Seiteneigenschaften eine andere wählen	Niveau introuvable - choisissez-en un autre dans les propriétés de la page	Nivel no encontrado: elija otro en las propiedades de la página
 Level sensor	Füllstandssensor	Capteur de niveau	Sensor de nivel
 Level switch	Füllstandsschalter	Détecteur de niveau	Interruptor de nivel
@@ -3536,12 +3537,14 @@ yellow	gelb	jaune	amarillo
 {}: hot spot of about {} °C at x = {} mm, y = {} mm of the open mounting assembly (room air at most {} °C)	{}: Hotspot von etwa {} °C bei x = {} mm, y = {} mm der offenen Montagebaugruppe (Raumluft höchstens {} °C)	{} : point chaud d'environ {} °C à x = {} mm, y = {} mm de l’ensemble de montage ouvert (air ambiant au plus {} °C)	{}: punto caliente de unos {} °C en x = {} mm, y = {} mm del conjunto de montaje abierto (aire ambiente como máximo {} °C)
 {}: inner wall {}: {}	{}: Innenwand {}: {}	{} : mur intérieur {} : {}	{}: pared interior {}: {}
 {}: invalid value \"{}\" ({})	{}: ungültiger Wert \"{}\" ({})	{} : valeur invalide \"{}\" ({})	{}: valor no válido \"{}\" ({})
+{}: jumper {} connects different levels of one block; use a level bridge	{}: Brücke {} verbindet verschiedene Etagen eines Blocks; eine Etagenbrücke verwenden	{} : le pont {} relie différents étages d'un bloc ; utiliser un pont d'étage	{}: el puente {} conecta distintos niveles de un bloque; use un puente de niveles
 {}: jumper {} connects terminals of different parts	{}: Brücke {} verbindet Klemmen verschiedener Artikel	{} : le pont {} relie des bornes d'articles différents	{}: el puente {} une bornas de artículos distintos
 {}: jumper {} connects terminals on different levels; use a wire jumper	{}: Brücke {} verbindet Klemmen auf verschiedenen Etagen; eine Drahtbrücke verwenden	{} : le pont {} relie des bornes sur des étages différents ; utiliser un pont filaire	{}: el puente {} une bornes de pisos distintos; usar un puente de cable
 {}: jumper {} crosses an end plate or end bracket	{}: Brücke {} überquert einen Abschlussdeckel oder Endhalter	{} : le pont {} traverse un flasque d'extrémité ou une butée d'arrêt	{}: el puente {} cruza una tapa final o un soporte final
 {}: jumper {} includes a PE terminal	{}: Brücke {} umfasst eine PE-Klemme	{} : le pont {} comprend une borne PE	{}: el puente {} incluye una borna PE
 {}: jumper {} needs {} poles, the longest jumper part has {}	{}: Brücke {} braucht {} Pole, der längste Brückenartikel hat {}	{} : le pont {} nécessite {} pôles, l'article de pont le plus long en a {}	{}: el puente {} necesita {} polos, el artículo de puente más largo tiene {}
 {}: lets through {} A²s, cable {} withstands {} A²s	{}: lässt {} A²s durch, Leitung {} hält {} A²s stand	{} : laisse passer {} A²s, le câble {} supporte {} A²s	{}: deja pasar {} A²s, el cable {} soporta {} A²s
+{}: level bridge {} connects terminals of different blocks; use a plug-in jumper from block to block	{}: Etagenbrücke {} verbindet Klemmen verschiedener Blöcke; von Block zu Block eine Steckbrücke verwenden	{} : le pont d'étage {} relie des bornes de blocs différents ; utiliser un pont enfichable d'un bloc à l'autre	{}: el puente de niveles {} conecta bornas de bloques distintos; use un puente enchufable de bloque a bloque
 {}: levels {} and {} overlap	{}: Ebenen {} und {} überlappen sich	{} : les niveaux {} et {} se chevauchent	{}: los niveles {} y {} se solapan
 {}: linked electrical device {} is not in the schematic	{}: verknüpftes elektrisches Gerät {} ist nicht im Schaltplan	{} : l'appareil électrique lié {} n'est pas dans le schéma	{}: el dispositivo eléctrico vinculado {} no está en el esquema
 {}: linked fluid device is not in the schematic	{}: verknüpftes Fluidgerät ist nicht im Schaltplan	{} : l'appareil fluidique lié n'est pas dans le schéma	{}: el dispositivo de fluidos vinculado no está en el esquema
@@ -3560,6 +3563,7 @@ yellow	gelb	jaune	amarillo
 {}: no jumper part for jumper {} (tech data Jumper of the terminal part)	{}: kein Brückenartikel für Brücke {} (technische Daten Jumper des Klemmenartikels)	{} : aucun article de pont pour le pont {} (données techniques Jumper de l'article de borne)	{}: ningún artículo de puente para el puente {} (datos técnicos Jumper del artículo de borna)
 {}: no light	{}: kein Licht	{} : pas de lumière	{}: sin luz
 {}: no part assigned	{}: kein Artikel zugewiesen	{} : aucun article affecté	{}: ningún artículo asignado
+{}: no part for level bridge {} (tech data Level jumper of the terminal part)	{}: kein Artikel für Etagenbrücke {} (technische Daten Level jumper des Klemmenartikels)	{} : aucun article pour le pont d'étage {} (données techniques Level jumper de l'article de borne)	{}: ningún artículo para el puente de niveles {} (datos técnicos Level jumper del artículo de la borna)
 {}: no service space of {} mm in front of {} (the door is too close)	{}: kein Serviceraum von {} mm vor {} (die Tür ist zu nah)	{} : pas d'espace de service de {} mm devant {} (la porte est trop proche)	{}: no hay espacio de servicio de {} mm delante de {} (la puerta está demasiado cerca)
 {}: none for this cross-section	{}: keine für diesen Querschnitt	{} : aucun pour cette section	{}: ninguno para esta sección
 {}: not in the single-line diagram	{}: nicht im Übersichtsschaltplan	{} : absent du schéma unifilaire	{}: no está en el esquema unifilar

@@ -307,7 +307,7 @@ pub(super) fn jumper_tracks(t: &PageTable) -> std::collections::HashMap<String, 
 /// The bar of a jumper from `a` to `b` as its kind looks. Kinds of jumpers by their
 /// shape, black as printed: a busbar (and the mounting rail) a
 /// thick bar, a plug-in jumper a bar with its teeth, a saddle jumper a double bar, a wire
-/// jumper a dashed wire; `pe` adds the yellow dashes of a PE conductor in colours.
+/// jumper a dashed wire, a level bridge an open bar; `pe` adds the yellow dashes of a PE conductor in colours.
 fn jumper_bar(d: &mut dyn Draw, kind: JumperKind, a: P, b: P, ink: Ink, pe: bool) {
     if pe {
         jumper_bar(d, kind, a, b, ink, false);
@@ -323,6 +323,10 @@ fn jumper_bar(d: &mut dyn Draw, kind: JumperKind, a: P, b: P, ink: Ink, pe: bool
             d.line(p(a.x + off.x, a.y + off.y), p(b.x + off.x, b.y + off.y), SYMBOL_W * 1.5, ink, false);
         }
         JumperKind::Wire => d.line(a, b, SYMBOL_W * 1.5, ink, true),
+        JumperKind::Level => {
+            let off = if (b.x - a.x).abs() > (b.y - a.y).abs() { p(0.0, 0.6) } else { p(0.6, 0.0) };
+            d.rect(p(a.x - off.x, a.y - off.y), p(b.x + off.x, b.y + off.y), SYMBOL_W * 1.5, ink, false);
+        }
     }
 }
 

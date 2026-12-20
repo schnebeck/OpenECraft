@@ -1717,7 +1717,6 @@ plate (on stand-offs), partition, barrier or swing_frame	plate (mesafe parçalı
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof veya bottom
 plate, door, left, right, rear, roof, bottom or a side of a mounting plane (plane1a, plane1b)	plate, door, left, right, rear, roof, bottom veya bir montaj düzleminin bir tarafı (plane1a, plane1b)
 plug_in, saddle or wire	plug_in, saddle veya wire
-plug_in, saddle, wire or busbar	plug_in, saddle, busbar veya wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp veya canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc veya cable
 project, page, device, function, terminal, plc, cable or part	project, page, device, function, terminal, plc, cable veya part

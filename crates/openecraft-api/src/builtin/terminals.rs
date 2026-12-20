@@ -69,7 +69,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     CtxSpec {
         name: "set_jumper_kind",
         help: tr_const!("Sets how the terminals of a jumper are bridged"),
-        params: &[STRIP, param("jumper", Kind::Int, tr_const!("Jumper number")), param("kind", Kind::Str, tr_const!("plug_in, saddle, wire or busbar"))],
+        params: &[STRIP, param("jumper", Kind::Int, tr_const!("Jumper number")), param("kind", Kind::Str, tr_const!("plug_in, saddle, wire, busbar or level (joins the levels of one block)"))],
         run: set_jumper_kind,
     },
     CtxSpec {
@@ -236,18 +236,19 @@ fn set_terminal(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     })
 }
 
+/// The jumper kind named `text`.
+fn jumper_kind(text: &str) -> Result<JumperKind, String> {
+    let name = text.trim().to_ascii_lowercase();
+    let code = if name == "plugin" { "plug_in" } else { name.as_str() };
+    JumperKind::from_code(code).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown jumper kind: {}", name)))
+}
+
 fn set_jumper_kind(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     ctx.edit(|prj| {
         let strip = strip_tag(prj, a);
         existing(prj, &strip)?;
         let number = int_in(a, "jumper", 0, u32::MAX.into())?.unwrap_or_default() as u32;
-        let kind = match a.req("kind").trim().to_ascii_lowercase().as_str() {
-            "plug_in" | "plugin" => JumperKind::PlugIn,
-            "saddle" => JumperKind::Saddle,
-            "wire" => JumperKind::Wire,
-            "busbar" => JumperKind::Busbar,
-            other => return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown jumper kind: {}", other))),
-        };
+        let kind = jumper_kind(a.req("kind"))?;
         strips::set_jumper_kind(prj, &strip, number, kind).map_err(|e| crate::coded(crate::ErrorKind::NotFound, e))?;
         get_strip(prj, a)
     })

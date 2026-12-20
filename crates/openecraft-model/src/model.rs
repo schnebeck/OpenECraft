@@ -2633,10 +2633,13 @@ pub enum JumperKind {
     /// Busbar the terminals sit on (N or PE busbar of a distribution board): one level,
     /// PE terminals too, no jumper part. An interrupted busbar is two of them.
     Busbar,
+    /// Level bridge: joins levels of one multi-level block, plugged in from above through
+    /// them (tech data `Level jumper: …` of the terminal part).
+    Level,
 }
 
 impl JumperKind {
-    pub const ALL: [JumperKind; 4] = [JumperKind::PlugIn, JumperKind::Saddle, JumperKind::Wire, JumperKind::Busbar];
+    pub const ALL: [JumperKind; 5] = [JumperKind::PlugIn, JumperKind::Saddle, JumperKind::Wire, JumperKind::Busbar, JumperKind::Level];
 
     /// The name of the kind in the current language.
     pub fn title(self) -> &'static str {
@@ -2645,6 +2648,7 @@ impl JumperKind {
             JumperKind::Saddle => tr("Saddle jumper"),
             JumperKind::Wire => tr("Wire jumper"),
             JumperKind::Busbar => tr("Busbar bridge"),
+            JumperKind::Level => tr("Level bridge"),
         }
     }
 
@@ -2659,6 +2663,7 @@ impl JumperKind {
             JumperKind::Saddle => "saddle",
             JumperKind::Wire => "wire",
             JumperKind::Busbar => "busbar",
+            JumperKind::Level => "level",
         }
     }
 

@@ -67,15 +67,22 @@ length of its blocks after a change of level (`set_terminal`, `set_properties`, 
 the panel layout the upper levels land on the connection points of their block (parts
 have no points per level), and a wire between two levels of one designation is treated
 like one between two terminals of the strip. **Jumper kinds**: plug-in
-jumpers (tech data `Jumper`), saddle jumpers (`Saddle jumper`) and wire jumpers (any
-level, no part); plug-in and saddle jumpers must stay on one level. Commands:
+jumpers (tech data `Jumper`), saddle jumpers (`Saddle jumper`), wire jumpers (any
+level, no part) and **level bridges**, which join the levels of one block (`Level jumper` with
+jumper parts `Poles: n`, n the levels it reaches, a level it only passes broken off); plug-in and
+saddle jumpers must stay on one level. The check names what fits instead: a level bridge between
+the levels of one block, a plug-in jumper from block to block. A jumper that does not fit is
+not ordered. **No wires where a jumper is**: terminals on a jumper (other than a wire jumper), on
+a busbar or on the mounting rail are connected already, so a line drawn between two of them is
+listed in the connection list as that jumper and not wired, cut or marked, and a chain of devices
+takes no second wire to them; a cable core stays a core. Commands:
 `list_strips`, `add_strip`, `add_spare_terminal`, `get_strip`, `set_terminal`, `set_jumper_kind`, `set_strip`,
 `move_terminal`, `renumber_strip`, `renumber_jumpers`.
 
 **Terminal diagram: wiring, busbars, colours.** Beside every device of its potential the
 terminal diagram names the devices wired directly to each side with cable and core
 (*External wired*, *Internal wired*), the conductor (*Conductor kind*: `L1`, `L2`, `L3`,
-`N`, `PE`) and the kind of its jumper (*Jumper kind*, as a code: `plug_in`, `saddle`, `wire`, `busbar`, `rail`). The graphic reads these columns; the table form leaves them out unless the report form names them; a terminal wired from a circuit breaker
+`N`, `PE`) and the kind of its jumper (*Jumper kind*, as a code: `plug_in`, `saddle`, `wire`, `busbar`, `level`, `rail`). The graphic reads these columns; the table form leaves them out unless the report form names them; a terminal wired from a circuit breaker
 gets the outer conductor of its pole, and every N of a residual current device keeps
 its own potential name (`N.FI1`). The devices named are links to their page, in the blue
 of cross references. By default only the devices wired directly are named: in the page
@@ -85,7 +92,7 @@ the graphical form *Conductors in the colours of IEC 60445* draws L1 brown, L2 b
 L3 grey, N blue and PE green and yellow; without, everything is black as printed and
 loses nothing, as the conductor is written at every terminal. The jumpers lie on the
 terminal boxes, every kind by its shape (busbar and mounting rail a thick bar, plug-in
-jumper a bar, saddle jumper a double bar, wire jumper dashed), with a legend.
+jumper a bar, saddle jumper a double bar, wire jumper dashed, level bridge an open bar), with a legend.
 **Busbars**: the jumper kind *Busbar bridge* (`set_jumper_kind kind=busbar`) is the bar
 N or PE terminals of a distribution board sit on – one level, PE terminals allowed, no
 jumper part; an interrupted N busbar is one busbar per section. A busbar touches every

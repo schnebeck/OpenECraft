@@ -1008,7 +1008,7 @@ fn check_strips_and_plc(prj: &Project, nl: &Netlist) -> Vec<Issue> {
         }
         for j in openecraft_core::strips::strip_jumpers(prj, strip) {
             let Some(message) = j.problem_text(strip) else { continue };
-            let severity = if j.problem == Some(openecraft_core::strips::JumperProblem::NoPart) { Severity::Info } else { Severity::Warning };
+            let severity = if matches!(j.problem, Some(openecraft_core::strips::JumperProblem::NoPart | openecraft_core::strips::JumperProblem::NoLevelPart)) { Severity::Info } else { Severity::Warning };
             v.push(Issue::plain(severity, message, None));
         }
         v.extend(openecraft_core::strips::level_problems(prj, strip).into_iter().map(|m| Issue::plain(Severity::Warning, m, None)));

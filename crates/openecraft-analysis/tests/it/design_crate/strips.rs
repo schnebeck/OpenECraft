@@ -226,7 +226,7 @@ fn only_a_jumper_that_fits_is_ordered() {
     let mut prj = two_levels(2);
     jumper(&mut prj, 1, &["1", "2"]);
     let j = &strip_jumpers(&prj, "-X1")[0];
-    assert_eq!((j.problem.as_ref(), j.part.as_str()), (Some(&JumperProblem::DifferentLevels), ""));
+    assert_eq!((j.problem.as_ref(), j.part.as_str()), (Some(&JumperProblem::OneBlock), ""));
     assert!(!ordered(&prj));
 }
 
@@ -259,9 +259,9 @@ fn jumpers_know_the_level_of_their_terminals() {
     assert!(open.pin_net[&(list[1].id, 0)] != open.pin_net[&(list[2].id, 0)]);
     let rows = rows(&prj, "-X1", &nl, &open);
     assert_eq!(rows.iter().map(|r| r.jumper).collect::<Vec<_>>(), [0, 1, 1, 0, 0, 0]);
-    // Levels 2 and 3 are different levels: a plug-in jumper cannot join them.
+    // Levels 2 and 3 are different levels: of one block they take a level bridge.
     let jumper = strip_jumpers(&prj, "-X1").into_iter().find(|j| j.number == 1).unwrap();
-    assert_eq!(jumper.problem, Some(JumperProblem::DifferentLevels));
+    assert_eq!(jumper.problem, Some(JumperProblem::OneBlock));
 }
 
 #[test]
@@ -1460,4 +1460,66 @@ fn a_line_between_jumpered_terminals_is_the_jumper() {
     // A core of a cable stays a core, whatever else joins its ends.
     prj.pages[0].wires.iter_mut().for_each(|w| w.set_cable("-W1"));
     assert!(joined(&prj).iter().all(|c| c.2.is_empty()));
+}
+
+/// -X1 of two blocks of the built-in double-level terminal: `1`, `1@2`, `2`, `2@2`.
+fn double_level() -> Project {
+    let mut prj = Project::default();
+    for (i, (label, level)) in [("1", None), ("1", Some(2)), ("2", None), ("2", Some(2))].into_iter().enumerate() {
+        let pos = openecraft_core::geom::p(40.0 + 20.0 * i as f32, 60.0);
+        prj.pages[0].symbols.push(SymbolInst { id: 1 + i as u64, sym: "term".into(), tag: "-X1".into(), label: label.into(), level, pos, ..Default::default() });
+    }
+    let part = openecraft_core::parts::catalog().iter().find(|p| p.number == "GEN.TB-2L-2.5").expect("part").clone();
+    prj.parts.push(part);
+    prj.devices.entry("-X1".into()).or_default().parts.push(openecraft_core::model::PartRef { number: "GEN.TB-2L-2.5".into(), ..Default::default() });
+    prj.normalize();
+    prj
+}
+
+/// The jumper parts -X1 orders.
+fn jumper_parts(prj: &Project) -> Vec<(String, f32)> {
+    device_parts(prj, "-X1", true, &|_| false).into_iter().filter(|(part, _)| part.starts_with("GEN.JMP")).collect()
+}
+
+#[test]
+fn a_level_bridge_joins_the_levels_of_one_block() {
+    let mut prj = double_level();
+    let net = |prj: &Project, id: u64| Netlist::build(prj, true).pin_net[&(id, 0)];
+    assert_ne!(net(&prj, 1), net(&prj, 2), "the levels of a block are apart");
+    jumper(&mut prj, 1, &["1", "1@2"]);
+    // A plug-in jumper lies on one level: the check names the level bridge, nothing is ordered.
+    assert_eq!(strip_jumpers(&prj, "-X1")[0].problem, Some(JumperProblem::OneBlock));
+    assert_eq!(jumper_parts(&prj), []);
+    set_jumper_kind(&mut prj, "-X1", 1, JumperKind::Level).unwrap();
+    let j = &strip_jumpers(&prj, "-X1")[0];
+    assert_eq!((j.problem.as_ref(), j.part.as_str(), j.poles, j.length_text().as_str()), (None, "GEN.JMP-LEVEL-2", 2, "2 poles"));
+    assert_eq!(j.span, ["1", "1@2"]);
+    assert_eq!(jumper_parts(&prj), [("GEN.JMP-LEVEL-2".to_string(), 1.0)]);
+    assert_eq!(net(&prj, 1), net(&prj, 2));
+    assert_ne!(net(&prj, 1), net(&prj, 3), "the other block stays apart");
+}
+
+#[test]
+fn a_level_bridge_stays_on_its_block() {
+    let mut prj = double_level();
+    jumper(&mut prj, 1, &["1", "2"]);
+    set_jumper_kind(&mut prj, "-X1", 1, JumperKind::Level).unwrap();
+    let j = &strip_jumpers(&prj, "-X1")[0];
+    assert_eq!((j.problem.as_ref(), j.part.as_str()), (Some(&JumperProblem::TwoBlocks), ""));
+    // Without level bridges in the tech data of the terminal there is no part to order.
+    let mut prj = double_level();
+    prj.parts.iter_mut().filter(|p| p.number == "GEN.TB-2L-2.5").for_each(|p| p.tech_data = "Levels: 2".into());
+    jumper(&mut prj, 1, &["1", "1@2"]);
+    set_jumper_kind(&mut prj, "-X1", 1, JumperKind::Level).unwrap();
+    assert_eq!(strip_jumpers(&prj, "-X1")[0].problem, Some(JumperProblem::NoLevelPart));
+    assert_eq!(jumper_parts(&prj), []);
+}
+
+#[test]
+fn a_level_bridge_passes_the_level_between() {
+    let mut prj = stacked();
+    jumper(&mut prj, 1, &["1", "1@3"]);
+    set_jumper_kind(&mut prj, "-X1", 1, JumperKind::Level).unwrap();
+    let j = &strip_jumpers(&prj, "-X1")[0];
+    assert_eq!((j.span.len(), j.broken.clone()), (3, vec!["1@2".to_string()]), "level 2 is passed, its tooth broken off");
 }

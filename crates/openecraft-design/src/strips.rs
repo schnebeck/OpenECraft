@@ -1,5 +1,5 @@
 //! Terminal strips: terminal order, renumbering, jumpers (plug-in, saddle and wire
-//! jumpers), multi-level terminals, spare terminals, the part of every terminal and
+//! jumpers, level bridges), multi-level terminals, spare terminals, the part of every terminal and
 //! the layout of the strip on the rail.
 
 use openecraft_i18n::{tr, tr_fmt};
@@ -922,6 +922,12 @@ pub enum JumperProblem {
     Pe,
     /// A plug-in or saddle jumper between terminals on different levels.
     DifferentLevels,
+    /// A plug-in or saddle jumper, or a busbar, between the levels of one block: a level bridge.
+    OneBlock,
+    /// A level bridge between terminals of different blocks.
+    TwoBlocks,
+    /// The terminal part names no level bridges (tech data `Level jumper: …`).
+    NoLevelPart,
     /// A busbar passes terminals it does not connect: it touches every terminal it lies on.
     Skips(Vec<String>),
 }
@@ -985,6 +991,9 @@ impl Jumper {
             JumperProblem::MixedParts => tr_fmt!("{}: jumper {} connects terminals of different parts", strip, n),
             JumperProblem::Pe => tr_fmt!("{}: jumper {} includes a PE terminal", strip, n),
             JumperProblem::DifferentLevels => tr_fmt!("{}: jumper {} connects terminals on different levels; use a wire jumper", strip, n),
+            JumperProblem::OneBlock => tr_fmt!("{}: jumper {} connects different levels of one block; use a level bridge", strip, n),
+            JumperProblem::TwoBlocks => tr_fmt!("{}: level bridge {} connects terminals of different blocks; use a plug-in jumper from block to block", strip, n),
+            JumperProblem::NoLevelPart => tr_fmt!("{}: no part for level bridge {} (tech data Level jumper of the terminal part)", strip, n),
             JumperProblem::Skips(terms) => tr_fmt!("{}: busbar {} passes terminals {} without them: a busbar touches every terminal it lies on (two busbars, or the terminals elsewhere)", strip, n, terms.join(", ")),
             JumperProblem::TooShort { needed, longest } => tr_fmt!("{}: jumper {} needs {} poles, the longest jumper part has {}", strip, n, needed, longest),
             JumperProblem::NoPart => tr_fmt!("{}: no jumper part for jumper {} (tech data Jumper of the terminal part)", strip, n),
@@ -1018,9 +1027,9 @@ fn poles(prj: &Project, number: &str) -> u32 {
     part_by_number(prj, number).and_then(|p| p.tech_value("Poles")).and_then(|v| v.trim().parse().ok()).unwrap_or(0)
 }
 
-/// The jumpers of a strip with their parts: plug-in and saddle jumpers take the
+/// The jumpers of a strip with their parts: plug-in and saddle jumpers and level bridges take the
 /// shortest jumper part of the terminal part (tech data `Jumper: …` / `Saddle jumper:
-/// …`) that spans the group; wire jumpers need no part.
+/// …` / `Level jumper: …`) that spans the group; wire jumpers need no part.
 pub fn strip_jumpers(prj: &Project, strip: &str) -> Vec<Jumper> {
     let Some(data) = prj.strips.get(strip).filter(|d| !d.links.is_empty()) else { return Vec::new() };
     let layout = strip_layout(prj, strip);
@@ -1038,7 +1047,14 @@ pub fn strip_jumpers(prj: &Project, strip: &str) -> Vec<Jumper> {
             continue;
         }
         let elements = &layout[lo..=hi];
-        let span: Vec<String> = if kind == JumperKind::Wire || mixed_levels {
+        // Terminals on different levels: those of one block take a level bridge.
+        let across = if at.len() == 1 { JumperProblem::OneBlock } else { JumperProblem::DifferentLevels };
+        let span: Vec<String> = if kind == JumperKind::Level && at.len() == 1 {
+            // A level bridge passes every level between its lowest and its highest.
+            let levels: Vec<u8> = group.iter().map(|l| lv(l)).collect();
+            let (low, high) = (levels.iter().min().copied().unwrap_or(1), levels.iter().max().copied().unwrap_or(1));
+            (low..=high).filter_map(|l| elements[0].at_level(l).map(String::from)).collect()
+        } else if kind == JumperKind::Wire || mixed_levels {
             elements.iter().flat_map(|e| e.designations()).filter(|d| group.iter().any(|g| g.as_str() == *d)).map(String::from).collect()
         } else {
             // A block without a terminal on level 1 still takes a tooth, named by the block.
@@ -1064,7 +1080,7 @@ pub fn strip_jumpers(prj: &Project, strip: &str) -> Vec<Jumper> {
             let skipped: Vec<String> = span.iter().filter(|l| !group.contains(l)).cloned().collect();
             let part = part_by_number(prj, first).and_then(|p| p.tech_value("Busbar")).map(|v| v.split(',').next().unwrap_or("").trim().to_string()).unwrap_or_default();
             let problem = if mixed_levels {
-                Some(JumperProblem::DifferentLevels)
+                Some(across)
             } else if !skipped.is_empty() {
                 Some(JumperProblem::Skips(skipped))
             } else {
@@ -1074,7 +1090,11 @@ pub fn strip_jumpers(prj: &Project, strip: &str) -> Vec<Jumper> {
             out.push(Jumper { number, kind, level, part, poles: 0, span, broken, problem, length });
             continue;
         }
-        let key = if kind == JumperKind::Saddle { "Saddle jumper" } else { "Jumper" };
+        let key = match kind {
+            JumperKind::Saddle => "Saddle jumper",
+            JumperKind::Level => "Level jumper",
+            _ => "Jumper",
+        };
         let candidates: Vec<(String, u32)> = part_by_number(prj, first)
             .and_then(|p| p.tech_value(key))
             .map(|list| list.split(',').map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).map(|n| (n.clone(), poles(prj, &n))).collect())
@@ -1082,8 +1102,10 @@ pub fn strip_jumpers(prj: &Project, strip: &str) -> Vec<Jumper> {
         let needed = span.len() as u32;
         let fitting = candidates.iter().filter(|c| c.1 >= needed).min_by_key(|c| c.1);
         let (part, poles) = fitting.cloned().unwrap_or_default();
-        let problem = if mixed_levels {
-            Some(JumperProblem::DifferentLevels)
+        let problem = if kind == JumperKind::Level && at.len() > 1 {
+            Some(JumperProblem::TwoBlocks)
+        } else if kind != JumperKind::Level && mixed_levels {
+            Some(across)
         } else if elements.iter().any(|e| matches!(e.kind, ElementKind::EndPlate | ElementKind::EndBracket)) {
             Some(JumperProblem::Blocked)
         } else if elements.iter().any(|e| e.part != *first) {
@@ -1091,14 +1113,14 @@ pub fn strip_jumpers(prj: &Project, strip: &str) -> Vec<Jumper> {
         } else if pe {
             Some(JumperProblem::Pe)
         } else if candidates.is_empty() {
-            Some(JumperProblem::NoPart)
+            Some(if kind == JumperKind::Level { JumperProblem::NoLevelPart } else { JumperProblem::NoPart })
         } else if fitting.is_none() {
             Some(JumperProblem::TooShort { needed, longest: candidates.iter().map(|c| c.1).max().unwrap_or(0) })
         } else {
             None
         };
         // A jumper that cannot sit where it is drawn has no part, so that nothing orders one.
-        let (part, poles) = if matches!(problem, Some(JumperProblem::DifferentLevels | JumperProblem::Blocked)) { Default::default() } else { (part, poles) };
+        let (part, poles) = if matches!(problem, Some(JumperProblem::DifferentLevels | JumperProblem::OneBlock | JumperProblem::TwoBlocks | JumperProblem::Blocked)) { Default::default() } else { (part, poles) };
         out.push(Jumper { number, kind, level, part, poles, span, broken, problem, length: 0.0 });
     }
     out

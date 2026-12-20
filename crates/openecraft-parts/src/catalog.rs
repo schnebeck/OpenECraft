@@ -822,8 +822,11 @@ Breaking capacity: 100 kA".into();
     p.tech_data = "Levels: 3\nEnd bracket: GEN.EB-35\nEnd plate: GEN.TB-END\nJumper: GEN.JMP-2.5-2, GEN.JMP-2.5-3, GEN.JMP-2.5-10".into();
     p.accessories = vec!["GEN.TB-END".into(), "GEN.EB-35".into(), "GEN.JMP-2.5-2".into(), "GEN.JMP-2.5-3".into(), "GEN.JMP-2.5-10".into()];
     let p = c.add("GEN.TB-3L-1.5", "Three-level sensor terminal 1.5 mm², grey: +24 V, signal and 0 V of a sensor or actuator", "Terminals", "Multi-level terminal", "X", 3.9, (5.2, 69.0, 48.0, 0.015), &[(Terminal, "")]);
-    p.tech_data = "Levels: 3\nEnd bracket: GEN.EB-35\nEnd plate: GEN.TB-END\nJumper: GEN.JMP-2.5-2, GEN.JMP-2.5-3, GEN.JMP-2.5-10".into();
-    p.accessories = vec!["GEN.TB-END".into(), "GEN.EB-35".into(), "GEN.JMP-2.5-2".into(), "GEN.JMP-2.5-3".into(), "GEN.JMP-2.5-10".into()];
+    p.tech_data = "Levels: 3\nEnd bracket: GEN.EB-35\nEnd plate: GEN.TB-END\nJumper: GEN.JMP-2.5-2, GEN.JMP-2.5-3, GEN.JMP-2.5-10\nLevel jumper: GEN.JMP-LEVEL-2, GEN.JMP-LEVEL-3".into();
+    p.accessories = ["GEN.TB-END", "GEN.EB-35", "GEN.JMP-2.5-2", "GEN.JMP-2.5-3", "GEN.JMP-2.5-10", "GEN.JMP-LEVEL-2", "GEN.JMP-LEVEL-3"].map(String::from).to_vec();
+    let p = c.add("GEN.TB-2L-2.5", "Double-level feed-through terminal 2.5 mm², grey", "Terminals", "Multi-level terminal", "X", 2.4, (5.2, 69.0, 48.0, 0.013), &[(Terminal, "")]);
+    p.tech_data = "Levels: 2\nEnd bracket: GEN.EB-35\nEnd plate: GEN.TB-END\nJumper: GEN.JMP-2.5-2, GEN.JMP-2.5-3, GEN.JMP-2.5-10\nLevel jumper: GEN.JMP-LEVEL-2".into();
+    p.accessories = ["GEN.TB-END", "GEN.EB-35", "GEN.JMP-2.5-2", "GEN.JMP-2.5-3", "GEN.JMP-2.5-10", "GEN.JMP-LEVEL-2"].map(String::from).to_vec();
     let p = c.add("GEN.TB-N-2.5", "Neutral terminal 2.5 mm², blue", "Terminals", "N terminal", "X", 1.0, (5.2, 48.6, 29.3, 0.006), &[(Terminal, "")]);
     p.tech_data = "Terminal type: N\nEnd bracket: GEN.EB-35\nEnd plate: GEN.TB-END\nBusbar: GEN.TB-BUSBAR-10X3".into();
     p.accessories = vec!["GEN.TB-END".into(), "GEN.EB-35".into(), "GEN.TB-BUSBAR-10X3".into()];
@@ -868,6 +871,10 @@ Breaking capacity: 100 kA".into();
     c.add("GEN.TB-END-6", "End plate for terminal 6 mm²", "Terminals", "Accessories", "X", 0.4, (2.2, 57.7, 36.0, 0.003), &[]);
     c.add("GEN.TB-END-16", "End plate for terminal 16 mm²", "Terminals", "Accessories", "X", 0.6, (2.2, 75.4, 45.1, 0.005), &[]);
     c.add("GEN.EB-35", "End bracket for TS 35 mounting rail", "Terminals", "End bracket", "X", 1.1, (9.5, 54.6, 26.0, 0.01), &[]);
+    for levels in [2, 3] {
+        let desc = format!("Level bridge for multi-level terminal 2.5 mm², joins {levels} levels");
+        c.add(&format!("GEN.JMP-LEVEL-{levels}"), &desc, "Terminals", "Jumper", "", 0.4 * levels as f32, (0.0, 0.0, 0.0, 0.001), &[]).tech_data = format!("Poles: {levels}");
+    }
     for poles in [2, 3, 10] {
         let number = format!("GEN.JMP-2.5-{poles}");
         let desc = format!("Plug-in jumper {poles} poles for terminal 2.5 mm²");

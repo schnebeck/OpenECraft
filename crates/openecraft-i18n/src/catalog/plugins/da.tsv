@@ -1714,7 +1714,6 @@ plate (on stand-offs), partition, barrier or swing_frame	plate (på afstandsbolt
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof eller bottom
 plate, door, left, right, rear, roof, bottom or a side of a mounting plane (plane1a, plane1b)	plate, door, left, right, rear, roof, bottom eller en side af et monteringsplan (plane1a, plane1b)
 plug_in, saddle or wire	plug_in, saddle eller wire
-plug_in, saddle, wire or busbar	plug_in, saddle, busbar eller wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp eller canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc eller cable
 project, page, device, function, terminal, plc, cable or part	project, page, device, function, terminal, plc, cable eller part

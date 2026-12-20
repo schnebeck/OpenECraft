@@ -1714,7 +1714,6 @@ plate (on stand-offs), partition, barrier or swing_frame	plate (на стійк�
 plate, door, left, right, rear, roof or bottom	plate, door, left, right, rear, roof або bottom
 plate, door, left, right, rear, roof, bottom or a side of a mounting plane (plane1a, plane1b)	plate, door, left, right, rear, roof, bottom або сторона монтажної площини (plane1a, plane1b)
 plug_in, saddle or wire	plug_in, saddle або wire
-plug_in, saddle, wire or busbar	plug_in, saddle, busbar або wire
 profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen	profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp або canopen
 project, page, device, function, terminal, plc or cable	project, page, device, function, terminal, plc або cable
 project, page, device, function, terminal, plc, cable or part	project, page, device, function, terminal, plc, cable або part
