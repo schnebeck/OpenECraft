@@ -1,0 +1,1 @@
+- **Jumpers that do not fit are not ordered:** a plug-in or saddle jumper across levels or across an end plate, which the check reports as not fitting, no longer brings a jumper part into the bill of materials.

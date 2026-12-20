@@ -1092,6 +1092,8 @@ pub fn strip_jumpers(prj: &Project, strip: &str) -> Vec<Jumper> {
         } else {
             None
         };
+        // A jumper that cannot sit where it is drawn has no part, so that nothing orders one.
+        let (part, poles) = if matches!(problem, Some(JumperProblem::DifferentLevels | JumperProblem::Blocked)) { Default::default() } else { (part, poles) };
         out.push(Jumper { number, kind, level, part, poles, span, broken, problem, length: 0.0 });
     }
     out

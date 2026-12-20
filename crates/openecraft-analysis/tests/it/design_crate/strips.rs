@@ -215,6 +215,21 @@ fn jumper_kinds() {
     assert_eq!(jumper_kind_title(JumperKind::Saddle), "Saddle jumper");
 }
 
+#[test]
+fn only_a_jumper_that_fits_is_ordered() {
+    let ordered = |prj: &Project| device_parts(prj, "-X1", true, &|_| false).iter().any(|(part, _)| part.starts_with("GEN.JMP"));
+    // Terminals 1 and 3 on level 1 of two blocks: the jumper fits and is in the bill of materials.
+    let mut prj = two_levels(2);
+    jumper(&mut prj, 1, &["1", "3"]);
+    assert!(ordered(&prj));
+    // Terminal 2 on level 2: no plug-in jumper reaches it, none is ordered.
+    let mut prj = two_levels(2);
+    jumper(&mut prj, 1, &["1", "2"]);
+    let j = &strip_jumpers(&prj, "-X1")[0];
+    assert_eq!((j.problem.as_ref(), j.part.as_str()), (Some(&JumperProblem::DifferentLevels), ""));
+    assert!(!ordered(&prj));
+}
+
 /// -X1:1 three times: levels 1, 2 and 3 of one block, the levels set on the symbols.
 fn stacked() -> Project {
     let mut prj = demo_project();
