@@ -1,0 +1,134 @@
+# Samples of the issue "Wires end in the middle of a terminal strip"
+# openecraft-cli 0.1.7-49-g191016867 (master) and the same with the fix; Linux, built from source
+
+######## mk1.sh
+# mk1.sh <cli> <out.oec>: strip -X1 (3 terminals) with the end bracket first in its part list; -K1..-K3 wired to it; all in +CAB1
+C=$1; O=$2; rm -f $O
+$C --lang en new_project --path $O >/dev/null
+r(){ $C --lang en --upgrade --project $O "$@" >/dev/null || echo "FAIL $*"; }
+r add_page --name 2 --kind schematic
+for i in 1 2 3; do
+  r place_symbol --page 2 --symbol coil --x $((40+40*i)) --y 40 --tag=-K$i
+  r place_symbol --page 2 --symbol term --x $((40+40*i)) --y 100 --tag=-X1 --label $i
+done
+r assign_part --tag=-X1 --number GEN.EB-35 --count 2
+r assign_part --tag=-X1 --number GEN.TB-2.5 --count 3
+r assign_part --tag=-X1 --number GEN.TB-END
+for i in 1 2 3; do r assign_part --tag=-K$i --number GEN.CT-9A-24DC; done
+$C --lang en --project $O get_page --page 2 | python3 -c "
+import json,sys
+s=json.load(sys.stdin)['symbols']
+for i in '123':
+    k=[x for x in s if x['tag']=='-K'+i][0]; t=[x for x in s if x['tag']=='-X1' and x['label']==i][0]
+    print(k['id'], t['id'], k['pins'][1]['pin'])" | while read k t kp; do r connect --page 2 --from=#$k:$kp --to=#$t:1; done
+r add_enclosure --name +CAB1 --system compact --width 400 --height 300 --depth 150
+r place_cabinet_device --enclosure +CAB1 --tag=-X1 --x 150 --y 200
+for i in 1 2 3; do r place_cabinet_device --enclosure +CAB1 --tag=-K$i --x $((40+110*(i-1))) --y 40; done
+
+######## mk1b.sh
+# mk1.sh <cli> <out.oec>: strip -X1 (3 terminals) with the terminals first in its part list; -K1..-K3 wired to it; all in +CAB1
+C=$1; O=$2; rm -f $O
+$C --lang en new_project --path $O >/dev/null
+r(){ $C --lang en --upgrade --project $O "$@" >/dev/null || echo "FAIL $*"; }
+r add_page --name 2 --kind schematic
+for i in 1 2 3; do
+  r place_symbol --page 2 --symbol coil --x $((40+40*i)) --y 40 --tag=-K$i
+  r place_symbol --page 2 --symbol term --x $((40+40*i)) --y 100 --tag=-X1 --label $i
+done
+r assign_part --tag=-X1 --number GEN.TB-2.5 --count 3
+r assign_part --tag=-X1 --number GEN.EB-35 --count 2
+r assign_part --tag=-X1 --number GEN.TB-END
+for i in 1 2 3; do r assign_part --tag=-K$i --number GEN.CT-9A-24DC; done
+$C --lang en --project $O get_page --page 2 | python3 -c "
+import json,sys
+s=json.load(sys.stdin)['symbols']
+for i in '123':
+    k=[x for x in s if x['tag']=='-K'+i][0]; t=[x for x in s if x['tag']=='-X1' and x['label']==i][0]
+    print(k['id'], t['id'], k['pins'][1]['pin'])" | while read k t kp; do r connect --page 2 --from=#$k:$kp --to=#$t:1; done
+r add_enclosure --name +CAB1 --system compact --width 400 --height 300 --depth 150
+r place_cabinet_device --enclosure +CAB1 --tag=-X1 --x 150 --y 200
+for i in 1 2 3; do r place_cabinet_device --enclosure +CAB1 --tag=-K$i --x $((40+110*(i-1))) --y 40; done
+
+######## mk3.sh
+# mk3.sh <cli> <out.oec>: strip -X1 of two-level terminals (GEN.TB-2.5 with "Levels: 2"): 1 and 3 below, 2 and 4 on top of them; -K1..-K4 wired to 1..4; all in +CAB1
+C=$1; O=$2; rm -f $O
+$C --lang en new_project --path $O >/dev/null
+r(){ $C --lang en --upgrade --project $O "$@" >/dev/null || echo "FAIL $*"; }
+r add_page --name 2 --kind schematic
+for i in 1 2 3 4; do
+  r place_symbol --page 2 --symbol coil --x $((40*i)) --y 40 --tag=-K$i
+  r place_symbol --page 2 --symbol term --x $((40*i)) --y 100 --tag=-X1 --label $i
+  r assign_part --tag=-K$i --number GEN.CT-9A-24DC
+done
+r assign_part --tag=-X1 --number GEN.TB-2.5 --count 2
+python3 - "$O" <<'P'
+import json,sys
+p=json.load(open(sys.argv[1]))
+for part in p['parts']:
+    if part['number']=='GEN.TB-2.5': part['tech_data']=(part.get('tech_data','').rstrip()+'\nLevels: 2').lstrip()
+json.dump(p,open(sys.argv[1],'w'),ensure_ascii=False,indent=1)
+P
+r set_terminal --strip=-X1 --terminal 2 --level 2
+r set_terminal --strip=-X1 --terminal 4 --level 2
+$C --lang en --project $O get_page --page 2 | python3 -c "
+import json,sys
+s=json.load(sys.stdin)['symbols']
+for i in '1234':
+    k=[x for x in s if x['tag']=='-K'+i][0]; t=[x for x in s if x['tag']=='-X1' and x['label']==i][0]
+    print(k['id'], t['id'], k['pins'][1]['pin'])" | while read k t kp; do r connect --page 2 --from=#$k:$kp --to=#$t:1; done
+r add_enclosure --name +CAB1 --system compact --width 500 --height 300 --depth 150
+r place_cabinet_device --enclosure +CAB1 --tag=-X1 --x 200 --y 200
+for i in 1 2 3 4; do r place_cabinet_device --enclosure +CAB1 --tag=-K$i --x $((30+110*(i-1))) --y 40; done
+
+######## mklog.sh
+# mklog.sh <label> <cli> <dir>: builds both samples with <cli> and prints the strip item and the routes
+L=$1; C=$2; D=$3; mkdir -p $D
+bash mk1.sh $C $D/strip-order.oec; bash mk1b.sh $C $D/strip-order-terminals-first.oec; bash mk3.sh $C $D/strip-levels.oec
+for f in strip-order strip-order-terminals-first strip-levels; do
+  echo "== $L: $f.oec"
+  python3 -c "
+import json,sys
+p=json.load(open(sys.argv[1]))
+for e in p['layout']['enclosures']:
+    for it in e['items']:
+        if it.get('tag')=='-X1': print('-X1 placed:', it.get('part') or '', '%.1f x %.1f x %.1f mm'%(it['w'],it['h'],it.get('d',0)))" $D/$f.oec
+  $C --lang en --project $D/$f.oec list_routing | python3 -c "
+import json,sys
+for x in sorted(json.load(sys.stdin)['items'], key=lambda x: x['label']): print('  %-16s %-42s %5.0f mm' % (x['label'], x['status'], x['length_mm']))"
+done
+
+######## bash mklog.sh master openecraft-cli out-master
+== master: strip-order.oec
+-X1 placed: GEN.EB-35 9.5 x 54.6 x 143.0 mm
+  -K1:A2 – -X1:1   routed                                       345 mm
+  -K2:A2 – -X1:2   not routed: no way through the enclosure       0 mm
+  -K3:A2 – -X1:3   not routed: no way through the enclosure       0 mm
+== master: strip-order-terminals-first.oec
+-X1 placed: GEN.TB-2.5 36.8 x 48.6 x 29.3 mm
+  -K1:A2 – -X1:1   routed                                       316 mm
+  -K2:A2 – -X1:2   routed                                       192 mm
+  -K3:A2 – -X1:3   routed                                       293 mm
+== master: strip-levels.oec
+-X1 placed: GEN.TB-2.5 31.6 x 48.6 x 29.3 mm
+  -K1:A2 – -X1:1   routed                                       365 mm
+  -K2:A2 – -X1:2   routed                                       370 mm
+  -K3:A2 – -X1:3   routed                                       242 mm
+  -K4:A2 – -X1:4   routed                                       394 mm
+
+######## bash mklog.sh fix openecraft-cli-with-fix out-fix
+== fix: strip-order.oec
+-X1 placed: GEN.TB-2.5 36.8 x 48.6 x 29.3 mm
+  -K1:A2 – -X1:1   routed                                       316 mm
+  -K2:A2 – -X1:2   routed                                       192 mm
+  -K3:A2 – -X1:3   routed                                       293 mm
+== fix: strip-order-terminals-first.oec
+-X1 placed: GEN.TB-2.5 36.8 x 48.6 x 29.3 mm
+  -K1:A2 – -X1:1   routed                                       316 mm
+  -K2:A2 – -X1:2   routed                                       192 mm
+  -K3:A2 – -X1:3   routed                                       293 mm
+== fix: strip-levels.oec
+-X1 placed: GEN.TB-2.5 31.6 x 48.6 x 29.3 mm
+  -K1:A2 – -X1:1   routed                                       365 mm
+  -K2:A2 – -X1:2   routed                                       266 mm
+  -K3:A2 – -X1:3   routed                                       242 mm
+  -K4:A2 – -X1:4   routed                                       341 mm
