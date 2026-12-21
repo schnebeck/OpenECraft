@@ -659,7 +659,8 @@ Abschnitte und die Kennzeichen der Plätze: Ort, Höhe, fett, kursiv und Winkel,
 Metern der Anlage). Rahmen, Griffe, Drehschritte, die Leiste, Strg + Klick, Rahmen um
 mehrere, Tab, die Pfeiltasten und *Verwerfen* wirken wie oben; die Texte eines Symbols und
 eines Schriftfelds haben keinen automatischen Ort, ihre Leiste hat darum kein
-*Zurücksetzen*.
+*Zurücksetzen*. Die Zeilen eines gedrehten Attributblocks folgen weiter quer zu seinem Text
+aufeinander.
 
 Im Grundriss eines Raums rahmt *Bearbeiten › Textmodus* (Umschalt + T) die Nummern und
 Längen der Wände und Innenwände, die Namen der darin stehenden Schaltschränke und die

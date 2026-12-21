@@ -89,6 +89,12 @@ fn the_format_of_a_symbol_text_is_its_height_alignment_and_angle_kept_in_the_ele
     assert!(matches!(prims[2], Prim::Field { anchor: Anchor::Right, angle: Some(15.0), .. }));
     set_format(&mut prims[5], &Format { angle: Some(-90.0), size: Some(0.1), ..Format::default() });
     assert!(matches!(&prims[5], Prim::PropertyBlock(b) if b.angle == -90.0 && b.size == 0.5));
+    // The rows of a turned block keep following each other across its text.
+    let Prim::PropertyBlock(b) = &prims[5] else { unreachable!() };
+    assert!(b.step.dist(p(-3.0, 0.0)) < 1e-4, "rows of text running down follow to the left: {:?}", b.step);
+    set_format(&mut prims[5], &Format { angle: Some(0.0), ..Format::default() });
+    let Prim::PropertyBlock(b) = &prims[5] else { unreachable!() };
+    assert!(b.step.dist(p(0.0, 3.0)) < 1e-4, "upright again, rows below each other: {:?}", b.step);
     place(&mut prims[5], p(1.0, 2.0));
     assert_eq!(origin(&prims[5]), p(1.0, 2.0));
 }

@@ -583,7 +583,8 @@ and the plant layout of field wiring (the names of the outlines and segments and
 of the places: place, height, bold, italic and angle, the height in metres of the plant).
 Frames, handles, turning steps, the bar, Ctrl + click, frames around several, Tab, the
 arrow keys and *Discard* work as above; the texts of a symbol and of a title block have no
-automatic place, so their bar has no *Reset*.
+automatic place, so their bar has no *Reset*. The rows of an attribute block keep following
+each other across its text when it is turned.
 
 In the floor plan of a room *Edit › Text mode* (Shift + T) frames the numbers and lengths of
 the walls and inner walls, the names of the cabinets standing in it and the tags of the

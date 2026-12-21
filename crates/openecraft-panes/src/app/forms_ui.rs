@@ -494,7 +494,6 @@ pub fn preview(ui: &mut egui::Ui, fu: &mut FormsUi, prj: &Project, page: usize, 
     } else if edit {
         pick(fu, &resp, ui, &mut form.items, origin, zoom);
     }
-    let moved = form.items != before;
     load_pictures(ui.ctx(), fu, prj, &form.items);
     let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: Some(&fu.textures), links: Vec::new() };
     forms::draw_at(&mut d, form, prj, page, p(0.0, 0.0), 1.0);
@@ -510,7 +509,8 @@ pub fn preview(ui: &mut egui::Ui, fu: &mut FormsUi, prj: &Project, page: usize, 
     } else if edit {
         draw_handles(ui, fu, &form.items, (&painter, &pal), (origin, zoom), resp.hover_pos());
     }
-    moved
+    // The format bar of text mode changes the texts while drawing.
+    form.items != before
 }
 
 /// The stamp drawn across all pages by the state of the revision workflow: `s`, the stamp of `prj` being edited.

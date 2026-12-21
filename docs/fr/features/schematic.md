@@ -654,7 +654,8 @@ tronçons et les repères des emplacements : place, hauteur, gras, italique et a
 hauteur en mètres de l'installation). Cadres, poignées, pas de rotation, barre, Ctrl + clic,
 cadre autour de plusieurs, Tab, flèches et *Abandonner* agissent comme ci-dessus ; les
 textes d'un symbole et d'un cartouche n'ont pas de place automatique, leur barre n'a donc
-pas de *Réinitialiser*.
+pas de *Réinitialiser*. Les lignes d'un bloc d'attributs tourné continuent de se suivre en
+travers de son texte.
 
 Dans le plan d'une pièce, *Édition › Mode texte* (Maj + T) encadre les numéros et longueurs
 des murs et des cloisons, les noms des armoires qui s'y trouvent et les repères des éléments

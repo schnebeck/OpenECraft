@@ -648,7 +648,8 @@ tramos y las identificaciones de las posiciones: lugar, altura, negrita, cursiva
 la altura en metros de la instalación). Marcos, asas, pasos de giro, la barra, Ctrl + clic,
 el marco alrededor de varios, Tab, las flechas y *Descartar* actúan como arriba; los textos
 de un símbolo y de un cajetín no tienen lugar automático, por eso su barra no tiene
-*Restablecer*.
+*Restablecer*. Las filas de un bloque de atributos girado siguen sucediéndose a través de su
+texto.
 
 En la planta de un local, *Edición › Modo de texto* (Mayús + T) enmarca los números y
 longitudes de las paredes y tabiques, los nombres de los armarios que hay en él y las

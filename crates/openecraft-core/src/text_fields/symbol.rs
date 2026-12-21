@@ -105,7 +105,15 @@ pub fn set_format(prim: &mut Prim, f: &Format) {
             }
             (size, anchor, None)
         }
-        Prim::PropertyBlock(b) => (&mut b.size, &mut b.anchor, Some(&mut b.angle)),
+        Prim::PropertyBlock(b) => {
+            // The rows keep following each other across the turned text.
+            if let Some(a) = f.angle {
+                let (sin, cos) = (normal_angle(a) - b.angle).to_radians().sin_cos();
+                // Counter-clockwise on the page, y down.
+                b.step = P { x: b.step.x * cos + b.step.y * sin, y: b.step.y * cos - b.step.x * sin };
+            }
+            (&mut b.size, &mut b.anchor, Some(&mut b.angle))
+        }
         _ => return,
     };
     if let Some(s) = f.size {
