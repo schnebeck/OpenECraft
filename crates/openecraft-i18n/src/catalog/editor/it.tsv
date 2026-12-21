@@ -613,7 +613,6 @@ Connectors	Connettori
 Connects free connection points of the selected symbols with facing ones	Collega i punti di connessione liberi dei simboli selezionati con quelli affacciati
 Connects to the project server and shows its projects, without the project of the last session	Si collega al server dei progetti e mostra i suoi progetti, senza il progetto dell'ultima sessione
 Consecutive addresses from the start byte, in schematic order	Indirizzi consecutivi a partire dal byte iniziale, nell'ordine dello schema
-Contact image	Immagine dei contatti
 Contact image of coils and overload relays	Immagine dei contatti di bobine e relè termici
 Contact image placed by hand	Immagine dei contatti posizionata manualmente
 Contacts with connection points	Contatti con punti di connessione

@@ -607,6 +607,29 @@ Les entrées et sorties API écrivent leur repère de carte et leur adresse dans
 se règle dans *Placement des propriétés* (*Affichage* dans les propriétés) comme celui
 des autres symboles.
 
+## Mode texte
+
+*Édition › Mode texte* (Maj + T) affiche chaque texte des symboles et fils sélectionnés
+dans un cadre en tirets (sans sélection, il ne commence pas) : le bloc de
+repère, les propriétés placées, les désignations des points de connexion, les textes des
+points d'interruption, l'image de contacts, les étiquettes placées des fils (numéro,
+couleur, section, âme, câble) et les textes des âmes. Un champ sans valeur a aussi un cadre
+et affiche son nom en gris ; un clic dedans saisit sa valeur sur place, un double-clic le
+fait pour tout champ qui a une valeur propre. Un clic donne une poignée à un champ : faites-le
+glisser sur la grille (Alt : librement), tournez-le par sa poignée de rotation (degrés
+entiers, pas de 15° avec Maj), rendez son cadre plus étroit ou plus large par ses poignées
+latérales, et le texte revient à la ligne au cadre. La barre en dessous règle la hauteur du
+texte, gras et italique, l'alignement, l'angle, le calque et la largeur du cadre, pour
+autant que le texte les ait, et *Réinitialiser* le remet à sa place automatique. Ctrl + clic sur un autre symbole ou fil montre aussi ses textes. Ctrl + clic
+ou un cadre donne une poignée à plusieurs champs, qui sont alors déplacés et mis en forme
+ensemble ; les flèches les déplacent pour que la ligne de base de la première ligne tombe
+sur la ligne de grille suivante, Alt + flèche de 0,1 mm ; Tab et Maj + Tab passent la poignée au texte suivant et au précédent dans l'ordre
+de lecture. Pendant le glissement, une ligne fine relie chaque texte à son symbole ou à son
+fil : une étiquette placée d'un fil va au milieu du fil droit de sa connexion le plus proche
+de l'endroit où elle est déposée, aussi sur un autre fil de la même connexion. Échap ou un
+clic à côté des textes termine le mode texte. Les places sont enregistrées avec le projet,
+chaque impression et chaque export les montre.
+
 ## Rechercher
 
 **Rechercher** (*Accueil › Rechercher…*, `Ctrl+F`) : cherche dans tout le projet (noms et

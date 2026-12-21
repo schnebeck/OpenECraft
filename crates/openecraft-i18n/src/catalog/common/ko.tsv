@@ -124,6 +124,7 @@ Connection points	연결 지점
 Connection points: {}	연결 지점: {}
 Connections	연결
 Connector	커넥터
+Contact image	접점 이미지
 Contact voltage UB (V)	접촉 전압 UB (V)
 Contactor	접촉기
 Contacts bounce when they close	접점을 닫을 때 바운스함
@@ -817,6 +818,7 @@ Test instrument	측정기
 Test instruments (IEC 61557)	측정기 (IEC 61557)
 Tested by	시험자
 Text	텍스트
+Text height in mm	텍스트 높이(mm)
 Text to find	찾을 텍스트
 Texts	텍스트
 The PLC plugin is switched off	PLC 플러그인이 꺼져 있습니다

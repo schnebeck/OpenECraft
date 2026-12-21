@@ -2163,7 +2163,6 @@ Terminal designations in strip order, separated by commas	Riviliittimien nimityk
 Terminal diagram: only the devices wired directly to each terminal, with cable and core (the default); false: every device of its potential	Riviliitinkaavio: vain suoraan kuhunkin riviliittimeen johdotetut laitteet kaapeleineen ja johtimineen (oletus); false: kaikki sen potentiaalin laitteet
 Terminal order, levels, jumpers, spare terminals and accessories	Riviliittimien järjestys, kerrokset, sillat, varariviliittimet ja tarvikkeet
 Text box size: project (with the margin of the project) or fitted	Tekstilaatikon koko: project (projektin reunuksella) tai fitted
-Text height in mm	Tekstin korkeus (mm)
 Text height in mm (0: fitted to the page)	Tekstin korkeus millimetreinä (0: sovitettu sivulle)
 Text height in mm (default 3.5)	Tekstin korkeus millimetreinä (oletus 3.5)
 Text in id, name or order number	Teksti tunnisteessa, nimessä tai tilausnumerossa

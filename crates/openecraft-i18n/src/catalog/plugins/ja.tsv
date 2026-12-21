@@ -1386,7 +1386,6 @@ Terminal designation to put it before; without it: at the end	その前に置く
 Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	端子の名称、または記号に段がある端子のキー (3@2)
 Terminal designations in strip order, separated by commas	端子台の順序の端子の名称 (カンマ区切り)
 Terminal order, levels, jumpers, spare terminals and accessories	端子の順序、段、ジャンパー、予備端子、付属品
-Text height in mm	テキストの高さ (mm)
 Text height in mm (0: fitted to the page)	文字の高さ（mm）（0: ページに合わせる）
 Text height in mm (default 3.5)	テキストの高さ (mm、既定値 3.5)
 Text in id, name or order number	ID、名前、または注文番号内のテキスト

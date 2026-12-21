@@ -599,7 +599,6 @@ Connectors	커넥터
 Connects free connection points of the selected symbols with facing ones	선택한 심볼의 빈 연결 지점을 마주 보는 연결 지점과 연결합니다
 Connects to the project server and shows its projects, without the project of the last session	프로젝트 서버에 연결하여 프로젝트를 표시합니다. 마지막 세션의 프로젝트는 열지 않습니다
 Consecutive addresses from the start byte, in schematic order	시작 바이트부터 회로도 순서대로 연속된 주소
-Contact image	접점 이미지
 Contact image of coils and overload relays	코일과 열동형 과부하 계전기의 접점 이미지
 Contact image placed by hand	수동으로 배치된 접점 이미지
 Contacts with connection points	연결 지점이 있는 접점

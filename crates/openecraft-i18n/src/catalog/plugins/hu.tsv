@@ -1402,7 +1402,6 @@ Terminal designation to put it before; without it: at the end	Annak a sorkapocsn
 Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	Sorkapocs megnevezése, vagy a szimbólumon megadott szinten lévő sorkapocs kulcsa (3@2)
 Terminal designations in strip order, separated by commas	Sorkapocs-megnevezések lécsorrendben, vesszővel elválasztva
 Terminal order, levels, jumpers, spare terminals and accessories	Sorkapocssorrend, szintek, áthidalások, tartalék sorkapcsok és tartozékok
-Text height in mm	Szövegmagasság mm-ben
 Text height in mm (0: fitted to the page)	Szövegmagasság mm-ben (0: az oldalhoz igazítva)
 Text height in mm (default 3.5)	Szövegmagasság mm-ben (alapértelmezés: 3.5)
 Text in id, name or order number	Szöveg az azonosítóban, a névben vagy a rendelési számban

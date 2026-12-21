@@ -612,7 +612,6 @@ Connectors	Разъёмы
 Connects free connection points of the selected symbols with facing ones	Соединяет свободные точки подключения выбранных символов с обращёнными к ним
 Connects to the project server and shows its projects, without the project of the last session	Подключается к серверу проектов и показывает его проекты, без проекта последнего сеанса
 Consecutive addresses from the start byte, in schematic order	Последовательные адреса от начального байта, в порядке схемы
-Contact image	Зеркало контактов
 Contact image of coils and overload relays	Зеркало контактов катушек и тепловых реле
 Contact image placed by hand	Зеркало контактов размещено вручную
 Contacts with connection points	Контакты с точками подключения

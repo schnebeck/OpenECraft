@@ -128,6 +128,7 @@ Connection points	Bağlantı noktaları
 Connection points: {}	Bağlantı noktaları: {}
 Connections	Bağlantılar
 Connector	Konnektör
+Contact image	Kontak görüntüsü
 Contact voltage UB (V)	Dokunma gerilimi UB (V)
 Contactor	Kontaktör
 Contacts bounce when they close	Kontaklar kapanırken sıçrar
@@ -824,6 +825,7 @@ Test instrument	Ölçü aleti
 Test instruments (IEC 61557)	Ölçü aletleri (IEC 61557)
 Tested by	Test eden
 Text	Metin
+Text height in mm	mm cinsinden metin yüksekliği
 Text to find	Aranacak metin
 Texts	Metinler
 The PLC plugin is switched off	PLC eklentisi kapalı

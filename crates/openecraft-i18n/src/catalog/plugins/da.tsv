@@ -1402,7 +1402,6 @@ Terminal designation to put it before; without it: at the end	Betegnelse på kle
 Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	Klemmebetegnelse, eller nøglen for en klemme på en etage sat på symbolet (3@2)
 Terminal designations in strip order, separated by commas	Klemmebetegnelser i rækkefølge, adskilt af kommaer
 Terminal order, levels, jumpers, spare terminals and accessories	Klemmerækkefølge, etager, broer, reserveklemmer og tilbehør
-Text height in mm	Teksthøjde i mm
 Text height in mm (0: fitted to the page)	Teksthøjde i mm (0: tilpasset siden)
 Text height in mm (default 3.5)	Teksthøjde i mm (standard 3.5)
 Text in id, name or order number	Tekst i id, navn eller bestillingsnummer

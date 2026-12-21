@@ -1,0 +1,126 @@
+use super::*;
+use crate::analysis::Analysis;
+use crate::model::wiring::WireLabel;
+
+/// A coil `-K1` (id 7) with a placed description that has no value, and a wire (id 9) with a
+/// colour label and a core label without a core.
+fn sample() -> Project {
+    let mut prj = Project::default();
+    let mut coil = SymbolInst { id: 7, sym: "coil".into(), pos: p(100.0, 100.0), tag: "-K1".into(), pins: vec!["A1".into(), "A2".into()], ..Default::default() };
+    crate::props::add(&prj.symbol_table(), &mut coil, "device.description");
+    prj.pages[0].symbols.push(coil);
+    let labels = vec![WireLabel { kind: WireLabelKind::Color, ..Default::default() }, WireLabel { kind: WireLabelKind::Core, along: 0.25, ..Default::default() }];
+    prj.pages[0].wires.push(Wire { id: 9, a: p(40.0, 60.0), b: p(90.0, 60.0), color: "BU".into(), labels, ..Default::default() });
+    prj.fix_next_id();
+    prj
+}
+
+fn all(prj: &Project, owners: &[u64]) -> Vec<TextField> {
+    let an = Analysis::build(prj);
+    fields(prj, &an.index, (&an.netlist, &an.open), 0, &owners.iter().copied().collect(), &[])
+}
+
+#[test]
+fn the_fields_of_a_symbol_and_a_wire_include_the_empty_ones_with_their_names() {
+    let prj = sample();
+    let f = all(&prj, &[7, 9]);
+    let keys: Vec<(u64, FieldKey)> = f.iter().map(|f| (f.owner, f.key)).collect();
+    for want in [(7, FieldKey::Tag), (7, FieldKey::Prop(0)), (7, FieldKey::Pin(0)), (7, FieldKey::Pin(1)), (9, FieldKey::Label(0)), (9, FieldKey::Label(1))] {
+        assert!(keys.contains(&want), "{want:?} in {keys:?}");
+    }
+    let desc = f.iter().find(|f| f.key == FieldKey::Prop(0)).unwrap();
+    assert!(desc.empty && !desc.name.is_empty() && desc.bounds.width() > 0.0, "{desc:?}");
+    let core = f.iter().find(|f| f.key == FieldKey::Label(1)).unwrap();
+    assert!(core.empty);
+    assert_eq!(f.iter().find(|f| f.key == FieldKey::Label(0)).unwrap().text, "BU");
+    assert!(all(&prj, &[7]).iter().all(|f| f.owner == 7), "only the fields of the objects asked for");
+}
+
+#[test]
+fn fields_come_in_reading_order() {
+    let f = all(&sample(), &[7, 9]);
+    for w in f.windows(2) {
+        let row = |f: &TextField| (f.bounds.min.y / 2.0).floor();
+        assert!(row(&w[0]) < row(&w[1]) || (row(&w[0]) == row(&w[1]) && w[0].bounds.min.x <= w[1].bounds.min.x), "{:?} before {:?}", w[0].key, w[1].key);
+    }
+}
+
+#[test]
+fn a_wire_label_and_a_tag_are_moved_from_their_origin() {
+    let mut prj = sample();
+    let idx = Index::build(&prj);
+    let o = origin(&prj, &idx, 0, 9, FieldKey::Label(0), &[]);
+    place(&mut prj, &idx, 0, 9, FieldKey::Label(0), o, p(4.0, -2.0));
+    assert_eq!(prj.pages[0].wires[0].labels[0].offset, WireLabel::default().offset + p(4.0, -2.0));
+    let o = origin(&prj, &idx, 0, 7, FieldKey::Tag, &[]);
+    place(&mut prj, &idx, 0, 7, FieldKey::Tag, o, p(-10.0, 0.0));
+    assert_eq!(prj.pages[0].symbols[0].tag_offset, Some(o.offset + p(-10.0, 0.0)));
+    assert!(reset(&mut prj, 0, 7, FieldKey::Tag));
+    assert_eq!(prj.pages[0].symbols[0].tag_offset, None);
+    assert!(reset(&mut prj, 0, 9, FieldKey::Label(0)));
+    assert_eq!(prj.pages[0].wires[0].labels[0].offset, WireLabel::default().offset);
+    assert!(!reset(&mut prj, 0, 9, FieldKey::Label(0)), "nothing left to reset");
+}
+
+#[test]
+fn a_field_is_turned_sized_and_given_a_width_where_its_form_keeps_it() {
+    let mut prj = sample();
+    let f = Format { angle: Some(450.0), size: Some(3.0), bold: Some(true), width: Some(8.0), ..Format::default() };
+    assert!(set_format(&mut prj, 0, 9, FieldKey::Label(0), &f));
+    let l = &prj.pages[0].wires[0].labels[0];
+    assert_eq!((l.angle, l.size, l.text.bold, l.width), (90.0, 3.0, true, 8.0));
+    assert!(set_format(&mut prj, 0, 7, FieldKey::Prop(0), &f));
+    let pp = &prj.pages[0].symbols[0].props[0];
+    assert_eq!((pp.format.angle, pp.size, pp.text.bold, pp.fit.width), (90.0, 3.0, true, 8.0));
+    // The designations of a symbol share one arrangement entry: turned together.
+    assert!(set_format(&mut prj, 0, 7, FieldKey::Pin(1), &Format { angle: Some(90.0), ..Format::default() }));
+    assert_eq!(prj.pages[0].symbols[0].pin_text.as_ref().map(|a| a.angle), Some(90.0));
+    assert_eq!(format_of(&prj, 0, 7, FieldKey::Pin(0)).angle, Some(90.0));
+    // The tag block keeps no angle.
+    assert_eq!(format_of(&prj, 0, 7, FieldKey::Tag), Format::default());
+    assert!(!set_format(&mut prj, 0, 7, FieldKey::Tag, &f));
+}
+
+#[test]
+fn text_typed_into_an_empty_field_goes_to_its_value() {
+    let mut prj = sample();
+    assert!(takes_text(&prj, 0, 9, FieldKey::Label(1)));
+    set_text(&mut prj, 0, 9, FieldKey::Label(1), "BN").unwrap();
+    assert_eq!(prj.pages[0].wires[0].core, "BN");
+    assert!(takes_text(&prj, 0, 7, FieldKey::Prop(0)));
+    set_text(&mut prj, 0, 7, FieldKey::Prop(0), "Pump on").unwrap();
+    assert_eq!(value_of(&prj, 0, 7, FieldKey::Prop(0)), "Pump on");
+    let f = all(&prj, &[7]);
+    assert!(f.iter().any(|f| f.key == FieldKey::Prop(0) && !f.empty && f.text == "Pump on"), "{f:?}");
+    assert!(!takes_text(&prj, 0, 7, FieldKey::Tag));
+    assert!(set_text(&mut prj, 0, 7, FieldKey::Tag, "x").is_err());
+}
+
+#[test]
+fn a_wire_label_dropped_near_another_wire_of_its_connection_moves_to_it_and_stays_where_it_was_dropped() {
+    let mut prj = Project::default();
+    let label = WireLabel { kind: WireLabelKind::Color, ..Default::default() };
+    // One connection of three wires around two corners, and a wire of another connection that
+    // starts at a junction.
+    prj.pages[0].wires.push(Wire { id: 1, a: p(20.0, 20.0), b: p(60.0, 20.0), color: "BU".into(), labels: vec![label], ..Default::default() });
+    prj.pages[0].wires.push(Wire { id: 2, a: p(60.0, 20.0), b: p(60.0, 80.0), ..Default::default() });
+    prj.pages[0].wires.push(Wire { id: 3, a: p(60.0, 80.0), b: p(100.0, 80.0), ..Default::default() });
+    prj.pages[0].wires.push(Wire { id: 4, a: p(100.0, 80.0), b: p(100.0, 120.0), ..Default::default() });
+    prj.pages[0].junctions.push(Junction::new(JunctionKind::Tee, p(100.0, 80.0)));
+    prj.fix_next_id();
+    assert_eq!(connection_wires(&prj, 0, 1), vec![1, 2, 3], "the junction ends the connection");
+    // The label dragged next to the vertical wire.
+    prj.pages[0].wires[0].labels[0].offset = p(42.0, 30.0);
+    let at = prj.pages[0].wires[0].labels[0].position(&prj.pages[0].wires[0]);
+    assert_eq!(label_segment(&prj, 0, 1, at), Some((2, p(60.0, 50.0))));
+    assert_eq!(reattach_label(&mut prj, 0, 1, 0), Some((2, 0)));
+    assert!(prj.pages[0].wires[0].labels.is_empty());
+    let moved = &prj.pages[0].wires[1].labels[0];
+    assert_eq!((moved.along, moved.kind), (0.5, WireLabelKind::Color));
+    assert_eq!(moved.position(&prj.pages[0].wires[1]), at, "the text stays where it was dropped");
+    // Near its own wire again: it stays on it, at its middle.
+    assert_eq!(reattach_label(&mut prj, 0, 2, 0), Some((2, 0)));
+    // A bent wire is left out.
+    prj.pages[0].wires[2].bend = Some([p(0.0, 10.0), p(0.0, 10.0)]);
+    assert_eq!(label_segment(&prj, 0, 2, p(80.0, 82.0)).map(|s| s.0), Some(2));
+}

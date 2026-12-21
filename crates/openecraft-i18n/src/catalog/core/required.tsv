@@ -566,6 +566,7 @@ Cover sheet, single-line overview, schematic pages, bill of materials, enclosure
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	Deckblatt, Inhaltsverzeichnis, Schaltplanseiten mit Funktion und Ort, Betriebsmittelliste, Stückliste, Klemmen- und Kabelpläne	Page de garde, sommaire, pages de schéma avec fonction et emplacement, liste des appareils, nomenclature, plans de bornes et de câbles	Portada, índice, páginas de esquema con función y ubicación, lista de dispositivos, lista de materiales, diagramas de bornes y cables
 Create projects	Projekte anlegen	Créer des projets	Crear proyectos
 Creation date	Erstellungsdatum	Date de création	Fecha de creación
+Cross reference	Querverweis	Renvoi	Referencia cruzada
 Cross reference display	Querverweisanzeige	Affichage des renvois	Visualización de referencias cruzadas
 Cross-section of the motor circuit	Querschnitt des Motorstromkreises	Section du circuit moteur	Sección del circuito del motor
 Cross-section {} carries {} A, less than the {} A of {}	Querschnitt {} trägt {} A, weniger als die {} A von {}	La section {} supporte {} A, moins que les {} A de {}	La sección {} soporta {} A, menos que los {} A de {}
@@ -2827,8 +2828,10 @@ The surge arrester of the main supply is not of type 1 ({})	Der Überspannungsab
 The symbol definitions of the export could not be read, so devices are not drawn: {}	Die Symboldefinitionen des Exports konnten nicht gelesen werden, daher werden Geräte nicht gezeichnet: {}	Les définitions de symboles de l'export n'ont pas pu être lues, les appareils ne sont donc pas dessinés : {}	No se pudieron leer las definiciones de símbolos de la exportación, por lo que no se dibujan los aparatos: {}
 The symbol has no connection points.	Das Symbol hat keine Anschlusspunkte.	Le symbole n'a aucun point de connexion.	El símbolo no tiene puntos de conexión.
 The symbol has no name.	Das Symbol hat keinen Namen.	Le symbole n'a pas de nom.	El símbolo no tiene nombre.
+The symbol is gone	Das Symbol ist nicht mehr da	Le symbole n'existe plus	El símbolo ya no existe
 The table must be a list of pairs	Die Tabelle muss eine Liste von Paaren sein	La table doit être une liste de paires	La tabla debe ser una lista de pares
 The table must be the name of a table or a list of pairs	Die Tabelle muss der Name einer Tabelle oder eine Liste von Paaren sein	La table doit être le nom d'une table ou une liste de paires	La tabla debe ser el nombre de una tabla o una lista de pares
+The text is gone	Der Text ist nicht mehr da	Le texte n'existe plus	El texto ya no existe
 The time of day is 0 to 24 hours	Die Uhrzeit ist 0 bis 24 Stunden	L'heure du jour va de 0 à 24 heures	La hora del día va de 0 a 24 horas
 The time zone is -12 to 14 hours from UTC	Die Zeitzone ist -12 bis 14 Stunden von der UTC	Le fuseau horaire va de -12 à 14 heures par rapport à l'UTC	El huso horario va de -12 a 14 horas respecto al UTC
 The translator {} gave {} answers for {} lines	Der Übersetzer {} gab {} Antworten für {} Zeilen	Le traducteur {} a donné {} réponses pour {} lignes	El traductor {} dio {} respuestas para {} líneas
@@ -2839,6 +2842,7 @@ The view {} has no input named {}	Die Ansicht {} hat keine Eingabe namens {}	La 
 The wall zone and the distance of the points cannot be negative	Die Wandzone und der Abstand der Punkte können nicht negativ sein	La zone murale et la distance entre les points ne peuvent pas être négatives	La zona de pared y la distancia entre los puntos no pueden ser negativas
 The weather file has {} of the 8760 hours of a year	Die Wetterdatei hat {} der 8760 Stunden eines Jahres	Le fichier météo a {} des 8760 heures d'une année	El archivo meteorológico tiene {} de las 8760 horas de un año
 The weather file states no latitude and longitude	Die Wetterdatei nennt keine Breite und Länge	Le fichier météo n'indique ni latitude ni longitude	El archivo meteorológico no indica latitud ni longitud
+The wire is gone	Die Verbindung ist nicht mehr da	Le fil n'existe plus	El hilo ya no existe
 The workbook has no sheet	Die Arbeitsmappe hat kein Blatt	Le classeur n'a pas de feuille	El libro no tiene ninguna hoja
 The working plane has to lie between the floor and the ceiling at {} mm	Die Nutzebene muss zwischen dem Boden und der Decke auf {} mm liegen	Le plan utile doit se trouver entre le sol et le plafond à {} mm	El plano de trabajo debe estar entre el suelo y el techo a {} mm
 The year of weather does not hold the 8760 hours of a year	Das Wetterjahr enthält nicht die 8760 Stunden eines Jahres	L'année météorologique ne contient pas les 8760 heures d'une année	El año meteorológico no contiene las 8760 horas de un año

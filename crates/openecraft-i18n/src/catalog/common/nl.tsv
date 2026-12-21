@@ -128,6 +128,7 @@ Connection points	Aansluitpunten
 Connection points: {}	Aansluitpunten: {}
 Connections	Verbindingen
 Connector	Connector
+Contact image	Contactspiegel
 Contact voltage UB (V)	Aanraakspanning UB (V)
 Contactor	Magneetschakelaar
 Contacts bounce when they close	Contacten denderen bij het sluiten
@@ -824,6 +825,7 @@ Test instrument	Meetinstrument
 Test instruments (IEC 61557)	Meetinstrumenten (IEC 61557)
 Tested by	Getest door
 Text	Tekst
+Text height in mm	Teksthoogte in mm
 Text to find	Te zoeken tekst
 Texts	Teksten
 The PLC plugin is switched off	De PLC-plugin is uitgeschakeld

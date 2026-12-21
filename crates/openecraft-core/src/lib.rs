@@ -72,6 +72,7 @@ pub mod transfer;
 pub mod svg;
 pub mod symbol_image;
 pub mod tables;
+pub mod text_fields;
 pub mod verify;
 #[cfg(any(test, feature = "testkit"))]
 pub mod testkit;

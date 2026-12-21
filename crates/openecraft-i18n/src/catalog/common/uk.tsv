@@ -128,6 +128,7 @@ Connection points	Точки підключення
 Connection points: {}	Точки підключення: {}
 Connections	З’єднання
 Connector	Роз’єм
+Contact image	Відображення контактів
 Contact voltage UB (V)	Напруга дотику UB (В)
 Contactor	Контактор
 Contacts bounce when they close	Контакти брязкотять під час замикання
@@ -824,6 +825,7 @@ Test instrument	Вимірювальний прилад
 Test instruments (IEC 61557)	Вимірювальні прилади (IEC 61557)
 Tested by	Перевірив
 Text	Текст
+Text height in mm	Висота тексту в мм
 Text to find	Текст для пошуку
 Texts	Тексти
 The PLC plugin is switched off	Плагін ПЛК вимкнено

@@ -613,7 +613,6 @@ Connectors	Konektory
 Connects free connection points of the selected symbols with facing ones	Propojí volné přípojné body vybraných symbolů s protilehlými
 Connects to the project server and shows its projects, without the project of the last session	Připojí se k serveru projektů a zobrazí jeho projekty, bez projektu z poslední relace
 Consecutive addresses from the start byte, in schematic order	Po sobě jdoucí adresy od počátečního bajtu, v pořadí ve schématu
-Contact image	Zrcadlo kontaktů
 Contact image of coils and overload relays	Zrcadlo kontaktů cívek a tepelných relé
 Contact image placed by hand	Zrcadlo kontaktů umístěno ručně
 Contacts with connection points	Kontakty s přípojnými body

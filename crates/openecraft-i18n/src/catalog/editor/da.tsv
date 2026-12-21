@@ -613,7 +613,6 @@ Connectors	Stik
 Connects free connection points of the selected symbols with facing ones	Forbinder ledige tilslutningspunkter på de markerede symboler med modstående
 Connects to the project server and shows its projects, without the project of the last session	Forbinder til projektserveren og viser dens projekter, uden projektet fra sidste session
 Consecutive addresses from the start byte, in schematic order	Fortløbende adresser fra startbyten i diagramrækkefølge
-Contact image	Kontaktspejl
 Contact image of coils and overload relays	Kontaktspejl for spoler og termorelæer
 Contact image placed by hand	Kontaktspejl placeret manuelt
 Contacts with connection points	Kontakter med tilslutningspunkter

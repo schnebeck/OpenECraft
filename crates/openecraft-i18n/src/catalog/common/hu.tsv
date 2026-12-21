@@ -129,6 +129,7 @@ Connection points	Csatlakozási pontok
 Connection points: {}	Csatlakozási pontok: {}
 Connections	Összeköttetések
 Connector	Csatlakozó
+Contact image	Érintkezőtükör
 Contact voltage UB (V)	Érintési feszültség UB (V)
 Contactor	Mágneskapcsoló
 Contacts bounce when they close	Az érintkezők záráskor peregnek
@@ -827,6 +828,7 @@ Test instrument	Mérőműszer
 Test instruments (IEC 61557)	Mérőműszerek (IEC 61557)
 Tested by	Vizsgálta
 Text	Szöveg
+Text height in mm	Szövegmagasság mm-ben
 Text to find	Keresendő szöveg
 Texts	Szövegek
 The PLC plugin is switched off	A PLC-bővítmény ki van kapcsolva

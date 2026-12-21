@@ -128,6 +128,7 @@ Connection points	Přípojné body
 Connection points: {}	Přípojné body: {}
 Connections	Spojení
 Connector	Konektor
+Contact image	Zrcadlo kontaktů
 Contact voltage UB (V)	Dotykové napětí UB (V)
 Contactor	Stykač
 Contacts bounce when they close	Kontakty při sepnutí zakmitávají
@@ -824,6 +825,7 @@ Test instrument	Měřicí přístroj
 Test instruments (IEC 61557)	Měřicí přístroje (IEC 61557)
 Tested by	Zkoušel
 Text	Text
+Text height in mm	Výška textu v mm
 Text to find	Hledaný text
 Texts	Texty
 The PLC plugin is switched off	Plugin PLC je vypnutý

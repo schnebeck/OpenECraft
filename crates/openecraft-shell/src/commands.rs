@@ -137,6 +137,7 @@ pub enum Cmd {
     Increment,
     GridUnits,
     KeyboardCursor,
+    TextMode,
     AutoConnectSelection,
     JoinCollinear,
     ApplyConnDefs,
@@ -786,6 +787,10 @@ pub static ALL: &[Def] = &[
         .toggle()
         .keys("F9")
         .tip(tr_const!("A cursor on the page for the keys: the arrow keys move it by the increment, Shift with an arrow jumps to the next insertion or connection point, Enter clicks there with the tool; the arrow keys also show it when nothing is selected, moving the mouse hides it")),
+    d(C::TextMode, "text_mode", tr_const!("Text mode"), I::Text)
+        .toggle()
+        .keys("Shift+T")
+        .tip(tr_const!("Shows every text of the selected symbols and wires with a frame, empty ones too: drag a text to move it, turn it by its handle, make its box narrower or wider by its side grips and format it in the bar below it; Esc or a click beside the texts ends it")),
     d(C::AutoConnectSelection, "auto_connect_selection", tr_const!("Auto-connect selection"), I::AutoConnect)
         .tip(tr_const!("Connects free connection points of the selected symbols with facing ones")),
     d(C::JoinCollinear, "join_collinear", tr_const!("Join collinear wires"), I::Join).tip(tr_const!("Joins wire pieces in a line where nothing else connects (current page)")),

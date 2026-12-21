@@ -124,6 +124,7 @@ Connection points	连接点
 Connection points: {}	连接点：{}
 Connections	连接
 Connector	连接器
+Contact image	触点映像
 Contact voltage UB (V)	接触电压 UB (V)
 Contactor	接触器
 Contacts bounce when they close	触点闭合时弹跳
@@ -817,6 +818,7 @@ Test instrument	测试仪器
 Test instruments (IEC 61557)	测试仪器 (IEC 61557)
 Tested by	测试人
 Text	文本
+Text height in mm	文本高度 (mm)
 Text to find	要查找的文本
 Texts	文本
 The PLC plugin is switched off	PLC 插件已关闭

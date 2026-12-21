@@ -128,6 +128,7 @@ Connection points	Puncte de conexiune
 Connection points: {}	Puncte de conexiune: {}
 Connections	Conexiuni
 Connector	Conector
+Contact image	Imaginea contactelor
 Contact voltage UB (V)	Tensiune de atingere UB (V)
 Contactor	Contactor
 Contacts bounce when they close	Contactele vibrează la închidere
@@ -824,6 +825,7 @@ Test instrument	Aparat de măsură
 Test instruments (IEC 61557)	Aparate de măsură (IEC 61557)
 Tested by	Verificat de
 Text	Text
+Text height in mm	Înălțimea textului în mm
 Text to find	Text de căutat
 Texts	Texte
 The PLC plugin is switched off	Pluginul PLC este dezactivat

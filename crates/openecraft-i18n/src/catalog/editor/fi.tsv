@@ -827,7 +827,6 @@ Connectors	Liittimet
 Connects free connection points of the selected symbols with facing ones	Yhdistää valittujen symbolien vapaat liitäntäpisteet vastakkaisiin
 Connects to the project server and shows its projects, without the project of the last session	Yhdistää projektipalvelimeen ja näyttää sen projektit ilman viime istunnon projektia
 Consecutive addresses from the start byte, in schematic order	Peräkkäiset osoitteet aloitustavusta alkaen piirikaavion järjestyksessä
-Contact image	Kosketinkuvio
 Contact image below coils	Kosketinkuvio kelojen alla
 Contact image of coils and overload relays	Kelojen ja lämpöreleiden kosketinkuvio
 Contact image placed by hand	Kosketinkuvio sijoitettu käsin

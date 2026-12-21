@@ -1402,7 +1402,6 @@ Terminal designation to put it before; without it: at the end	Designazione del m
 Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	Designazione del morsetto, o la chiave di un morsetto su un livello impostato sul simbolo (3@2)
 Terminal designations in strip order, separated by commas	Designazioni dei morsetti nell'ordine della morsettiera, separate da virgole
 Terminal order, levels, jumpers, spare terminals and accessories	Ordine dei morsetti, livelli, ponticelli, morsetti di riserva e accessori
-Text height in mm	Altezza del testo in mm
 Text height in mm (0: fitted to the page)	Altezza del testo in mm (0: adattata alla pagina)
 Text height in mm (default 3.5)	Altezza del testo in mm (predefinito 3.5)
 Text in id, name or order number	Testo in ID, nome o codice d'ordine

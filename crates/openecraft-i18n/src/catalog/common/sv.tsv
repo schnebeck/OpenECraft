@@ -128,6 +128,7 @@ Connection points	Anslutningspunkter
 Connection points: {}	Anslutningspunkter: {}
 Connections	Förbindelser
 Connector	Kontaktdon
+Contact image	Kontaktavbildning
 Contact voltage UB (V)	Beröringsspänning UB (V)
 Contactor	Kontaktor
 Contacts bounce when they close	Kontakterna studsar när de sluter
@@ -824,6 +825,7 @@ Test instrument	Mätinstrument
 Test instruments (IEC 61557)	Mätinstrument (IEC 61557)
 Tested by	Provad av
 Text	Text
+Text height in mm	Texthöjd i mm
 Text to find	Text att söka efter
 Texts	Texter
 The PLC plugin is switched off	PLC-pluginet är avstängt

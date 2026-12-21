@@ -610,6 +610,29 @@ Felder; ihr Kennzeichenblock enthält ihren Funktionstext und wird wie der der a
 Symbole platziert, gezogen und in *Eigenschaftsplatzierung* (*Darstellung* in den
 Eigenschaften) eingestellt.
 
+## Textmodus
+
+*Bearbeiten › Textmodus* (Umschalt + T) zeigt jeden Text der gewählten Symbole und
+Verbindungen in einem gestrichelten Rahmen (ist nichts gewählt, beginnt er nicht): den Kennzeichenblock, die platzierten Eigenschaften, die Anschlussbezeichnungen,
+die Texte von Unterbrechungspunkten, den Kontaktspiegel, die platzierten
+Verbindungsbeschriftungen (Nummer, Farbe, Querschnitt, Ader, Kabel) und die Adertexte. Ein
+Feld ohne Wert hat ebenfalls einen Rahmen und zeigt seinen Namen in Grau; ein Klick hinein
+schreibt seinen Wert an Ort und Stelle, ein Doppelklick tut das bei jedem Feld mit einem
+eigenen Wert. Ein Klick gibt einem Feld einen Griff: ziehen verschiebt es im Raster (Alt:
+frei), der Drehgriff dreht es (ganze Grad, mit Umschalt in Schritten von 15°), die
+seitlichen Griffe machen seinen Kasten schmaler oder breiter, und der Text bricht am
+Kasten um. Die Leiste darunter stellt Texthöhe, fett und kursiv, Ausrichtung, Winkel,
+Ebene und Kastenbreite ein, soweit der Text sie hat, und *Zurücksetzen* bringt ihn an
+seinen automatischen Platz zurück. Strg + Klick auf ein weiteres Symbol oder eine weitere Verbindung zeigt auch deren Texte. Strg + Klick oder ein Rahmen gibt mehreren Feldern einen
+Griff, die dann zusammen verschoben und formatiert werden; die Pfeiltasten verschieben sie so,
+dass die Grundlinie der ersten Zeile auf der nächsten Rasterlinie liegt, Alt + Pfeil um 0,1 mm; Tab und Umschalt + Tab geben den
+Griff dem nächsten und dem vorigen Text in Leserichtung. Während Texte gezogen werden, führt
+eine dünne Linie von jedem zu seinem Symbol oder seiner Verbindung: eine platzierte
+Verbindungsbeschriftung kommt an die Mitte der geraden Verbindung ihrer Verbindung, die dem
+Ablageort am nächsten liegt, auch an eine andere Verbindung derselben Verbindung. Esc oder
+ein Klick neben die Texte beendet den Textmodus. Die Plätze werden mit dem Projekt
+gespeichert, so dass jeder Druck und jeder Export sie zeigt.
+
 ## Suchen
 
 **Suchen** (*Start › Suchen…*, `Strg+F`): durchsucht das ganze Projekt (Seitennamen und

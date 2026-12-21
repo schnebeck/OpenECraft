@@ -20,7 +20,7 @@ use egui::Mesh;
 use openecraft_core::analysis::Analysis;
 use openecraft_core::review::{Hit, MarkupKind, Pen};
 use openecraft_core::symlib::Symbols;
-use openecraft_core::symbols::{Anchor, Func, SymbolDef};
+use openecraft_core::symbols::{Anchor, Func};
 use openecraft_core::device_boxes;
 use openecraft_core::netlist::junctions;
 use openecraft_core::structure::StructureBox;
@@ -28,6 +28,7 @@ use openecraft_core::model::region;
 use openecraft_core::grips::{self, Grip};
 use crate::handles::grip_cursor;
 use openecraft_core::{cabledef, conndef, graphics, routing, snap_lines, structure_boxes};
+use openecraft_core::text_fields::{self, FieldKey, TextField};
 use egui::{pos2, vec2, Align2, Color32, FontId, Key, Painter, PointerButton, Pos2, Rect, Sense, Shape as EShape, Stroke, Vec2};
 use openecraft_core::spatial::{Kind, PageIndex, Snap, SnapKind, SnapKinds};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -35,6 +36,7 @@ use std::sync::{Arc, Mutex};
 
 mod views;
 mod text_frame;
+mod text_mode;
 pub use text_frame::TextFrame;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -116,47 +118,34 @@ fn direction(c: P, q: P) -> f32 {
     (-(q.y - c.y)).atan2(q.x - c.x).to_degrees()
 }
 
-/// Where the designation of pin `i` of a placed symbol is drawn.
-fn pin_place(prj: &Project, idx: &Index, page_i: usize, s: &SymbolInst, i: usize) -> Option<render::PinLabelPlace> {
-    prj.symbol(&s.sym).and_then(|def| {
-        let head = render::stack_head(&def, s, i);
-        render::pin_label_places(prj, idx, page_i, &def, s).into_iter().find(|l| l.pin == head)
-    })
-}
-
-/// Part of a symbol that can be dragged on its own.
+/// Text that can be dragged on its own: the tag block, a placed property, a connection point
+/// designation, the interruption texts or the contact image of a symbol, or a placed label or a
+/// cable core text of a wire ([`text_fields::FieldKey`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Handle {
-    /// The tag block.
-    Tag,
-    /// A placed property (index).
-    Prop(usize),
-    /// The designation of a connection point (pin index).
-    Pin(usize),
-    /// The designation of its only connection point, placed freely.
-    OnlyPin,
-    /// Name and cross reference of an interruption point.
-    Intr(render::IntrText),
-    /// The contact image of a coil or another main function.
-    ContactImage,
-}
-
-/// Text that can be dragged on its own: the tag block, a placed property, a
-/// connection point designation or the interruption texts of a symbol, or a cable
-/// core text of a wire.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum PropHandle {
-    Symbol(u64, Handle),
-    Wire(u64, render::CoreText),
-}
+struct PropHandle(u64, FieldKey);
 
 impl PropHandle {
     /// The symbol or wire the text belongs to.
     fn id(self) -> u64 {
-        match self {
-            PropHandle::Symbol(id, _) | PropHandle::Wire(id, _) => id,
-        }
+        self.0
     }
+
+    /// A text of a wire: it is dragged without selecting the wire first.
+    fn is_wire(self) -> bool {
+        matches!(self.1, FieldKey::Label(_) | FieldKey::Core(_))
+    }
+}
+
+/// `v` snapped to `step` (0: as it is).
+fn snap_step(v: P, step: f32) -> P {
+    if step > 0.0 { v.snap(step) } else { v }
+}
+
+/// Is `q` inside the area of `corners` (a turned rectangle), or within `tol` of it?
+fn in_corners(corners: &[P; 4], q: P, tol: f32) -> bool {
+    let side = |a: P, b: P| (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x);
+    let s: Vec<f32> = (0..4).map(|i| side(corners[i], corners[(i + 1) % 4])).collect();
+    s.iter().all(|v| *v >= 0.0) || s.iter().all(|v| *v <= 0.0) || (0..4).any(|i| dist_to_segment(q, corners[i], corners[(i + 1) % 4]) <= tol)
 }
 
 fn bend_wire(w: &mut Wire, pointer: P, start: P, offsets: [P; 2], t: f32, grid: f32) {
@@ -181,8 +170,15 @@ enum Drag {
     /// connection point.
     End { start: P, from: P, applied: P, moving: Box<routing::Moving>, lines: snap_lines::SnapLines },
     Box { start: Pos2 },
-    /// `side`: side of a dragged connection point designation (symbol orientation).
-    Prop { handle: PropHandle, start: P, orig: P, side: Option<LabelSide>, last: Option<P> },
+    /// Texts dragged on their own, each from its place; `step`: the step the move snaps to
+    /// (0: free).
+    Prop { moving: Vec<(PropHandle, text_fields::Origin)>, start: P, last: Option<P>, step: f32 },
+    /// The turning handle of a text field in text mode: `start` is the direction of the
+    /// pointer from `pivot` when the drag began, `from` the angle of the field then.
+    FieldTurn { handle: PropHandle, pivot: P, start: f32, from: f32, last: f32 },
+    /// A side grip of a text field in text mode: the box width. `fixed`: the other side, `dir`
+    /// the direction of the text, `right` the grip on the end of the text.
+    FieldWidth { handle: PropHandle, origin: text_fields::Origin, fixed: P, dir: P, right: bool, width: f32, last: f32 },
     /// A grip of the single selected item changes its size or shape; `last`: where
     /// it was put last.
     Grip { grab: grips::Grab, last: Option<P> },
@@ -802,6 +798,17 @@ pub struct Editor {
     pub key_cursor: crate::key_cursor::KeyCursor,
     /// The free text edited in place on the page (#1149), opened by a double-click on it.
     pub text_frame: Option<TextFrame>,
+    /// Text mode (Edit › Text mode): the text fields of the selection are shown with their
+    /// frames and placed, turned and formatted on their own.
+    pub text_mode: bool,
+    /// The text fields with a handle in text mode.
+    text_active: Vec<PropHandle>,
+    /// The symbols and wires whose fields text mode shows: those selected when it began.
+    text_owners: BTreeSet<u64>,
+    /// The text fields of the page drawn last in text mode.
+    text_fields: Vec<TextField>,
+    /// The placed wire labels drawn last, to pick and drag them.
+    wire_labels: Vec<render::PlacedWireLabel>,
 }
 
 /// True when `page` holds an item of `clip` where the clip has it: pasted at its own
@@ -941,6 +948,11 @@ impl Default for Editor {
             coords: crate::coords::Coords::default(),
             key_cursor: crate::key_cursor::KeyCursor::default(),
             text_frame: None,
+            text_mode: false,
+            text_active: Vec::new(),
+            text_owners: BTreeSet::new(),
+            text_fields: Vec::new(),
+            wire_labels: Vec::new(),
         }
     }
 }
@@ -1463,6 +1475,7 @@ impl Editor {
         let near = ix.near(q, tol.max(1.2) + 0.01);
         if self.core_label_page == Some(page.id) {
             if let Some((id, _, _)) = self.core_label_hits.iter().find(|(_, _, r)| r.expand((2. / self.zoom).max(0.3)).contains(q)) { return Some(*id); }
+            if let Some(l) = self.wire_label_at(prj, q) { return Some(l.wire); }
         }
         for t in near.of(Kind::Text).iter().map(|i| &page.texts[*i]).filter(|t| usable(&t.layer)) {
             if render::text_bounds(prj, page_i, t).expand(tol * 0.5).contains(q) {
@@ -1551,32 +1564,42 @@ impl Editor {
         }
     }
 
-    /// Tag block or placed property of a selected symbol under `q`.
+    /// The placed wire label drawn under `q` (on a layer that is shown).
+    fn wire_label_at(&self, prj: &Project, q: P) -> Option<&render::PlacedWireLabel> {
+        let tol = (2. / self.zoom).max(0.3);
+        self.wire_labels.iter().rev().find(|l| graphics::shown(prj, &l.layer, false) && !graphics::locked(prj, &l.layer) && in_corners(&l.corners(), q, tol))
+    }
+
+    /// A text of a wire under `q`, or the tag block, a placed property or another text of a
+    /// selected symbol.
     fn prop_hit(&self, prj: &Project, idx: &Index, page_i: usize, q: P) -> Option<PropHandle> {
         let page = &prj.pages[page_i];
         if let Some((id, which, _)) = self.core_label_hits.iter().find(|(_,_,r)| r.expand((2. / self.zoom).max(0.3)).contains(q)) {
-            return Some(PropHandle::Wire(*id, *which));
+            return Some(PropHandle(*id, FieldKey::Core(*which)));
+        }
+        if let Some(l) = self.wire_label_at(prj, q) {
+            return Some(PropHandle(l.wire, FieldKey::Label(l.index)));
         }
         for s in page.symbols.iter().filter(|s| self.selection.contains(&s.id)) {
             let def = prj.symbol(&s.sym);
             for (i, r) in render::props_bounds(prj, page_i, s, def.as_deref()).into_iter().enumerate() {
                 if r.expand(0.3).contains(q) {
-                    return Some(PropHandle::Symbol(s.id, Handle::Prop(i)));
+                    return Some(PropHandle(s.id, FieldKey::Prop(i)));
                 }
             }
             let Some(def) = def else { continue };
             if let Some(l) = render::pin_label_places(prj, idx, page_i, &def, s).iter().find(|l| l.bounds.expand(0.2).contains(q)) {
-                let pin = if def.pins.len() == 1 { Handle::OnlyPin } else { Handle::Pin(l.pin) };
-                return Some(PropHandle::Symbol(s.id, pin));
+                let pin = if def.pins.len() == 1 { FieldKey::OnlyPin } else { FieldKey::Pin(l.pin) };
+                return Some(PropHandle(s.id, pin));
             }
             if render::tag_block_bounds(prj, idx, page_i, &def, s).is_some_and(|r| r.expand(0.3).contains(q)) {
-                return Some(PropHandle::Symbol(s.id, Handle::Tag));
+                return Some(PropHandle(s.id, FieldKey::Tag));
             }
             if let Some((t, _)) = render::interruption_text_bounds(prj, idx, page_i, &def, s).into_iter().find(|(_, r)| r.expand(0.3).contains(q)) {
-                return Some(PropHandle::Symbol(s.id, Handle::Intr(t)));
+                return Some(PropHandle(s.id, FieldKey::Intr(t)));
             }
             if render::contact_image(prj, idx, page_i, &def, s).is_some_and(|c| c.bounds().expand(0.3).contains(q)) {
-                return Some(PropHandle::Symbol(s.id, Handle::ContactImage));
+                return Some(PropHandle(s.id, FieldKey::ContactImage));
             }
         }
         None
@@ -1717,6 +1740,15 @@ impl Editor {
         if ptr.is_some() && ui.input(|i| i.pointer.delta() != Vec2::ZERO || i.pointer.any_pressed()) {
             self.key_cursor.at = None;
         }
+        // Tab moves the handle in text mode; the focus egui moves by Tab (to the page or the
+        // format bar) is given up.
+        if self.text_mode && self.text_frame.is_none() && self.keys_active && self.text_tab(ui) {
+            ui.memory_mut(|m| {
+                if let Some(f) = m.focused() {
+                    m.surrender_focus(f);
+                }
+            });
+        }
         let kb = self.keys_active && !ui.ctx().egui_wants_keyboard_input();
         // Enter that ends a field drawn before the page is still in the input though the field
         // has given up the keys; a question over the window and a button held keep them too.
@@ -1742,6 +1774,13 @@ impl Editor {
             let min = l.pos + p(dx, dy);
             (l.wire, l.which, R::from_points(min, min + p(size.x, size.y)))
         }).collect();
+        self.wire_labels = render::placed_wire_labels(prj, (&an.netlist, &an.open), page_i);
+        if self.text_mode {
+            self.update_text_fields(prj, idx, an, page_i);
+        } else {
+            self.text_fields.clear();
+            self.text_active.clear();
+        }
         // Connection points and wire ends off the grid are invisible grid lines.
         // A symbol dragged in snaps by itself, also while a place tool is in use (it is
         // still hovered in the frame of the release).
@@ -1780,6 +1819,9 @@ impl Editor {
         // ------------------------------------------------------------ keyboard
         if kb {
             self.keyboard(ui, prj, page_i, &mut out);
+            if self.text_mode && editable && self.text_frame.is_none() {
+                self.text_arrows(ui, prj, idx, page_i);
+            }
         }
         // Enter on the empty field of the coordinate window.
         if std::mem::take(&mut self.coords.finish) && editable {
@@ -1822,6 +1864,8 @@ impl Editor {
             // The fingers navigate.
         } else if self.tool.is_review() {
             self.review_mouse(&resp, world, &mut out);
+        } else if editable && self.text_mode {
+            self.text_mouse(ui, &resp, prj, idx, page_i, rect, world, &mut out);
         } else if editable {
             self.mouse(ui, &resp, prj, page_i, rect, world, snapped, an, idx, &mut out);
         } else if resp.dnd_hover_payload::<PartDrag>().is_some() {
@@ -1905,7 +1949,7 @@ impl Editor {
                 _ => g.rect(a, b, 0.5, Ink::Ghost, false),
             }
         }
-        if self.tool == Tool::Select && matches!(self.drag, Drag::None) && !matches!(pointer_prop, Some(PropHandle::Wire(..))) {
+        if self.tool == Tool::Select && !self.text_mode && matches!(self.drag, Drag::None) && !pointer_prop.is_some_and(PropHandle::is_wire) {
             self.draw_hover(&painter, rect, &pal, prj, page_i, pointer_hit, an);
         }
         if let (Some(sn), Some(pl), true) = (snapped, resp.dnd_hover_payload::<PlacePayload>(), editable) {
@@ -2033,7 +2077,7 @@ impl Editor {
             }
         }
         // Handles of the movable texts of a single selected symbol or wire.
-        if self.tool == Tool::Select && self.selection.len() == 1 && editable {
+        if self.tool == Tool::Select && !self.text_mode && self.selection.len() == 1 && editable {
             let page = &prj.pages[page_i];
             let mut boxes: Vec<R> = Vec::new();
             if let Some(s) = page.symbols.iter().find(|s| self.selection.contains(&s.id)) {
@@ -2046,22 +2090,37 @@ impl Editor {
             }
             if let Some(w) = page.wires.iter().find(|w| self.selection.contains(&w.id)) {
                 boxes.extend(self.core_label_hits.iter().filter(|(id,_,_)| *id == w.id).map(|(_,_,r)| *r));
+                boxes.extend(self.wire_labels.iter().filter(|l| l.wire == w.id).map(render::PlacedWireLabel::bounds));
             }
             for r in boxes {
                 let sr = Rect::from_min_max(self.w2s(rect, r.min), self.w2s(rect, r.max)).expand(1.0);
                 painter.rect_stroke(sr, 0.0, Stroke::new(1.0, pal.ghost), egui::StrokeKind::Outside);
             }
         }
-        if self.tool == Tool::Select && editable {
+        if self.tool == Tool::Select && !self.text_mode && editable {
+            if let Some(l) = world.and_then(|q| self.wire_label_at(prj, q)) {
+                let c = l.corners().map(|q| self.w2s(rect, q));
+                painter.add(EShape::closed_line(c.to_vec(), Stroke::new(1., pal.selected)));
+                ui.ctx().set_cursor_icon(if matches!(self.drag, Drag::Prop { .. }) { egui::CursorIcon::Grabbing } else { egui::CursorIcon::Grab });
+            }
             for label in &self.core_labels {
                 let target = self.core_label_hits.iter().find(|(id,which,_)| *id == label.wire && *which == label.which).map(|(_,_,r)| *r).unwrap_or(label.bounds);
                 let hover = world.is_some_and(|q| target.expand((2. / self.zoom).max(0.3)).contains(q));
                 if hover || label.conflict {
                     let sr = Rect::from_min_max(self.w2s(rect, target.min), self.w2s(rect, target.max)).expand(2.);
                     painter.rect_stroke(sr, 0., Stroke::new(1., if label.conflict { pal.error } else { pal.selected }), egui::StrokeKind::Outside);
-                    if hover { ui.ctx().set_cursor_icon(if matches!(self.drag, Drag::Prop { handle: PropHandle::Wire(..), .. }) { egui::CursorIcon::Grabbing } else { egui::CursorIcon::Grab }); }
+                    if hover { ui.ctx().set_cursor_icon(if matches!(self.drag, Drag::Prop { .. }) { egui::CursorIcon::Grabbing } else { egui::CursorIcon::Grab }); }
                 }
             }
+        }
+        if self.text_mode {
+            self.draw_text_fields(&painter, rect, &pal, prj, page_i, world);
+        }
+        // What a dragged text belongs to: an overlay of the drag, neither kept nor exported.
+        for (a, b) in self.drag_anchor_lines(prj, idx, an, page_i) {
+            let (a, b) = (self.w2s(rect, a), self.w2s(rect, b));
+            painter.with_clip_rect(rect).line_segment([a, b], Stroke::new(1.0, pal.selected.gamma_multiply(0.8)));
+            painter.with_clip_rect(rect).circle_filled(b, 2.5, pal.selected);
         }
         for label in self.core_label_preview.iter().filter(|_| self.core_label_preview_page == Some(prj.pages[page_i].id)) {
             let mut g = EguiDraw { painter: &painter, origin, zoom: self.zoom, pal: &pal, force: Some(if label.conflict { Ink::Error } else { Ink::Ghost }), mirror: None, textures: None, links: Vec::new() };
@@ -2116,8 +2175,13 @@ impl Editor {
             None => String::new(),
         };
         // Drawn last: over the page, and the pointer reaches it before the canvas.
+        if editable && self.text_mode && self.text_frame.is_none() && matches!(self.drag, Drag::None | Drag::FieldTurn { .. } | Drag::FieldWidth { .. }) {
+            self.format_bar(ui, prj, page_i, rect);
+        }
         if editable {
-            self.text_frame_ui(ui, prj, page_i, rect);
+            if let Some(m) = self.text_frame_ui(ui, prj, page_i, rect) {
+                out.message = Some(m);
+            }
         } else {
             self.text_frame = None;
         }
@@ -2395,6 +2459,12 @@ impl Editor {
                 i.events.clone(),
             )
         });
+        if self.text_mode {
+            if esc && self.text_frame.is_none() {
+                self.set_text_mode(false);
+            }
+            return;
+        }
         if esc && !self.cancel_step() {
             if self.tool != Tool::Select {
                 self.set_tool(Tool::Select);
@@ -3093,10 +3163,42 @@ impl Editor {
                     *last = Some(at);
                 }
             }
-            (Drag::Prop { handle, start, orig, side, last }, Some(w)) if *last != Some((w - *start).snap(0.5)) => {
-                let delta = (w - *start).snap(0.5);
+            (Drag::Prop { moving, start, last, step }, Some(w)) if *last != Some(snap_step(w - *start, *step)) => {
+                let delta = snap_step(w - *start, *step);
                 *last = Some(delta);
-                Self::drag_prop(prj.write_page(page_i), idx, page_i, *handle, *orig, delta, *side);
+                let prj = prj.write_page(page_i);
+                for (h, from) in moving.iter() {
+                    text_fields::place(prj, idx, page_i, h.0, h.1, *from, delta);
+                }
+            }
+            (Drag::FieldTurn { handle, pivot, start, from, last }, Some(w)) => {
+                // Whole degrees, steps of 15° with Shift held.
+                let step = if ui.input(|i| i.modifiers.shift) { 15.0 } else { 1.0 };
+                let to = ((*from + direction(*pivot, w) - *start) / step).round() * step;
+                if to != *last {
+                    *last = to;
+                    let f = text_fields::Format { angle: Some(to), ..Default::default() };
+                    text_fields::set_format(prj.write_page(page_i), page_i, handle.0, handle.1, &f);
+                }
+            }
+            (Drag::FieldWidth { handle, origin, fixed, dir, right, width, last }, Some(w)) => {
+                let along = (w - *fixed).x * dir.x + (w - *fixed).y * dir.y;
+                let to = (if *right { along } else { -along }).max(2.0);
+                let to = if ui.input(|i| i.modifiers.alt) { (to * 10.0).round() / 10.0 } else { to.round() };
+                if to != *last {
+                    *last = to;
+                    let anchor = text_fields::format_of(prj, page_i, handle.0, handle.1).anchor.unwrap_or(Anchor::Left);
+                    // The anchor point moves so that the side not dragged stays.
+                    let at = |w: f32| match (anchor, *right) {
+                        (Anchor::Left, true) | (Anchor::Right, false) => 0.0,
+                        (Anchor::Center, _) => w / 2.0,
+                        (Anchor::Right, true) | (Anchor::Left, false) => w,
+                    };
+                    let shift = (at(to) - at(*width)) * if *right { 1.0 } else { -1.0 };
+                    let prj = prj.write_page(page_i);
+                    text_fields::set_format(prj, page_i, handle.0, handle.1, &text_fields::Format { width: Some(to), ..Default::default() });
+                    text_fields::place(prj, idx, page_i, handle.0, handle.1, *origin, *dir * shift);
+                }
             }
             _ => {}
         }
@@ -3116,7 +3218,7 @@ impl Editor {
             let turn = turn.and_then(|(_, _, pivot)| Some((grips::start_turn(&prj.pages[page_i], *self.selection.iter().next()?)?, pivot)));
             let grip = self.grip_hit(prj, page_i, ow).filter(|_| editable && turn.is_none()).and_then(|(id, g)| grips::grab(prj, page_i, id, g));
             let handle = self.prop_hit(prj, idx, page_i, ow).filter(|_| editable);
-            let end = self.wire_end_hit(prj, page_i, ow).filter(|_| editable && !matches!(handle, Some(PropHandle::Wire(..))));
+            let end = self.wire_end_hit(prj, page_i, ow).filter(|_| editable && !handle.is_some_and(PropHandle::is_wire));
             let handle = handle.filter(|_| end.is_none());
             // The texts of a single selected symbol are placed on their own; with several
             // selected, dragging a text moves them all.
@@ -3132,29 +3234,10 @@ impl Editor {
                 self.drag = Drag::Bend { id: wire.id, start: ow, controls: wire.bezier_offsets(), t: wire.drag_parameter(ow), last: None };
             } else if let Some(end) = end {
                 self.start_end_drag(prj, page_i, ow, end);
-            } else if let Some(handle) = handle.filter(|h| matches!(h, PropHandle::Wire(..)) || self.selection.len() == 1) {
-                let page = &prj.pages[page_i];
-                let orig = match handle {
-                    PropHandle::Symbol(id, h) => match (page.symbols.iter().find(|s| s.id == id), h) {
-                        (Some(s), Handle::Prop(i)) => s.props[i].offset,
-                        (Some(s), Handle::Tag) => s.tag_offset.unwrap_or_else(|| {
-                            prj.symbol(&s.sym).and_then(|def| render::tag_block_bounds(prj, idx, page_i, &def, s)).map(|r| r.min - s.pos).unwrap_or_default()
-                        }),
-                        (Some(s), Handle::Pin(i)) => pin_place(prj, idx, page_i, s, i).map(|l| l.shift).unwrap_or_default(),
-                        (Some(s), Handle::OnlyPin) => pin_place(prj, idx, page_i, s, 0).map(|l| l.pos - s.pos - s.pin_text.as_ref().map_or_else(P::default, |a| a.offset)).unwrap_or_default(),
-                        (Some(s), Handle::Intr(t)) => prj.symbol(&s.sym).map(|def| intr_place(&def, s, t).offset).unwrap_or_default(),
-                        (Some(s), Handle::ContactImage) => prj.symbol(&s.sym).and_then(|def| render::contact_image(prj, idx, page_i, &def, s)).map(|c| c.origin - s.pos).unwrap_or_default(),
-                        _ => P::default(),
-                    },
-                    PropHandle::Wire(id, which) => self.core_labels.iter().find(|l| l.wire == id && l.which == which).map(|l| l.offset).unwrap_or_default(),
-                };
-                // A designation placed automatically keeps the place it has now.
-                let side = match handle {
-                    PropHandle::Symbol(id, Handle::Pin(i)) => page.symbols.iter().find(|s| s.id == id).and_then(|s| pin_place(prj, idx, page_i, s, i)).map(|l| l.side),
-                    _ => None,
-                };
-                if matches!(handle, PropHandle::Wire(..)) { self.selection = BTreeSet::from([handle.id()]); }
-                self.drag = Drag::Prop { handle, start: ow, orig, side, last: None };
+            } else if let Some(handle) = handle.filter(|h| h.is_wire() || self.selection.len() == 1) {
+                let from = text_fields::origin(prj, idx, page_i, handle.0, handle.1, &self.core_labels);
+                if handle.is_wire() { self.selection = BTreeSet::from([handle.id()]); }
+                self.drag = Drag::Prop { moving: vec![(handle, from)], start: ow, last: None, step: 0.5 };
             } else if let Some(id) = hit {
                 if !self.selection.contains(&id) {
                     if !shift {
@@ -3195,7 +3278,8 @@ impl Editor {
                     }
                 }
                 Drag::End { moving, .. } => { moving.finish(prj.write(), page_i); }
-                Drag::Prop { .. } | Drag::Grip { .. } | Drag::Turn { .. } | Drag::Bend { .. } | Drag::None => {}
+                Drag::Prop { moving, last: Some(_), .. } => self.reattach_labels(prj, page_i, &moving),
+                Drag::Prop { .. } | Drag::FieldTurn { .. } | Drag::FieldWidth { .. } | Drag::Grip { .. } | Drag::Turn { .. } | Drag::Bend { .. } | Drag::None => {}
             }
         }
         if resp.clicked_by(PointerButton::Primary) {
@@ -3258,48 +3342,6 @@ impl Editor {
         }
     }
 
-    /// Moves the text `handle` of a symbol or wire by `delta` from its place `orig`.
-    #[allow(clippy::too_many_arguments)]
-    fn drag_prop(prj: &mut Project, idx: &Index, page_i: usize, handle: PropHandle, orig: P, delta: P, side: Option<LabelSide>) {
-        let to = orig + delta;
-        let symbols = prj.symbol_table();
-        let anchor = match handle {
-            PropHandle::Symbol(id, Handle::OnlyPin) => prj.pages[page_i].symbols.iter().find(|s| s.id == id).and_then(|s| pin_place(prj, idx, page_i, s, 0)).map(|l| l.anchor),
-            _ => None,
-        };
-        let page = &mut prj.pages[page_i];
-        match handle {
-            PropHandle::Symbol(id, part) => {
-                if let Some(s) = page.symbols.iter_mut().find(|s| s.id == id) {
-                    match part {
-                        Handle::Prop(i) => s.props[i].offset = to,
-                        Handle::Tag => s.tag_offset = Some(to),
-                        Handle::ContactImage => s.contact_image_offset = Some(to),
-                        Handle::Pin(i) => {
-                            let offset = orig + delta.untransform(s.rot, s.mirror);
-                            s.set_pin_placement(i, PinPlacement { side, offset });
-                        }
-                        Handle::OnlyPin => s.pin_label = Some(PinLabel { offset: to, anchor: anchor.unwrap_or(Anchor::Left) }),
-                        Handle::Intr(t) => {
-                            if let Some(def) = symbols.get(&s.sym) {
-                                let place = TextPlace { offset: to, ..intr_place(&def, s, t) };
-                                match t {
-                                    render::IntrText::Label => s.label_place = Some(place),
-                                    render::IntrText::Xref => s.xref_place = Some(place),
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            PropHandle::Wire(id, which) => {
-                if let Some(w) = page.wires.iter_mut().find(|w| w.id == id) {
-                    *which.offset_mut(w) = Some(to);
-                }
-            }
-        }
-    }
-
     /// Starts dragging the end `is_a` at `from` of the selected wire `wire` alone.
     fn start_end_drag(&mut self, prj: &Project, page_i: usize, start: P, (wire, is_a, from): (u64, bool, P)) {
         let moving = Box::new(routing::Moving::wire_end(prj, page_i, wire, is_a));
@@ -3356,7 +3398,7 @@ impl Editor {
             return;
         }
         let icon = match (&self.tool, &self.drag) {
-            (_, Drag::Bend { .. } | Drag::Prop { .. } | Drag::End { .. }) => egui::CursorIcon::Grabbing,
+            (_, Drag::Bend { .. } | Drag::Prop { .. } | Drag::FieldTurn { .. } | Drag::FieldWidth { .. } | Drag::End { .. }) => egui::CursorIcon::Grabbing,
             (_, Drag::Move { .. }) => egui::CursorIcon::Move,
             (_, Drag::Box { .. }) => egui::CursorIcon::Crosshair,
             (Tool::Select, Drag::None) if editable && end_hit => egui::CursorIcon::Grab,
@@ -3441,12 +3483,6 @@ pub fn take_keys(ui: &egui::Ui, resp: &egui::Response) {
     }
 }
 
-
-/// Current place of the name or the cross reference of an interruption point.
-fn intr_place(def: &SymbolDef, s: &SymbolInst, t: render::IntrText) -> TextPlace {
-    let (label, xref) = render::interruption_places(def, s);
-    if t == render::IntrText::Label { label } else { xref }
-}
 
 #[cfg(test)]
 mod tests;

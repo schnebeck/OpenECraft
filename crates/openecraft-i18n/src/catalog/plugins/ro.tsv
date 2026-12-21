@@ -1402,7 +1402,6 @@ Terminal designation to put it before; without it: at the end	Denumirea bornei �
 Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	Denumire bornă sau cheia unei borne pe un nivel setat pe simbol (3@2)
 Terminal designations in strip order, separated by commas	Denumirile bornelor în ordinea din șir, separate prin virgule
 Terminal order, levels, jumpers, spare terminals and accessories	Ordinea bornelor, niveluri, punți, borne de rezervă și accesorii
-Text height in mm	Înălțimea textului în mm
 Text height in mm (0: fitted to the page)	Înălțimea textului în mm (0: potrivită paginii)
 Text height in mm (default 3.5)	Înălțimea textului în mm (implicit 3.5)
 Text in id, name or order number	Text în ID, nume sau număr de comandă

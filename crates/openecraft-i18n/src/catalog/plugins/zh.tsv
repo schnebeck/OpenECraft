@@ -1386,7 +1386,6 @@ Terminal designation to put it before; without it: at the end	要放在其前面
 Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	端子代号，或层设在符号上的端子的键 (3@2)
 Terminal designations in strip order, separated by commas	按端子排顺序排列的端子代号，以逗号分隔
 Terminal order, levels, jumpers, spare terminals and accessories	端子顺序、层、跳线、备用端子和附件
-Text height in mm	文本高度 (mm)
 Text height in mm (0: fitted to the page)	文字高度（毫米）（0：适应页面）
 Text height in mm (default 3.5)	文本高度 (mm)（默认 3.5）
 Text in id, name or order number	ID、名称或订货号中的文本

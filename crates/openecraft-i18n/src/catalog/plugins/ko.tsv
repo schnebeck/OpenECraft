@@ -1386,7 +1386,6 @@ Terminal designation to put it before; without it: at the end	그 앞에 둘 단
 Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	단자 명칭 또는 기호에 단이 있는 단자의 키 (3@2)
 Terminal designations in strip order, separated by commas	단자대 순서에 따른 단자 명칭(쉼표로 구분)
 Terminal order, levels, jumpers, spare terminals and accessories	단자 순서, 단, 점퍼, 예비 단자 및 부속품
-Text height in mm	텍스트 높이(mm)
 Text height in mm (0: fitted to the page)	텍스트 높이(mm)(0: 페이지에 맞춤)
 Text height in mm (default 3.5)	텍스트 높이(mm, 기본값 3.5)
 Text in id, name or order number	ID, 이름 또는 주문 번호의 텍스트

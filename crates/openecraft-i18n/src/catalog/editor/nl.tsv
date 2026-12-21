@@ -613,7 +613,6 @@ Connectors	Connectoren
 Connects free connection points of the selected symbols with facing ones	Verbindt vrije aansluitpunten van de geselecteerde symbolen met tegenover elkaar liggende
 Connects to the project server and shows its projects, without the project of the last session	Verbindt met de projectserver en toont zijn projecten, zonder het project van de laatste sessie
 Consecutive addresses from the start byte, in schematic order	Opeenvolgende adressen vanaf de startbyte, in schemavolgorde
-Contact image	Contactspiegel
 Contact image of coils and overload relays	Contactspiegel van spoelen en thermische relais
 Contact image placed by hand	Contactspiegel handmatig geplaatst
 Contacts with connection points	Contacten met aansluitpunten

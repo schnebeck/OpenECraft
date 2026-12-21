@@ -613,7 +613,6 @@ Connectors	Kontaktdon
 Connects free connection points of the selected symbols with facing ones	Ansluter lediga anslutningspunkter för de markerade symbolerna med motstående
 Connects to the project server and shows its projects, without the project of the last session	Ansluter till projektservern och visar dess projekt, utan projektet från senaste sessionen
 Consecutive addresses from the start byte, in schematic order	Löpande adresser från startbyten, i schemaordning
-Contact image	Kontaktavbildning
 Contact image of coils and overload relays	Kontaktavbildning för spolar och termiska reläer
 Contact image placed by hand	Kontaktavbildning placerad manuellt
 Contacts with connection points	Kontakter med anslutningspunkter

@@ -538,6 +538,28 @@ PLC inputs and outputs write their card tag and their address in fields of their
 their tag block holds their function text and is placed, dragged and set in *Property
 placement* (*Display* in the properties) like that of the other symbols.
 
+## Text mode
+
+*Edit › Text mode* (Shift + T) shows every text of the selected symbols and wires in a
+dashed frame (with nothing selected it does not begin): the tag block, the placed
+properties, the connection point designations, the texts of interruption points, the
+contact image, the placed wire labels (number, colour, cross-section, core, cable) and the
+cable core texts. A field without a value is framed too and shows its name in grey; a
+click into it types its value in place, a double-click does so for any field that holds
+a value of its own. A click gives a field a handle: drag it on the grid (Alt: freely),
+turn it by its turning handle (whole degrees, steps of 15° with Shift), make its box
+narrower or wider by its side grips, and the text wraps at the box. The bar below it
+sets the text height, bold and italic, the alignment, the angle, the layer and the box
+width, as far as the text keeps them, and *Reset* takes it back to its automatic place.
+Ctrl + click on another symbol or wire shows its texts too. Ctrl + click or a frame gives several fields a handle, which then move and are formatted
+together; the arrow keys move them so that the baseline of the first line lands on the next
+grid line, Alt + arrow by 0.1 mm; Tab and Shift + Tab move the handle to the next and the previous text in
+reading order. While texts are dragged a thin line leads from each to its symbol or
+wire: a placed wire label goes to the middle of the straight wire of its connection
+nearest to where it is dropped, also to another wire of the same connection. Esc or a
+click beside the texts ends text mode. The places are saved with the project, so every
+print and export shows them.
+
 ## Find
 
 **Find** (*Home › Find…*, `Ctrl+F`): searches the whole project (page names and

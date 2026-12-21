@@ -41,11 +41,21 @@ pub struct WireLabel {
     pub anchor: Anchor,
     pub angle: f32,
     pub color: Option<[u8; 3]>,
+    /// Width of the text box in mm: the text wraps at it; 0 = one line as wide as the text.
+    #[serde(skip_serializing_if = "is_no_width")]
+    pub width: f32,
+    /// Font, style, layer and visibility (its colour is [`WireLabel::color`]).
+    #[serde(skip_serializing_if = "super::is_zero")]
+    pub text: super::PropText,
+}
+
+fn is_no_width(v: &f32) -> bool {
+    *v <= 0.0
 }
 
 impl Default for WireLabel {
     fn default() -> Self {
-        Self { kind: WireLabelKind::Core, along: 0.5, offset: p(0., -1.), size: 1.8, anchor: Anchor::Left, angle: 0., color: None }
+        Self { kind: WireLabelKind::Core, along: 0.5, offset: p(0., -1.), size: 1.8, anchor: Anchor::Left, angle: 0., color: None, width: 0., text: Default::default() }
     }
 }
 
@@ -79,7 +89,7 @@ impl WireLabel {
 
     pub fn is_valid(&self) -> bool {
         (0.0..=1.0).contains(&self.along) && self.offset.x.is_finite() && self.offset.y.is_finite()
-            && self.size.is_finite() && self.size >= 0.5 && self.angle.is_finite()
+            && self.size.is_finite() && self.size >= 0.5 && self.angle.is_finite() && self.width.is_finite()
     }
 
     /// Keeps the drawing position when its wire is joined to another wire.

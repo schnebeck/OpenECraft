@@ -1405,7 +1405,6 @@ Terminal designation to put it before; without it: at the end	Önüne konacağı
 Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	Klemens tanımı ya da katı sembolde verilen bir klemensin anahtarı (3@2)
 Terminal designations in strip order, separated by commas	Şerit sırasına göre klemens tanımları, virgülle ayrılmış
 Terminal order, levels, jumpers, spare terminals and accessories	Klemens sırası, katlar, köprüler, yedek klemensler ve aksesuarlar
-Text height in mm	mm cinsinden metin yüksekliği
 Text height in mm (0: fitted to the page)	mm cinsinden metin yüksekliği (0: sayfaya sığdırılır)
 Text height in mm (default 3.5)	mm cinsinden metin yüksekliği (varsayılan 3.5)
 Text in id, name or order number	Kimlik, ad veya sipariş numarasındaki metin

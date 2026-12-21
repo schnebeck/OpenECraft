@@ -1402,7 +1402,6 @@ Terminal designation to put it before; without it: at the end	Позначенн
 Terminal designation, or the key of a terminal on a level set on its symbol (3@2)	Позначення клеми або ключ клеми на ярусі, заданому на символі (3@2)
 Terminal designations in strip order, separated by commas	Позначення клем у порядку колодки через кому
 Terminal order, levels, jumpers, spare terminals and accessories	Порядок клем, яруси, перемички, резервні клеми та аксесуари
-Text height in mm	Висота тексту в мм
 Text height in mm (0: fitted to the page)	Висота тексту в мм (0: за розміром сторінки)
 Text height in mm (default 3.5)	Висота тексту в мм (за замовчуванням 3.5)
 Text in id, name or order number	Текст в ідентифікаторі, назві або номері для замовлення

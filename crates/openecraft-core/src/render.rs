@@ -73,6 +73,8 @@ pub mod installation_plan;
 pub mod lighting_plan;
 pub mod lighting_report;
 pub use cable_labels::{core_labels, core_labels_with_index, core_text_bounds, preview_core_labels, align_core_labels, CoreLabel};
+mod wire_labels;
+pub use wire_labels::{all_wire_labels, placed_wire_labels, PlacedWireLabel};
 
 mod contact_cross;
 mod interruption;
@@ -291,7 +293,7 @@ fn draw_sheet_drawn(d: &mut dyn Draw, prj: &Project, idx: &Index, (nets, open): 
         let links: Vec<(usize, Option<Ink>)> = if ink == Ink::Selected { Vec::new() } else { bent.iter().filter(|b| b.junction == ji).map(|b| (b.link, b.ink)).collect() };
         draw_junction_with(d, prj, page, j, ink, &links);
     }
-    draw_wire_labels(d, prj, (nets, open), page_i, labels);
+    draw_wire_labels(d, prj, (nets, open), page_i, labels, !opts.screen);
     d.item(None);
     let structured = !structure::page_structure(page).is_empty() || structure::has_givers(page);
     for s in &page.symbols {
@@ -1341,27 +1343,9 @@ fn cabled_wires(page: &Page) -> Vec<(&Wire, bool)> {
 /// Wire numbers (once per connection, or per wire when numbered per wire, and page,
 /// on its longest wire) and cable cores (a stroke across the wire, the core and once
 /// per page the cable tag).
-fn draw_wire_labels(d: &mut dyn Draw, prj: &Project, (nets, open): (&netlist::Netlist, &netlist::Netlist), page_i: usize, labels: &[CoreLabel]) {
+fn draw_wire_labels(d: &mut dyn Draw, prj: &Project, (nets, open): (&netlist::Netlist, &netlist::Netlist), page_i: usize, labels: &[CoreLabel], export: bool) {
     let page = &prj.pages[page_i];
-    // The number of a connection is on its definition points, not on its wires.
-    let numbers = page.wires.iter().any(|w| w.labels.iter().any(|l| l.kind == WireLabelKind::Number)).then(|| wirenum::wire_numbers(prj, open, Some(page_i)));
-    for w in &page.wires {
-        d.item(Some(w.id));
-        let resulting = w.labels.iter().any(WireLabel::is_resulting).then(|| crate::potentials::props_of_wire(prj, nets, open, w.id));
-        for label in w.labels.iter().filter(|l| l.is_valid()) {
-            let text = match (label.kind, &resulting) {
-                (WireLabelKind::Color, Some(r)) if !r.color.is_empty() => &r.color,
-                (WireLabelKind::CrossSection, Some(r)) if !r.cross_section.is_empty() => &r.cross_section,
-                (WireLabelKind::Number, _) => numbers.as_ref().and_then(|n| n.get(&w.id)).map_or("", String::as_str),
-                _ => label.text(w),
-            };
-            if !text.is_empty() {
-                let mut style = TextStyle::plain(label.size, label.anchor, VAnchor::Middle);
-                style.angle = label.angle;
-                d.styled_text(label.position(w), text, &style, label.color.map_or(Ink::Text, Ink::Color));
-            }
-        }
-    }
+    wire_labels::draw(d, prj, (nets, open), page_i, export);
     let on_page: Vec<_> = open.nets.iter().filter(|n| n.wires.iter().any(|w| w.0 == page_i)).collect();
     let points = crate::conndef::Index::new(prj, on_page.iter().flat_map(|n| n.wires.iter().map(|w| w.0)));
     for net in on_page.into_iter().flat_map(|n| wirenum::units_of(prj, n)) {

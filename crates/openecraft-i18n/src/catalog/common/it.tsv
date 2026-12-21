@@ -128,6 +128,7 @@ Connection points	Punti di connessione
 Connection points: {}	Punti di connessione: {}
 Connections	Collegamenti
 Connector	Connettore
+Contact image	Immagine dei contatti
 Contact voltage UB (V)	Tensione di contatto UB (V)
 Contactor	Contattore
 Contacts bounce when they close	I contatti rimbalzano alla chiusura
@@ -824,6 +825,7 @@ Test instrument	Strumento di misura
 Test instruments (IEC 61557)	Strumenti di misura (IEC 61557)
 Tested by	Verificato da
 Text	Testo
+Text height in mm	Altezza del testo in mm
 Text to find	Testo da trovare
 Texts	Testi
 The PLC plugin is switched off	Il plugin PLC è disattivato

@@ -618,7 +618,6 @@ Connectors	Konnektörler
 Connects free connection points of the selected symbols with facing ones	Seçili sembollerin boş bağlantı noktalarını karşılarındakilerle bağlar
 Connects to the project server and shows its projects, without the project of the last session	Proje sunucusuna bağlanır ve projelerini gösterir, son oturumun projesi olmadan
 Consecutive addresses from the start byte, in schematic order	Başlangıç baytından itibaren şema sırasına göre ardışık adresler
-Contact image	Kontak görüntüsü
 Contact image of coils and overload relays	Bobinlerin ve termik rölelerin kontak görüntüsü
 Contact image placed by hand	Kontak görüntüsü elle yerleştirildi
 Contacts with connection points	Bağlantı noktalı kontaklar

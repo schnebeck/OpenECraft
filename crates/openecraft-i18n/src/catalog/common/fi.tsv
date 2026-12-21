@@ -139,6 +139,7 @@ Connection points	Liitäntäpisteet
 Connection points: {}	Liitäntäpisteet: {}
 Connections	Yhteydet
 Connector	Liitin
+Contact image	Kosketinkuvio
 Contact voltage UB (V)	Kosketusjännite UB (V)
 Contactor	Kontaktori
 Contacts bounce when they close	Koskettimet värähtelevät sulkeutuessaan
@@ -892,6 +893,7 @@ Test instrument	Mittalaite
 Test instruments (IEC 61557)	Mittalaitteet (IEC 61557)
 Tested by	Testaaja
 Text	Teksti
+Text height in mm	Tekstin korkeus (mm)
 Text to find	Etsittävä teksti
 Texts	Tekstit
 The PE terminals contact the mounting rail: connected with each other and with those of the other such strips of the board	PE-riviliittimet kytkeytyvät asennuskiskoon: yhdistettyinä toisiinsa ja keskuksen muihin vastaaviin riviliitinrimoihin

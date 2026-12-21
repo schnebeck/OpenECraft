@@ -1,9 +1,12 @@
 //! Free texts edited in place on the page (#1149): a double-click on a free text opens a text
 //! frame over it. Enter or a click beside the frame writes the text as an edit of the page (one
 //! undo step once the application commits it), Shift+Enter breaks the line, Esc leaves the text
-//! as it was.
+//! as it was. In text mode the same frame takes the text of a text field of a symbol or wire
+//! (`openecraft_core::text_fields`): the value of its property, the core, cable, colour or
+//! cross-section of its wire.
 
-use super::Editor;
+use super::{Editor, FieldKey};
+use openecraft_core::text_fields;
 use egui::{vec2, FontId, Key, KeyboardShortcut, Modifiers, Rect};
 use openecraft_core::engine::CopyOnWrite;
 use openecraft_core::model::Project;
@@ -14,8 +17,10 @@ use std::collections::BTreeSet;
 pub struct TextFrame {
     /// The id of the page of the text.
     pub page: u64,
-    /// The id of the text.
+    /// The id of the text, or of the symbol or wire of `field`.
     pub id: u64,
+    /// The text field of a symbol or wire edited (text mode); none: the free text `id`.
+    pub field: Option<FieldKey>,
     /// The text as typed so far.
     pub text: String,
     /// The frame is drawn for the first time: it takes the keys, its text selected.
@@ -54,33 +59,56 @@ impl Editor {
     pub fn edit_text_in_place(&mut self, prj: &Project, page_i: usize, id: u64) -> bool {
         let Some(pg) = prj.pages.get(page_i) else { return false };
         let Some(t) = pg.texts.iter().find(|t| t.id == id) else { return false };
-        self.text_frame = Some(TextFrame { page: pg.id, id, text: t.text.clone(), fresh: true });
+        self.text_frame = Some(TextFrame { page: pg.id, id, field: None, text: t.text.clone(), fresh: true });
         self.selection = BTreeSet::from([id]);
         true
     }
 
-    /// Writes the text typed in the frame to its free text on page `page_i` (nothing when it is
-    /// unchanged) and closes the frame.
-    pub fn write_text_frame(&mut self, prj: &mut CopyOnWrite<'_>, page_i: usize) {
-        let Some(frame) = self.text_frame.take() else { return };
-        let Some(page) = prj.pages.get(page_i).filter(|p| p.id == frame.page) else { return };
-        let Some(k) = page.texts.iter().position(|t| t.id == frame.id) else { return };
+    /// Opens the text frame on the text field `key` of the symbol or wire `id` of page `page_i`
+    /// (text mode); false when the field takes no text.
+    pub fn edit_field_in_place(&mut self, prj: &Project, page_i: usize, id: u64, key: FieldKey) -> bool {
+        let Some(pg) = prj.pages.get(page_i) else { return false };
+        if !text_fields::takes_text(prj, page_i, id, key) {
+            return false;
+        }
+        let text = text_fields::value_of(prj, page_i, id, key);
+        self.text_frame = Some(TextFrame { page: pg.id, id, field: Some(key), text, fresh: true });
+        true
+    }
+
+    /// Writes the text typed in the frame to its free text or text field on page `page_i`
+    /// (nothing when it is unchanged) and closes the frame. A text the field does not take
+    /// comes back as a message.
+    pub fn write_text_frame(&mut self, prj: &mut CopyOnWrite<'_>, page_i: usize) -> Option<String> {
+        let frame = self.text_frame.take()?;
+        let page = prj.pages.get(page_i).filter(|p| p.id == frame.page)?;
+        if let Some(key) = frame.field {
+            if text_fields::value_of(prj, page_i, frame.id, key) == frame.text {
+                return None;
+            }
+            return text_fields::set_text(prj.write(), page_i, frame.id, key, &frame.text).err();
+        }
+        let k = page.texts.iter().position(|t| t.id == frame.id)?;
         if page.texts[k].text != frame.text {
             prj.write_page(page_i).pages[page_i].texts[k].text = frame.text;
         }
+        None
     }
 
     /// Draws the text frame over its text on page `page_i` of the canvas `rect` and ends it as the
     /// keys and the pointer say. A frame of another page or of a text that is gone closes.
-    pub(super) fn text_frame_ui(&mut self, ui: &mut egui::Ui, prj: &mut CopyOnWrite<'_>, page_i: usize, rect: Rect) {
-        let Some(frame) = &self.text_frame else { return };
+    pub(super) fn text_frame_ui(&mut self, ui: &mut egui::Ui, prj: &mut CopyOnWrite<'_>, page_i: usize, rect: Rect) -> Option<String> {
+        let Some(frame) = &self.text_frame else { return None };
         let page = &prj.pages[page_i];
-        let Some(t) = page.texts.iter().find(|t| t.id == frame.id).filter(|_| page.id == frame.page) else {
-            self.text_frame = None;
-            return;
+        let place = match frame.field {
+            Some(key) => self.text_fields.iter().find(|f| f.owner == frame.id && f.key == key).filter(|_| page.id == frame.page).map(|f| (f.bounds, text_fields::format_of(prj, page_i, f.owner, key).size.unwrap_or(2.5))),
+            None => page.texts.iter().find(|t| t.id == frame.id).filter(|_| page.id == frame.page).map(|t| (openecraft_core::render::text_bounds(prj, page_i, t), t.size)),
         };
-        let bounds = openecraft_core::render::text_bounds(prj, page_i, t);
-        let font = FontId::proportional((t.size * 1.4 * self.zoom).clamp(11.0, 40.0));
+        let Some((bounds, size)) = place else {
+            self.text_frame = None;
+            return None;
+        };
+        let font = FontId::proportional((size * 1.4 * self.zoom).clamp(11.0, 40.0));
         let lines = frame.text.lines().count().max(1);
         let min = self.w2s(rect, bounds.min);
         let height = (font.size * 1.3 * lines as f32 + 8.0).max(self.w2s(rect, bounds.max).y - min.y);
@@ -89,7 +117,7 @@ impl Editor {
         // Enter without Shift, as the key event says (Shift+Enter breaks the line).
         let enter = |e: &egui::Event| matches!(e, egui::Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if !modifiers.shift);
         let (escape, enter) = ui.input(|i| (i.key_pressed(Key::Escape), i.events.iter().any(enter)));
-        let Some(mut frame) = self.text_frame.take() else { return };
+        let mut frame = self.text_frame.take()?;
         let fresh = std::mem::take(&mut frame.fresh);
         let edit = egui::TextEdit::multiline(&mut frame.text)
             .id_salt(("text_frame", frame.page, frame.id))
@@ -107,12 +135,18 @@ impl Editor {
         }
         let focused = output.response.has_focus();
         match end(focused, escape && (focused || output.response.lost_focus()), enter, fresh) {
-            End::Open => self.text_frame = Some(frame),
-            End::Cancel => output.response.surrender_focus(),
+            End::Open => {
+                self.text_frame = Some(frame);
+                None
+            }
+            End::Cancel => {
+                output.response.surrender_focus();
+                None
+            }
             End::Write => {
                 output.response.surrender_focus();
                 self.text_frame = Some(frame);
-                self.write_text_frame(prj, page_i);
+                self.write_text_frame(prj, page_i)
             }
         }
     }

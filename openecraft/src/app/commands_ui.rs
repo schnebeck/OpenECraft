@@ -152,6 +152,7 @@ impl App {
             Cmd::ResetBasePoint => self.page_id().is_some_and(|id| self.editor.coords.base_on(id).is_some()),
             // The keys reach the page of the main window, as for Enter coordinates.
             Cmd::KeyboardCursor => self.cmd_enabled(Cmd::SetBasePoint) && self.shell.windows.find(self.active_doc).is_none(),
+            Cmd::TextMode => pages > 0 && self.active_doc.is_page() && !self.closed,
             _ => true,
         }
     }
@@ -219,6 +220,7 @@ impl App {
             Cmd::SnapCentre => self.editor.snap_kinds.has(SnapKind::Centre),
             Cmd::GridUnits => self.editor.coords.grid_units,
             Cmd::KeyboardCursor => self.editor.key_cursor.active(),
+            Cmd::TextMode => self.editor.text_mode,
             Cmd::SetBasePoint => self.editor.coords.picking_base,
             Cmd::Grid => self.editor.show_grid,
             Cmd::FreezePage => self.page_frozen(),
@@ -671,6 +673,12 @@ impl App {
             }
             Cmd::GridUnits => self.editor.coords.grid_units = !self.editor.coords.grid_units,
             Cmd::KeyboardCursor => self.editor.key_cursor.toggle(),
+            Cmd::TextMode => {
+                let on = !self.editor.text_mode;
+                if !self.editor.set_text_mode(on) {
+                    self.notify(ctx, tr("Select a symbol or a wire first: text mode shows their texts"));
+                }
+            }
             Cmd::KeepConnections => self.editor.keep_connections = !self.editor.keep_connections,
             Cmd::Route => {
                 self.editor.autoroute = !self.editor.autoroute;
@@ -1538,6 +1546,10 @@ impl App {
                 }
                 // Plain keys only act on the page (and never while typing).
                 let plain = keys.iter().all(crate::shortcuts::Shortcut::page_only);
+                // Alt+arrow moves the texts of text mode in small steps.
+                if self.editor.text_mode && matches!(d.cmd, Cmd::ViewBack | Cmd::ViewForward) {
+                    continue;
+                }
                 if (typing && !keys.iter().any(|k| k.command || k.alt)) || (plain && !page_active) {
                     continue;
                 }

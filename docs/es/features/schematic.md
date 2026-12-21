@@ -601,6 +601,28 @@ campos propios; su bloque de identificador contiene su texto de función y se co
 arrastra y se ajusta en *Colocación de propiedades* (*Presentación* en las propiedades)
 como el de los demás símbolos.
 
+## Modo de texto
+
+*Edición › Modo de texto* (Mayús + T) muestra cada texto de los símbolos y conexiones
+seleccionados en un marco discontinuo (sin selección no empieza): el bloque de identificación, las propiedades colocadas, las designaciones de
+los puntos de conexión, los textos de los puntos de interrupción, la imagen de contactos,
+las etiquetas colocadas de las conexiones (número, color, sección, núcleo, cable) y los
+textos de los núcleos. Un campo sin valor también tiene marco y muestra su nombre en gris;
+un clic en él escribe su valor en el sitio, un doble clic lo hace en cualquier campo con un
+valor propio. Un clic da a un campo un asa: arrástrelo en la rejilla (Alt: libremente),
+gírelo con su asa de giro (grados enteros, pasos de 15° con Mayús), estreche o ensanche su
+cuadro con las asas laterales, y el texto se ajusta al cuadro. La barra inferior fija la
+altura del texto, negrita y cursiva, la alineación, el ángulo, la capa y el ancho del
+cuadro, en la medida en que el texto los tenga, y *Restablecer* lo devuelve a su posición
+automática. Ctrl + clic en otro símbolo o conexión muestra también sus textos. Ctrl + clic o un marco da un asa a varios campos, que se mueven y se formatean
+juntos; las flechas los mueven para que la línea base de la primera línea caiga en la
+siguiente línea de la rejilla, Alt + flecha en 0,1 mm; Tab y Mayús + Tab pasan el asa al texto siguiente y al anterior en orden de
+lectura. Mientras se arrastran textos, una línea fina lleva de cada uno a su símbolo o
+conexión: una etiqueta colocada de una conexión va al centro de la conexión recta de su
+conexión más cercana al punto donde se suelta, también a otra conexión de la misma conexión.
+Esc o un clic junto a los textos termina el modo de texto. Las posiciones se guardan con
+el proyecto, así que toda impresión y toda exportación las muestran.
+
 ## Buscar
 
 **Buscar** (*Inicio › Buscar…*, `Ctrl+F`): busca en todo el proyecto (nombres y

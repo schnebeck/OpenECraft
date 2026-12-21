@@ -125,6 +125,7 @@ Connection points	接続ポイント
 Connection points: {}	接続ポイント: {}
 Connections	接続
 Connector	コネクター
+Contact image	接点イメージ
 Contact voltage UB (V)	接触電圧 UB (V)
 Contactor	電磁接触器
 Contacts bounce when they close	接点は閉じるときにバウンスする
@@ -818,6 +819,7 @@ Test instrument	測定器
 Test instruments (IEC 61557)	測定器 (IEC 61557)
 Tested by	試験者
 Text	テキスト
+Text height in mm	テキストの高さ (mm)
 Text to find	検索するテキスト
 Texts	テキスト
 The PLC plugin is switched off	PLCのプラグインがオフになっています

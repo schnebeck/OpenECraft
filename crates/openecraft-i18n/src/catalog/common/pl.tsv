@@ -128,6 +128,7 @@ Connection points	Punkty połączeń
 Connection points: {}	Punkty połączeń: {}
 Connections	Połączenia
 Connector	Złącze
+Contact image	Obraz styków
 Contact voltage UB (V)	Napięcie dotykowe UB (V)
 Contactor	Stycznik
 Contacts bounce when they close	Styki drgają przy zamykaniu
@@ -828,6 +829,7 @@ Test instrument	Przyrząd pomiarowy
 Test instruments (IEC 61557)	Przyrządy pomiarowe (IEC 61557)
 Tested by	Badał
 Text	Tekst
+Text height in mm	Wysokość tekstu w mm
 Text to find	Tekst do znalezienia
 Texts	Teksty
 The PLC plugin is switched off	Wtyczka PLC jest wyłączona

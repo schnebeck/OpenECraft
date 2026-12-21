@@ -128,6 +128,7 @@ Connection points	Tilslutningspunkter
 Connection points: {}	Tilslutningspunkter: {}
 Connections	Forbindelser
 Connector	Stikforbinder
+Contact image	Kontaktspejl
 Contact voltage UB (V)	Berøringsspænding UB (V)
 Contactor	Kontaktor
 Contacts bounce when they close	Kontakterne preller, når de slutter
@@ -824,6 +825,7 @@ Test instrument	Måleinstrument
 Test instruments (IEC 61557)	Måleinstrumenter (IEC 61557)
 Tested by	Afprøvet af
 Text	Tekst
+Text height in mm	Teksthøjde i mm
 Text to find	Tekst, der skal søges efter
 Texts	Tekster
 The PLC plugin is switched off	PLC-pluginet er slået fra
