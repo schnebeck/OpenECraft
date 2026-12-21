@@ -1,7 +1,7 @@
 //! Text mode (Edit › Text mode): every text field of the symbols and wires selected when it
 //! begins is shown with a dashed frame, an empty one with its name; with nothing selected it
 //! does not begin. A click gives a field a handle: it is dragged on the grid (free with Alt), turned by
-//! its turning handle (steps of 15° with Shift), its box made wider or narrower by its side
+//! its turning handle (steps of 15°, of 1° with Alt, as the handle of a symbol), its box made wider or narrower by its side
 //! grips (the text wraps at it), and formatted in the bar below it; Ctrl-click or a frame
 //! gives several fields a handle, which move together, Ctrl-click on another symbol or wire
 //! shows its fields too; the arrow keys move them so that the
@@ -36,6 +36,7 @@ impl Editor {
         self.text_mode = on;
         self.text_active.clear();
         self.text_owners = if on { self.selection.clone() } else { BTreeSet::new() };
+        self.text_snapshot = None;
         if !on {
             self.text_fields.clear();
         }
@@ -49,6 +50,11 @@ impl Editor {
             return;
         }
         let owners = self.text_owners.clone();
+        // The fields as they are when text mode begins and when an object joins it.
+        match &mut self.text_snapshot {
+            Some(snap) => snap.add(prj, page_i, &owners),
+            None => self.text_snapshot = Some(text_fields::Snapshot::take(prj, page_i, &owners)),
+        }
         // The core texts where their galleys are drawn.
         let cores: Vec<CoreLabel> = self
             .core_labels
@@ -78,20 +84,19 @@ impl Editor {
         active.or_else(|| self.text_fields.iter().rev().find(hit)).map(|f| PropHandle(f.owner, f.key))
     }
 
-    /// The turning handle and the side grips of the single field with a handle, where the
-    /// form the project keeps it in has an angle and a box width.
+    /// The turning handle and the side grips of the field with a handle clicked last, where the
+    /// form the project keeps it in has an angle and a box width; they act on every field with
+    /// a handle.
     pub(super) fn field_handles(&self, prj: &Project, page_i: usize, rect: Rect) -> Option<FieldHandles> {
-        let [h] = self.text_active[..] else { return None };
+        let h = *self.text_active.last()?;
         let f = self.field_of(h)?;
         let format = text_fields::format_of(prj, page_i, h.0, h.1);
         let c = f.corners.map(|q| self.w2s(rect, q));
         let turn = format.angle.map(|_| {
-            let foot = c[0] + (c[1] - c[0]) / 2.0;
-            let up = (c[0] - c[3]).normalized();
-            let up = if up.is_finite() && up != Vec2::ZERO { up } else { vec2(0.0, -1.0) };
-            (foot, foot + up * TURN_HANDLE, f.bounds.center())
+            let (foot, knob) = text_frames::turn_handle(c);
+            (foot, knob, f.bounds.center())
         });
-        let grips = if format.width.is_some() { vec![(c[0] + (c[3] - c[0]) / 2.0, false), (c[1] + (c[2] - c[1]) / 2.0, true)] } else { Vec::new() };
+        let grips = if format.width.is_some() { text_frames::side_grips(c) } else { Vec::new() };
         Some(FieldHandles { handle: h, turn, grips })
     }
 
@@ -111,7 +116,8 @@ impl Editor {
             let grip = handles.as_ref().and_then(|h| h.grips.iter().find(|(g, _)| g.distance(origin) <= grip_size).map(|(_, right)| (h.handle, *right)));
             if let Some((handle, pivot)) = turn {
                 let from = text_fields::format_of(prj, page_i, handle.0, handle.1).angle.unwrap_or(0.0);
-                self.drag = Drag::FieldTurn { handle, pivot, start: direction(pivot, ow), from, last: from };
+                let others = self.text_active.iter().filter(|h| **h != handle).filter_map(|h| text_fields::format_of(prj, page_i, h.0, h.1).angle.map(|a| (*h, a))).collect();
+                self.drag = Drag::FieldTurn { handle, pivot, turn: crate::handles::Turn::new(pivot, ow), from, last: from, others };
             } else if let Some((handle, right)) = grip {
                 let Some(f) = self.field_of(handle) else { return };
                 let (c0, c1) = (f.corners[0], f.corners[1]);
@@ -119,7 +125,8 @@ impl Editor {
                 let angle = text_fields::format_of(prj, page_i, handle.0, handle.1).angle.unwrap_or(0.0);
                 let dir = if width > 0.01 { (c1 - c0) * (1.0 / width) } else { openecraft_core::text::rotate(p(1.0, 0.0), angle) };
                 let origin = text_fields::origin(prj, idx, page_i, handle.0, handle.1, &self.core_labels);
-                self.drag = Drag::FieldWidth { handle, origin, fixed: if right { c0 } else { c1 }, dir, right, width, last: width };
+                let others = self.text_active.iter().copied().filter(|h| *h != handle).collect();
+                self.drag = Drag::FieldWidth { handle, origin, fixed: if right { c0 } else { c1 }, dir, right, width, last: width, others };
             } else if let Some(h) = self.text_field_at(ow) {
                 if !self.text_active.contains(&h) {
                     if !ctrl {
@@ -167,6 +174,11 @@ impl Editor {
                             self.text_active.push(h);
                         }
                     }
+                    // One of several with a handle: it is the one the handles show on, the others keep theirs.
+                    Some(h) if self.text_active.len() > 1 && self.text_active.contains(&h) => {
+                        self.text_active.retain(|a| *a != h);
+                        self.text_active.push(h);
+                    }
                     Some(h) => {
                         self.text_active = vec![h];
                         // An empty field takes text where it is clicked.
@@ -206,25 +218,15 @@ impl Editor {
     /// Tab and Shift+Tab: the handle goes to the next and the previous field in reading order.
     /// True when Tab was pressed.
     pub(super) fn text_tab(&mut self, ui: &egui::Ui) -> bool {
-        // Read from the events: egui moves its focus by Tab as well.
-        let tab = ui.input(|i| i.events.iter().find_map(|e| match e {
-            egui::Event::Key { key: Key::Tab, pressed: true, modifiers, .. } if !modifiers.command && !modifiers.ctrl && !modifiers.alt => Some(modifiers.shift),
-            _ => None,
-        }));
-        let (next, back) = (tab == Some(false), tab == Some(true));
-        if (next || back) && !self.text_fields.is_empty() {
+        let tab = text_frames::tab_pressed(ui);
+        if let (Some(back), false) = (tab, self.text_fields.is_empty()) {
             let n = self.text_fields.len();
             let at = self.text_active.last().and_then(|h| self.text_fields.iter().position(|f| f.owner == h.0 && f.key == h.1));
-            let k = match (at, next) {
-                (Some(k), true) => (k + 1) % n,
-                (Some(k), false) => (k + n - 1) % n,
-                (None, true) => 0,
-                (None, false) => n - 1,
-            };
+            let k = text_frames::tab_step(at, n, back);
             let f = &self.text_fields[k];
             self.text_active = vec![PropHandle(f.owner, f.key)];
         }
-        next || back
+        tab.is_some()
     }
 
     /// Draws the frames of the fields of text mode, the names of the empty ones and the
@@ -233,44 +235,16 @@ impl Editor {
         let painter = painter.with_clip_rect(rect);
         let tol = (2. / self.zoom).max(0.3);
         for f in &self.text_fields {
-            let c = f.corners.map(|q| self.w2s(rect, q));
+            let corners = f.corners.map(|q| self.w2s(rect, q));
             let active = self.text_active.contains(&PropHandle(f.owner, f.key));
             let hover = world.is_some_and(|q| in_corners(&f.corners, q, tol));
-            let color = if active { pal.selected } else if hover { pal.selected.gamma_multiply(0.7) } else { pal.frame };
-            if active {
-                painter.add(EShape::closed_line(c.to_vec(), Stroke::new(1.5, color)));
-            } else {
-                painter.extend(EShape::dashed_line(&[c[0], c[1], c[2], c[3], c[0]], Stroke::new(1.0, color), 4.0, 3.0));
-            }
-            let height = (c[3] - c[0]).length();
-            if f.empty {
-                let size = (height * 0.6).clamp(8.0, 12.0);
-                let middle = c[0] + (c[2] - c[0]) / 2.0;
-                painter.text(middle, Align2::CENTER_CENTER, &f.name, FontId::proportional(size), pal.frame);
-            } else if active || hover {
-                let up = (c[0] - c[3]).normalized();
-                let at = if up.y < -0.5 { c[0] } else { pos2(c[0].x.min(c[3].x), c[0].y.min(c[1].y).min(c[2].y).min(c[3].y)) };
-                painter.text(at + vec2(0.0, -2.0), Align2::LEFT_BOTTOM, &f.name, FontId::proportional(10.0), pal.frame);
-            }
+            text_frames::draw_frame(&painter, pal, &text_frames::Frame { corners, name: &f.name, empty: f.empty, active, hover });
         }
         let Some(h) = self.field_handles(prj, page_i, rect) else { return };
-        if let Some((foot, knob, _)) = h.turn {
-            let on = matches!(self.drag, Drag::FieldTurn { .. }) || world.is_some_and(|w| self.w2s(rect, w).distance(knob) <= TURN_HANDLE_HIT);
-            painter.line_segment([foot, knob], Stroke::new(1.0, pal.selected));
-            painter.circle(knob, if on { 6.5 } else { 5.0 }, if on { pal.selected } else { pal.canvas }, Stroke::new(1.5, pal.selected));
-            if let Drag::FieldTurn { last, .. } = &self.drag {
-                let text = painter.layout_no_wrap(format!("{:.0}°", last), FontId::proportional(12.0), pal.selected);
-                let at = knob + vec2(12.0, -18.0);
-                painter.rect_filled(Rect::from_min_size(at, text.size()).expand(3.0), 3.0, pal.canvas.gamma_multiply(0.85));
-                painter.galley(at, text, pal.selected);
-            }
-        }
-        let grip = crate::env::grip_size();
-        for (g, _) in h.grips {
-            let r = Rect::from_center_size(g, vec2(grip, grip));
-            painter.rect_filled(r, 0.0, pal.canvas);
-            painter.rect_stroke(r, 0.0, Stroke::new(1.5, pal.selected), egui::StrokeKind::Inside);
-        }
+        let turn = h.turn.map(|(foot, knob, _)| (foot, knob));
+        let on = matches!(self.drag, Drag::FieldTurn { .. }) || turn.is_some_and(|(_, knob)| world.is_some_and(|w| self.w2s(rect, w).distance(knob) <= TURN_HANDLE_HIT));
+        let degrees = if let Drag::FieldTurn { last, .. } = &self.drag { Some(*last) } else { None };
+        text_frames::draw_handles(&painter, pal, turn, on, degrees, &h.grips);
     }
 
     /// The format bar below the fields with a handle: height, style, alignment, angle, layer
@@ -278,95 +252,39 @@ impl Editor {
     /// which takes the fields back to their automatic places. A change applies to every field
     /// with a handle.
     pub(super) fn format_bar(&mut self, ui: &egui::Ui, prj: &mut CopyOnWrite<'_>, page_i: usize, rect: Rect) {
-        let Some(first) = self.text_active.first().copied() else { return };
+        let Some(first) = self.text_active.last().copied() else { return };
         let Some(field) = self.field_of(first).cloned() else { return };
-        let before = text_fields::format_of(prj, page_i, first.0, first.1);
-        let mut f = before.clone();
+        // The handle clicked last first: its values are shown where it has the setting.
+        let before = text_frames::merged(self.text_active.iter().rev().map(|h| text_fields::format_of(prj, page_i, h.0, h.1)));
         let layers: Vec<String> = prj.layers.iter().map(|l| l.name.clone()).collect();
-        // Below the fields, clear of their turning handle above them.
-        let corners = || self.text_active.iter().filter_map(|h| self.field_of(*h)).flat_map(|f| f.corners).map(|q| self.w2s(rect, q));
-        let left = corners().map(|q| q.x).fold(f32::MAX, f32::min);
-        let bottom = corners().map(|q| q.y).fold(f32::MIN, f32::max);
-        let at = pos2(left.max(rect.left() + 4.0), (bottom + 12.0).min(rect.bottom() - 40.0));
-        let mut reset = false;
-        egui::Area::new(egui::Id::unique("text_mode_format_bar")).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
-            egui::Frame::popup(ui.style()).show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(&field.name).weak());
-                    if self.text_active.len() > 1 {
-                        ui.label(egui::RichText::new(format!("+{}", self.text_active.len() - 1)).weak());
-                    }
-                    if let Some(v) = &mut f.size {
-                        ui.add(egui::DragValue::new(v).speed(0.05).range(0.5..=50.0).suffix(" mm")).on_hover_text(tr("Text height in mm"));
-                    }
-                    if let Some(b) = &mut f.bold {
-                        ui.toggle_value(b, tr("Bold"));
-                    }
-                    if let Some(i) = &mut f.italic {
-                        ui.toggle_value(i, tr("Italic"));
-                    }
-                    if let Some(a) = &mut f.anchor {
-                        ui.selectable_value(a, Anchor::Left, tr("Left"));
-                        ui.selectable_value(a, Anchor::Center, tr("Centre"));
-                        ui.selectable_value(a, Anchor::Right, tr("Right"));
-                    }
-                    if let Some(v) = &mut f.angle {
-                        ui.add(egui::DragValue::new(v).speed(1.0).range(-180.0..=180.0).suffix("°")).on_hover_text(tr("Angle"));
-                    }
-                    if let Some(l) = &mut f.layer {
-                        let shown = if l.is_empty() { tr("(default)").to_string() } else { l.clone() };
-                        egui::ComboBox::from_id_salt("text_mode_layer").selected_text(shown).show_ui(ui, |ui| {
-                            ui.selectable_value(l, String::new(), tr("(default)"));
-                            for n in layers.iter().filter(|n| !n.is_empty()) {
-                                ui.selectable_value(l, n.clone(), n);
-                            }
-                        });
-                    }
-                    if let Some(v) = &mut f.width {
-                        ui.add(egui::DragValue::new(v).speed(0.2).range(0.0..=500.0).suffix(" mm")).on_hover_text(tr("Box width; the text wraps at it (0: as wide as the text)"));
-                    }
-                    reset = ui.button(tr("Reset")).on_hover_text(tr("Back to the automatic place and settings")).clicked();
-                });
-            });
-        });
-        if reset {
-            let handles = self.text_active.clone();
+        let corners = self.text_fields.iter().flat_map(|f| f.corners).map(|q| self.w2s(rect, q)).collect::<Vec<_>>();
+        let at = text_frames::bar_place(corners.iter().copied(), rect);
+        let changed = self.text_snapshot.as_ref().is_some_and(|snap| self.text_active.iter().any(|h| snap.changed(prj, page_i, h.0, h.1)));
+        let bar = text_frames::format_bar(ui.ctx(), at, &field.name, self.text_active.len() - 1, &before, &layers, changed);
+        let handles = self.text_active.clone();
+        if bar.discard {
+            if let Some(snap) = self.text_snapshot.clone() {
+                let prj = prj.write_page(page_i);
+                for h in handles {
+                    snap.discard(prj, page_i, h.0, h.1);
+                }
+            }
+            return;
+        }
+        if bar.reset {
             let prj = prj.write_page(page_i);
             for h in handles {
                 text_fields::reset(prj, page_i, h.0, h.1);
             }
             return;
         }
-        if f != before {
-            let changed = text_fields::Format {
-                size: f.size.filter(|_| f.size != before.size),
-                bold: f.bold.filter(|_| f.bold != before.bold),
-                italic: f.italic.filter(|_| f.italic != before.italic),
-                anchor: f.anchor.filter(|_| f.anchor != before.anchor),
-                angle: f.angle.filter(|_| f.angle != before.angle),
-                layer: f.layer.clone().filter(|_| f.layer != before.layer),
-                width: f.width.filter(|_| f.width != before.width),
-            };
-            let handles = self.text_active.clone();
+        if let Some(changed) = bar.changed {
             let prj = prj.write_page(page_i);
             for h in handles {
                 text_fields::set_format(prj, page_i, h.0, h.1, &changed);
             }
         }
     }
-}
-
-/// The point of the segment `a`–`b` nearest to `q`.
-fn nearest_on(a: P, b: P, q: P) -> P {
-    let ab = b - a;
-    let l2 = ab.x * ab.x + ab.y * ab.y;
-    let t = if l2 > 0.0 { (((q - a).x * ab.x + (q - a).y * ab.y) / l2).clamp(0.0, 1.0) } else { 0.0 };
-    a + ab * t
-}
-
-/// The point of the outline `corners` nearest to `q`.
-fn nearest_on_outline(corners: &[P; 4], q: P) -> P {
-    (0..4).map(|i| nearest_on(corners[i], corners[(i + 1) % 4], q)).min_by(|a, b| a.dist(q).total_cmp(&b.dist(q))).unwrap_or(corners[0])
 }
 
 impl Editor {
@@ -402,7 +320,7 @@ impl Editor {
                         .cable_defs
                         .iter()
                         .filter(|d| d.cable == w.cable && cabledef::wire_crossing(w, d.a, d.b).is_some())
-                        .map(|d| nearest_on(d.a, d.b, middle))
+                        .map(|d| text_frames::nearest_on(d.a, d.b, middle))
                         .min_by(|a, b| a.dist(middle).total_cmp(&b.dist(middle)))
                         .unwrap_or(crossing),
                     _ => crossing,
@@ -410,7 +328,7 @@ impl Editor {
             } else {
                 continue;
             };
-            out.push((nearest_on_outline(&f.corners, target), target));
+            out.push((text_frames::nearest_on_outline(&f.corners, target), target));
         }
         out
     }
@@ -452,42 +370,13 @@ impl Editor {
     }
 }
 
-/// The next grid line of `grid` after `v` in the direction `sign` (-1 or 1), never `v` itself.
-fn next_line(v: f32, grid: f32, sign: f32) -> f32 {
-    let k = v / grid;
-    if sign < 0.0 { (k - 1e-3).floor() * grid } else { (k + 1e-3).ceil() * grid }
-}
-
 impl Editor {
     /// The arrow keys in text mode: the fields with a handle move together so that the baseline
     /// of the first line of the first of them lands on the next grid line in that direction;
     /// with Alt by 0.1 mm without the grid. Every key press is an edit of its own.
     pub(super) fn text_arrows(&mut self, ui: &egui::Ui, prj: &mut CopyOnWrite<'_>, idx: &Index, page_i: usize) {
         let Some(first) = self.text_active.first().and_then(|h| self.field_of(*h)) else { return };
-        let pressed: Vec<(Key, bool)> = ui.input(|i| {
-            i.events
-                .iter()
-                .filter_map(|e| match e {
-                    egui::Event::Key { key, pressed: true, modifiers, .. } if !modifiers.command && !modifiers.ctrl && !modifiers.shift && matches!(key, Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown) => Some((*key, modifiers.alt)),
-                    _ => None,
-                })
-                .collect()
-        });
-        let mut at = first.baseline;
-        let mut delta = P::default();
-        for (key, alt) in pressed {
-            let (axis_x, sign) = match key {
-                Key::ArrowLeft => (true, -1.0),
-                Key::ArrowRight => (true, 1.0),
-                Key::ArrowUp => (false, -1.0),
-                _ => (false, 1.0),
-            };
-            let v = if axis_x { at.x } else { at.y };
-            let to = if alt { v + 0.1 * sign } else { next_line(v, self.grid, sign) };
-            let step = if axis_x { p(to - v, 0.0) } else { p(0.0, to - v) };
-            at = at + step;
-            delta = delta + step;
-        }
+        let delta = text_frames::arrow_delta(ui, first.baseline, self.grid);
         if delta == P::default() {
             return;
         }

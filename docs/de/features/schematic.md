@@ -616,10 +616,10 @@ Eigenschaften) eingestellt.
 Verbindungen in einem gestrichelten Rahmen (ist nichts gewählt, beginnt er nicht): den Kennzeichenblock, die platzierten Eigenschaften, die Anschlussbezeichnungen,
 die Texte von Unterbrechungspunkten, den Kontaktspiegel, die platzierten
 Verbindungsbeschriftungen (Nummer, Farbe, Querschnitt, Ader, Kabel) und die Adertexte. Ein
-Feld ohne Wert hat ebenfalls einen Rahmen und zeigt seinen Namen in Grau; ein Klick hinein
+Feld ohne Wert hat ebenfalls einen Rahmen und zeigt seinen Namen in Grau darüber; ein Klick hinein
 schreibt seinen Wert an Ort und Stelle, ein Doppelklick tut das bei jedem Feld mit einem
 eigenen Wert. Ein Klick gibt einem Feld einen Griff: ziehen verschiebt es im Raster (Alt:
-frei), der Drehgriff dreht es (ganze Grad, mit Umschalt in Schritten von 15°), die
+frei), der Drehgriff dreht es (wie der Griff eines Symbols: in Schritten von 15°, mit Alt um 1°), die
 seitlichen Griffe machen seinen Kasten schmaler oder breiter, und der Text bricht am
 Kasten um. Die Leiste darunter stellt Texthöhe, fett und kursiv, Ausrichtung, Winkel,
 Ebene und Kastenbreite ein, soweit der Text sie hat, und *Zurücksetzen* bringt ihn an
@@ -632,6 +632,23 @@ Verbindungsbeschriftung kommt an die Mitte der geraden Verbindung ihrer Verbindu
 Ablageort am nächsten liegt, auch an eine andere Verbindung derselben Verbindung. Esc oder
 ein Klick neben die Texte beendet den Textmodus. Die Plätze werden mit dem Projekt
 gespeichert, so dass jeder Druck und jeder Export sie zeigt.
+
+Mehrere Felder mit Griff werden zusammen verschoben, gedreht (jedes um seinen eigenen Platz,
+um denselben Winkel), auf dieselbe Kastenbreite gebracht und von der Leiste gleich
+eingestellt; ein Klick auf eines von ihnen behält die anderen und setzt die Griffe darauf.
+Der Kennzeichenblock hat eine eigene Texthöhe (die übrigen Zeilen im Verhältnis), fett und
+kursiv, Ausrichtung, Winkel und Kastenbreite, und jeder Export zeichnet ihn so.
+*Verwerfen* bringt die Texte mit Griff dahin zurück, wie sie zu Beginn des Textmodus waren
+(oder als ihr Symbol oder ihre Verbindung dazukam); *Zurücksetzen* bringt sie an ihren
+automatischen Platz mit den automatischen Einstellungen.
+
+Der Textmodus wirkt auch in der Frontansicht des Schaltschrankaufbaus (*Bearbeiten ›
+Textmodus*, Umschalt + T, oder *Textmodus* im Kontextmenü der Auswahl): er rahmt die
+Beschriftungen der gewählten Elemente (das Kennzeichen eines Geräts, Querschnitt und
+Zuschnittlänge einer Schiene, eines Kanals oder einer Sammelschiene, die Artikelnummer
+eines Zubehörs), die ebenso im Raster des Aufbaus gezogen, gedreht, in der Größe geändert,
+mit Kastenbreite versehen, formatiert, verworfen und zurückgesetzt werden; die Seiten des
+Aufbaus zeichnen sie so.
 
 ## Suchen
 

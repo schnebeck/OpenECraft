@@ -795,6 +795,10 @@ impl App {
             if self.selected_tag().is_some() || !symbol.is_empty() {
                 ui.separator();
             }
+            if editable && self.cmd_enabled(Cmd::TextMode) {
+                self.cmd_button(ui, Cmd::TextMode);
+                ui.separator();
+            }
             if self.cmd_enabled(Cmd::ExchangeConnectionEnds) {
                 self.cmd_button(ui, Cmd::ExchangeConnectionEnds);
                 ui.separator();

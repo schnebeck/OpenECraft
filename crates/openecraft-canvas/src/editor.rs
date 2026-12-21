@@ -29,6 +29,7 @@ use openecraft_core::grips::{self, Grip};
 use crate::handles::grip_cursor;
 use openecraft_core::{cabledef, conndef, graphics, routing, snap_lines, structure_boxes};
 use openecraft_core::text_fields::{self, FieldKey, TextField};
+use crate::text_frames;
 use egui::{pos2, vec2, Align2, Color32, FontId, Key, Painter, PointerButton, Pos2, Rect, Sense, Shape as EShape, Stroke, Vec2};
 use openecraft_core::spatial::{Kind, PageIndex, Snap, SnapKind, SnapKinds};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -108,10 +109,8 @@ impl Tool {
     }
 }
 
-/// Distance of the turning handle from the item, and how near the pointer must be to
-/// take it, in screen points.
-const TURN_HANDLE: f32 = 24.0;
-const TURN_HANDLE_HIT: f32 = 8.0;
+// Distance of the turning handle from the item, and how near the pointer must be to take it.
+use crate::text_frames::{TURN_HANDLE, TURN_HANDLE_HIT};
 
 /// Direction of `q` seen from `c` in degrees, counter-clockwise on the page (y down).
 fn direction(c: P, q: P) -> f32 {
@@ -173,12 +172,15 @@ enum Drag {
     /// Texts dragged on their own, each from its place; `step`: the step the move snaps to
     /// (0: free).
     Prop { moving: Vec<(PropHandle, text_fields::Origin)>, start: P, last: Option<P>, step: f32 },
-    /// The turning handle of a text field in text mode: `start` is the direction of the
-    /// pointer from `pivot` when the drag began, `from` the angle of the field then.
-    FieldTurn { handle: PropHandle, pivot: P, start: f32, from: f32, last: f32 },
+    /// The turning handle of a text field in text mode, turning as the handle of a symbol does
+    /// ([`crate::handles::Turn`]): `from` is the angle of the field when the drag began, `last`
+    /// the angle it was given last; `others` the other fields with a handle with their angles
+    /// then, turned by as much.
+    FieldTurn { handle: PropHandle, pivot: P, turn: crate::handles::Turn, from: f32, last: f32, others: Vec<(PropHandle, f32)> },
     /// A side grip of a text field in text mode: the box width. `fixed`: the other side, `dir`
-    /// the direction of the text, `right` the grip on the end of the text.
-    FieldWidth { handle: PropHandle, origin: text_fields::Origin, fixed: P, dir: P, right: bool, width: f32, last: f32 },
+    /// the direction of the text, `right` the grip on the end of the text; `others`: the other
+    /// fields with a handle, which get the same width.
+    FieldWidth { handle: PropHandle, origin: text_fields::Origin, fixed: P, dir: P, right: bool, width: f32, last: f32, others: Vec<PropHandle> },
     /// A grip of the single selected item changes its size or shape; `last`: where
     /// it was put last.
     Grip { grab: grips::Grab, last: Option<P> },
@@ -805,6 +807,8 @@ pub struct Editor {
     text_active: Vec<PropHandle>,
     /// The symbols and wires whose fields text mode shows: those selected when it began.
     text_owners: BTreeSet<u64>,
+    /// The fields of text mode as they were when it began, for Discard.
+    text_snapshot: Option<text_fields::Snapshot>,
     /// The text fields of the page drawn last in text mode.
     text_fields: Vec<TextField>,
     /// The placed wire labels drawn last, to pick and drag them.
@@ -951,6 +955,7 @@ impl Default for Editor {
             text_mode: false,
             text_active: Vec::new(),
             text_owners: BTreeSet::new(),
+            text_snapshot: None,
             text_fields: Vec::new(),
             wire_labels: Vec::new(),
         }
@@ -3171,17 +3176,21 @@ impl Editor {
                     text_fields::place(prj, idx, page_i, h.0, h.1, *from, delta);
                 }
             }
-            (Drag::FieldTurn { handle, pivot, start, from, last }, Some(w)) => {
-                // Whole degrees, steps of 15° with Shift held.
-                let step = if ui.input(|i| i.modifiers.shift) { 15.0 } else { 1.0 };
-                let to = ((*from + direction(*pivot, w) - *start) / step).round() * step;
-                if to != *last {
+            (Drag::FieldTurn { handle, pivot, turn, from, last, others }, Some(w)) => {
+                // As the turning handle of a symbol: steps of 15°, of 1° with Alt held.
+                if let Some(by) = turn.to(ui.input(|i| i.modifiers.alt), *pivot, w) {
+                    let to = *from + by;
                     *last = to;
                     let f = text_fields::Format { angle: Some(to), ..Default::default() };
-                    text_fields::set_format(prj.write_page(page_i), page_i, handle.0, handle.1, &f);
+                    let prj = prj.write_page(page_i);
+                    text_fields::set_format(prj, page_i, handle.0, handle.1, &f);
+                    for (h, a) in others.iter() {
+                        let f = text_fields::Format { angle: Some(*a + to - *from), ..Default::default() };
+                        text_fields::set_format(prj, page_i, h.0, h.1, &f);
+                    }
                 }
             }
-            (Drag::FieldWidth { handle, origin, fixed, dir, right, width, last }, Some(w)) => {
+            (Drag::FieldWidth { handle, origin, fixed, dir, right, width, last, others }, Some(w)) => {
                 let along = (w - *fixed).x * dir.x + (w - *fixed).y * dir.y;
                 let to = (if *right { along } else { -along }).max(2.0);
                 let to = if ui.input(|i| i.modifiers.alt) { (to * 10.0).round() / 10.0 } else { to.round() };
@@ -3198,6 +3207,9 @@ impl Editor {
                     let prj = prj.write_page(page_i);
                     text_fields::set_format(prj, page_i, handle.0, handle.1, &text_fields::Format { width: Some(to), ..Default::default() });
                     text_fields::place(prj, idx, page_i, handle.0, handle.1, *origin, *dir * shift);
+                    for h in others.iter() {
+                        text_fields::set_format(prj, page_i, h.0, h.1, &text_fields::Format { width: Some(to), ..Default::default() });
+                    }
                 }
             }
             _ => {}

@@ -607,10 +607,10 @@ como el de los demás símbolos.
 seleccionados en un marco discontinuo (sin selección no empieza): el bloque de identificación, las propiedades colocadas, las designaciones de
 los puntos de conexión, los textos de los puntos de interrupción, la imagen de contactos,
 las etiquetas colocadas de las conexiones (número, color, sección, núcleo, cable) y los
-textos de los núcleos. Un campo sin valor también tiene marco y muestra su nombre en gris;
+textos de los núcleos. Un campo sin valor también tiene marco y muestra su nombre en gris encima;
 un clic en él escribe su valor en el sitio, un doble clic lo hace en cualquier campo con un
 valor propio. Un clic da a un campo un asa: arrástrelo en la rejilla (Alt: libremente),
-gírelo con su asa de giro (grados enteros, pasos de 15° con Mayús), estreche o ensanche su
+gírelo con su asa de giro (como el asa de un símbolo: pasos de 15°, 1° con Alt pulsada), estreche o ensanche su
 cuadro con las asas laterales, y el texto se ajusta al cuadro. La barra inferior fija la
 altura del texto, negrita y cursiva, la alineación, el ángulo, la capa y el ancho del
 cuadro, en la medida en que el texto los tenga, y *Restablecer* lo devuelve a su posición
@@ -622,6 +622,22 @@ conexión: una etiqueta colocada de una conexión va al centro de la conexión r
 conexión más cercana al punto donde se suelta, también a otra conexión de la misma conexión.
 Esc o un clic junto a los textos termina el modo de texto. Las posiciones se guardan con
 el proyecto, así que toda impresión y toda exportación las muestran.
+
+Varios campos con asa se mueven, giran (cada uno sobre su propio sitio, el mismo ángulo),
+reciben el mismo ancho de cuadro y el mismo ajuste de la barra juntos; un clic en uno de
+ellos conserva los demás y le pone las asas. El bloque de identificación tiene su propia
+altura de texto (las demás líneas en proporción), negrita y cursiva, alineación, ángulo y
+ancho de cuadro, y cada exportación lo dibuja así. *Descartar* devuelve los textos con asa
+a como estaban al empezar el modo de texto (o cuando su símbolo o conexión se unió a él);
+*Restablecer* los lleva a su posición y ajustes automáticos.
+
+El modo de texto funciona también en la vista frontal de la disposición del armario
+(*Edición › Modo de texto*, Mayús + T, o *Modo de texto* en el menú contextual de la
+selección): enmarca los rótulos de los elementos seleccionados (la identificación de un
+aparato, la sección y la longitud de corte de un carril, canal o barra, el número de
+artículo de un accesorio), que se arrastran en la rejilla de la disposición, se giran, se
+dimensionan, reciben un ancho de cuadro, se formatean, se descartan y se restablecen del
+mismo modo; las páginas de la disposición los dibujan así.
 
 ## Buscar
 

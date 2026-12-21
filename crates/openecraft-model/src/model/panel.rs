@@ -1111,6 +1111,48 @@ pub struct PanelItem {
     /// while it is wired).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub uncovered: bool,
+    /// Place and look of the item's label (the tag of a device, the cross-section and cut
+    /// length of a rail, duct or busbar, the part number of an accessory) where the user set
+    /// them; by default the drawing places and sizes it.
+    #[serde(skip_serializing_if = "ItemLabel::is_auto")]
+    pub label: ItemLabel,
+}
+
+/// Place and look of the label of a panel item, as far as the user set them; what is not
+/// set the drawing chooses.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ItemLabel {
+    /// Middle of the label from the middle of the item, mm.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<P>,
+    /// Angle in degrees, counter-clockwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub angle: Option<f32>,
+    /// Text height in mm of the enclosure.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<f32>,
+    /// Width of the text box in mm, at which the text wraps (0: as wide as the text).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub width: f32,
+    /// Bold, italic and the other settings of the letters.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub text: super::PropText,
+}
+
+impl ItemLabel {
+    /// Nothing set: the drawing places and sizes the label.
+    pub fn is_auto(&self) -> bool {
+        *self == ItemLabel::default()
+    }
+
+    /// The numbers are usable (a file may hold anything).
+    pub fn is_valid(&self) -> bool {
+        self.offset.is_none_or(|o| o.x.is_finite() && o.y.is_finite())
+            && self.angle.is_none_or(f32::is_finite)
+            && self.size.is_none_or(|s| s.is_finite() && s > 0.0)
+            && self.width.is_finite()
+    }
 }
 
 impl PanelItem {

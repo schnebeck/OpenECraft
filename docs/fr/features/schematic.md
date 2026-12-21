@@ -614,10 +614,9 @@ dans un cadre en tirets (sans sélection, il ne commence pas) : le bloc de
 repère, les propriétés placées, les désignations des points de connexion, les textes des
 points d'interruption, l'image de contacts, les étiquettes placées des fils (numéro,
 couleur, section, âme, câble) et les textes des âmes. Un champ sans valeur a aussi un cadre
-et affiche son nom en gris ; un clic dedans saisit sa valeur sur place, un double-clic le
+et affiche son nom en gris au-dessus ; un clic dedans saisit sa valeur sur place, un double-clic le
 fait pour tout champ qui a une valeur propre. Un clic donne une poignée à un champ : faites-le
-glisser sur la grille (Alt : librement), tournez-le par sa poignée de rotation (degrés
-entiers, pas de 15° avec Maj), rendez son cadre plus étroit ou plus large par ses poignées
+glisser sur la grille (Alt : librement), tournez-le par sa poignée de rotation (comme la poignée d'un symbole : pas de 15°, 1° avec Alt), rendez son cadre plus étroit ou plus large par ses poignées
 latérales, et le texte revient à la ligne au cadre. La barre en dessous règle la hauteur du
 texte, gras et italique, l'alignement, l'angle, le calque et la largeur du cadre, pour
 autant que le texte les ait, et *Réinitialiser* le remet à sa place automatique. Ctrl + clic sur un autre symbole ou fil montre aussi ses textes. Ctrl + clic
@@ -629,6 +628,22 @@ fil : une étiquette placée d'un fil va au milieu du fil droit de sa connexion 
 de l'endroit où elle est déposée, aussi sur un autre fil de la même connexion. Échap ou un
 clic à côté des textes termine le mode texte. Les places sont enregistrées avec le projet,
 chaque impression et chaque export les montre.
+
+Plusieurs champs avec poignée sont déplacés, tournés (chacun autour de sa propre place, du
+même angle), mis à la même largeur de cadre et réglés ensemble par la barre ; un clic sur
+l'un d'eux garde les autres et y met les poignées. Le bloc de repère a sa propre hauteur de
+texte (les autres lignes en proportion), gras et italique, alignement, angle et largeur de
+cadre, et chaque export le dessine ainsi. *Abandonner* ramène les textes avec
+poignée à leur état au début du mode texte (ou quand leur symbole ou fil l'a rejoint) ;
+*Réinitialiser* les remet à leur place et à leurs réglages automatiques.
+
+Le mode texte agit aussi dans la vue de face de l'implantation de l'armoire (*Édition ›
+Mode texte*, Maj + T, ou *Mode texte* dans le menu contextuel de la sélection) : il encadre
+les étiquettes des éléments sélectionnés (le repère d'un appareil, la section et la longueur
+de coupe d'un rail, d'une goulotte ou d'une barre, la référence d'un accessoire), qui sont
+glissées sur la grille de l'implantation, tournées, dimensionnées, dotées d'une largeur de
+cadre, mises en forme, ramenées et réinitialisées de la même façon ; les pages de
+l'implantation les dessinent ainsi.
 
 ## Rechercher
 

@@ -76,9 +76,60 @@ fn a_field_is_turned_sized_and_given_a_width_where_its_form_keeps_it() {
     assert!(set_format(&mut prj, 0, 7, FieldKey::Pin(1), &Format { angle: Some(90.0), ..Format::default() }));
     assert_eq!(prj.pages[0].symbols[0].pin_text.as_ref().map(|a| a.angle), Some(90.0));
     assert_eq!(format_of(&prj, 0, 7, FieldKey::Pin(0)).angle, Some(90.0));
-    // The tag block keeps no angle.
-    assert_eq!(format_of(&prj, 0, 7, FieldKey::Tag), Format::default());
-    assert!(!set_format(&mut prj, 0, 7, FieldKey::Tag, &f));
+    // The tag block too, with its alignment.
+    let tag = Format { anchor: Some(Anchor::Center), ..f.clone() };
+    assert!(set_format(&mut prj, 0, 7, FieldKey::Tag, &tag));
+    let t = prj.pages[0].symbols[0].tag_text.clone().unwrap();
+    assert_eq!((t.angle, t.size, t.text.bold, t.width, t.anchor), (90.0, 3.0, true, 8.0, Some(Anchor::Center)));
+    assert_eq!(format_of(&prj, 0, 7, FieldKey::Tag).angle, Some(90.0));
+    assert!(reset(&mut prj, 0, 7, FieldKey::Tag));
+    assert!(prj.pages[0].symbols[0].tag_text.is_none());
+}
+
+#[test]
+fn a_tag_block_set_by_hand_is_drawn_turned_sized_aligned_and_wrapped_an_untouched_one_is_not_written() {
+    let mut prj = sample();
+    assert!(!serde_json::to_string(&prj.pages[0].symbols[0]).unwrap().contains("tag_text"));
+    let corners = |prj: &Project| all(prj, &[7]).into_iter().find(|f| f.key == FieldKey::Tag).unwrap().corners;
+    let before = corners(&prj);
+    set_format(&mut prj, 0, 7, FieldKey::Tag, &Format { size: Some(5.0), ..Format::default() });
+    let big = corners(&prj);
+    assert!(big[0].dist(big[3]) > before[0].dist(before[3]) * 1.5, "{before:?} {big:?}");
+    set_format(&mut prj, 0, 7, FieldKey::Tag, &Format { angle: Some(90.0), ..Format::default() });
+    let turned = corners(&prj);
+    assert!((turned[1].x - turned[0].x).abs() < 1e-3, "the top edge stands upright: {turned:?}");
+    assert!(serde_json::to_string(&prj.pages[0].symbols[0]).unwrap().contains("tag_text"));
+}
+
+#[test]
+fn discard_takes_fields_back_to_how_they_were_when_text_mode_began_reset_to_the_automatic_place() {
+    let mut prj = sample();
+    let snap = Snapshot::take(&prj, 0, &BTreeSet::from([7]));
+    assert!(!snap.changed(&prj, 0, 7, FieldKey::Tag));
+    // Moved, turned and formatted.
+    let idx = Index::build(&prj);
+    place(&mut prj, &idx, 0, 7, FieldKey::Tag, Origin::default(), p(5.0, 5.0));
+    set_format(&mut prj, 0, 7, FieldKey::Tag, &Format { angle: Some(30.0), bold: Some(true), ..Format::default() });
+    set_format(&mut prj, 0, 7, FieldKey::Prop(0), &Format { size: Some(4.0), ..Format::default() });
+    assert!(snap.changed(&prj, 0, 7, FieldKey::Tag) && snap.changed(&prj, 0, 7, FieldKey::Prop(0)));
+    assert!(snap.discard(&mut prj, 0, 7, FieldKey::Tag));
+    assert!(prj.pages[0].symbols[0].tag_offset.is_none() && prj.pages[0].symbols[0].tag_text.is_none());
+    assert!(snap.changed(&prj, 0, 7, FieldKey::Prop(0)), "only the field asked for");
+    assert!(snap.discard(&mut prj, 0, 7, FieldKey::Prop(0)));
+    assert!(!snap.discard(&mut prj, 0, 7, FieldKey::Prop(0)), "nothing left to discard");
+
+    // An object added later is kept as it was then: Discard goes back there, Reset further.
+    let mut snap = snap;
+    let label = |prj: &Project| prj.pages[0].wires[0].labels[0].clone();
+    let idx = Index::build(&prj);
+    place(&mut prj, &idx, 0, 9, FieldKey::Label(0), Origin { offset: p(0.0, -3.0), side: None }, p(10.0, 0.0));
+    let added = label(&prj);
+    snap.add(&prj, 0, &BTreeSet::from([7, 9]));
+    set_format(&mut prj, 0, 9, FieldKey::Label(0), &Format { angle: Some(90.0), ..Format::default() });
+    assert!(snap.discard(&mut prj, 0, 9, FieldKey::Label(0)));
+    assert_eq!(label(&prj), added);
+    assert!(reset(&mut prj, 0, 9, FieldKey::Label(0)));
+    assert_ne!(label(&prj), added);
 }
 
 #[test]
@@ -123,4 +174,58 @@ fn a_wire_label_dropped_near_another_wire_of_its_connection_moves_to_it_and_stay
     // A bent wire is left out.
     prj.pages[0].wires[2].bend = Some([p(0.0, 10.0), p(0.0, 10.0)]);
     assert_eq!(label_segment(&prj, 0, 2, p(80.0, 82.0)).map(|s| s.0), Some(2));
+}
+
+/// `q` lies in the quadrilateral `c` (either way round), `tol` mm outside counting as in.
+fn in_frame(c: &[P; 4], q: P, tol: f32) -> bool {
+    (0..4).all(|i| {
+        let (a, b) = (c[i], c[(i + 1) % 4]);
+        let len = a.dist(b).max(1e-6);
+        let side = ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)) / len;
+        // Corners are clockwise on the page (y down) as they read: inside is to the right.
+        side >= -tol
+    }) || (0..4).all(|i| {
+        let (a, b) = (c[i], c[(i + 1) % 4]);
+        let len = a.dist(b).max(1e-6);
+        ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)) / len <= tol
+    })
+}
+
+/// The drawn texts of `owners` (as the renderer measures them) that no frame of their owner
+/// encloses.
+fn unframed(prj: &Project, owners: &[u64]) -> Vec<String> {
+    let an = Analysis::build(prj);
+    let drawn = render::readability::drawn(prj, &an.index, &an.netlist, &an.open, 0);
+    let frames = all(prj, owners);
+    drawn
+        .texts
+        .iter()
+        .filter(|t| owners.contains(&t.owner) && !t.graphic)
+        .filter(|t| !frames.iter().filter(|f| f.owner == t.owner).any(|f| t.corners().iter().all(|q| in_frame(&f.corners, *q, 0.05))))
+        .map(|t| format!("{:?} at {:?} turned {}: {:?}", t.text, t.at, t.angle, t.corners()))
+        .collect()
+}
+
+#[test]
+fn every_frame_encloses_its_drawn_text_upright_and_turned() {
+    let mut prj = sample();
+    set_text(&mut prj, 0, 7, FieldKey::Prop(0), "Main pump drive").unwrap();
+    prj.pages[0].symbols[0].function_text = "Pump on".into();
+    for angle in [0.0, 90.0] {
+        let keys: Vec<(u64, FieldKey)> = all(&prj, &[7, 9]).iter().map(|f| (f.owner, f.key)).collect();
+        for (owner, key) in keys {
+            set_format(&mut prj, 0, owner, key, &Format { angle: Some(angle), ..Format::default() });
+        }
+        let missing = unframed(&prj, &[7, 9]);
+        assert!(missing.is_empty(), "at {angle}°: {missing:#?}");
+        // A box narrower than a word and italic letters: still enclosed.
+        let narrow = Format { width: Some(4.0), italic: Some(true), ..Format::default() };
+        set_format(&mut prj, 0, 7, FieldKey::Tag, &narrow);
+        set_format(&mut prj, 0, 7, FieldKey::Prop(0), &narrow);
+        let missing = unframed(&prj, &[7, 9]);
+        assert!(missing.is_empty(), "narrow at {angle}°: {missing:#?}");
+        for key in [FieldKey::Tag, FieldKey::Prop(0)] {
+            set_format(&mut prj, 0, 7, key, &Format { width: Some(0.0), italic: Some(false), ..Format::default() });
+        }
+    }
 }

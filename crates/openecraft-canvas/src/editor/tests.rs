@@ -3404,3 +3404,78 @@ fn ctrl_click_on_another_object_in_text_mode_shows_its_fields_too() {
     field(&ed, 7, FieldKey::Tag);
     field(&ed, 9, FieldKey::Label(0));
 }
+
+/// Frames enough for the next click not to count as a double click.
+fn pause(ed: &mut Editor, ctx: &egui::Context, prj: &mut Project) {
+    for _ in 0..30 {
+        frame(ed, ctx, prj, 0, vec![]);
+    }
+}
+
+/// Text mode on the coil and the wire of [`texts_sample`] with the tag, the description and the
+/// colour label given a handle by clicks as the user gives them: a click on the first, Ctrl
+/// and a click on the others.
+fn three_by_ctrl_click(ed: &mut Editor, ctx: &egui::Context, prj: &mut Project) -> [PropHandle; 3] {
+    ed.selection = BTreeSet::from([7, 9]);
+    assert!(ed.set_text_mode(true));
+    ready(ed, ctx, prj);
+    let hs = [PropHandle(7, FieldKey::Tag), PropHandle(7, FieldKey::Prop(0)), PropHandle(9, FieldKey::Label(0))];
+    // The description is empty: give it a text, so that a click does not open it for typing.
+    openecraft_core::text_fields::set_text(prj, 0, 7, FieldKey::Prop(0), "Pump").unwrap();
+    ready(ed, ctx, prj);
+    for (i, h) in hs.iter().enumerate() {
+        let c = field(ed, h.0, h.1).bounds.center();
+        click_with(ed, ctx, prj, c, if i == 0 { Modifiers::default() } else { Modifiers::COMMAND });
+        pause(ed, ctx, prj);
+    }
+    assert_eq!(ed.text_active, hs.to_vec());
+    hs
+}
+
+#[test]
+fn several_fields_given_a_handle_by_ctrl_click_move_together_when_one_is_clicked_and_dragged() {
+    let mut prj = texts_sample();
+    let ctx = egui::Context::default();
+    let mut ed = Editor::default();
+    let hs = three_by_ctrl_click(&mut ed, &ctx, &mut prj);
+    let before: Vec<P> = hs.iter().map(|h| field(&ed, h.0, h.1).bounds.center()).collect();
+    // A click on one of them first (as one grabs it), then the drag: all of them move.
+    let grab = before[1];
+    click_with(&mut ed, &ctx, &mut prj, grab, Modifiers::default());
+    assert_eq!(ed.text_active.len(), 3, "a click on one of several keeps the others");
+    assert_eq!(ed.text_active.last(), Some(&hs[1]));
+    drag(&mut ed, &ctx, &mut prj, 0, grab, grab + p(8.0, 4.0));
+    ready(&mut ed, &ctx, &mut prj);
+    for (h, b) in hs.iter().zip(&before) {
+        let now = field(&ed, h.0, h.1).bounds.center();
+        assert!((now - *b - p(8.0, 4.0)).len() < 0.6, "{h:?}: {b:?} -> {now:?}");
+    }
+}
+
+#[test]
+fn the_turning_handle_and_the_format_bar_act_on_every_field_with_a_handle() {
+    let mut prj = texts_sample();
+    let ctx = egui::Context::default();
+    let mut ed = Editor::default();
+    let hs = three_by_ctrl_click(&mut ed, &ctx, &mut prj);
+    let h = ed.field_handles(&prj, 0, SCREEN).expect("handles on the field clicked last");
+    assert_eq!(h.handle, hs[2]);
+    let (_, knob, pivot) = h.turn.expect("a turning handle");
+    let to = ed.w2s(SCREEN, pivot) + vec2(-80.0, 0.0);
+    frame(&mut ed, &ctx, &mut prj, 0, vec![Event::PointerMoved(knob)]);
+    frame(&mut ed, &ctx, &mut prj, 0, vec![button(knob, true)]);
+    for q in [knob, knob + (to - knob) * 0.5, to] {
+        frame(&mut ed, &ctx, &mut prj, 0, vec![Event::PointerMoved(q)]);
+    }
+    frame(&mut ed, &ctx, &mut prj, 0, vec![button(to, false)]);
+    for h in hs {
+        let a = text_fields::format_of(&prj, 0, h.0, h.1).angle.unwrap();
+        assert!((a - 90.0).abs() <= 2.0, "{h:?} turned to {a}");
+    }
+    // The format bar sets a value on all of them (each that has the setting).
+    for h in hs {
+        text_fields::set_format(&mut prj, 0, h.0, h.1, &text_fields::Format { size: Some(4.0), ..Default::default() });
+    }
+    let merged = crate::text_frames::merged(hs.iter().map(|h| text_fields::format_of(&prj, 0, h.0, h.1)));
+    assert_eq!((merged.size, merged.anchor.is_some(), merged.layer.is_some()), (Some(4.0), true, true));
+}

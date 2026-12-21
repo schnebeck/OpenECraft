@@ -1757,6 +1757,10 @@ pub struct SymbolInst {
     /// Arrangement entry of the contact image (from the scheme).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub contact_text: Option<ArrangedText>,
+    /// Look of the tag block set by hand (height, angle, alignment, box width, bold,
+    /// italic); None: as the page writes it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tag_text: Option<TagText>,
     /// Function definition; empty = the symbol's built-in one.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub function_def: String,
@@ -1983,6 +1987,7 @@ impl Default for SymbolInst {
             scheme: String::new(),
             pin_text: None,
             contact_text: None,
+            tag_text: None,
             function_def: String::new(),
             function: 0,
             auxiliary: false,

@@ -292,6 +292,36 @@ pub struct ArrangedText {
     pub offset: P,
 }
 
+/// Look of the tag block of a placed symbol (its tag, function text and cross references) set
+/// by hand. What is zero or None the page chooses.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TagText {
+    /// Bold, italic and the other settings of the letters.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub text: PropText,
+    /// Height of the tag line in mm, the other lines in proportion; 0 = the usual one.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub size: f32,
+    /// Degrees, counter-clockwise, about the point the lines are aligned at on the top edge of
+    /// the block.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub angle: f32,
+    /// Alignment of the lines; None: by the side of the symbol the block is on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<crate::symbols::Anchor>,
+    /// Width of the block in mm, at which its lines wrap; 0 = as wide as the text.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub width: f32,
+}
+
+impl TagText {
+    /// The numbers are usable (a file may hold anything).
+    pub fn is_valid(&self) -> bool {
+        self.size.is_finite() && self.size >= 0.0 && self.angle.is_finite() && self.width.is_finite() && self.width >= 0.0
+    }
+}
+
 impl ArrangedText {
     /// The text height: the entry's, else `usual`.
     pub fn height(&self, usual: f32) -> f32 {

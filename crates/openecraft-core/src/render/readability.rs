@@ -28,6 +28,24 @@ fn line_width(line: &str, style: &TextStyle) -> f32 {
     }
 }
 
+/// The corners of a text as the exports draw it (top left, top right, bottom right, bottom
+/// left as it reads): as wide as the PDF export draws it, from the height of its capitals down
+/// to its descenders, slanted letters leaning out to the right, turned with it. What a frame
+/// around the text must enclose.
+pub fn text_corners(pos: P, shown: &str, style: &TextStyle) -> [P; 4] {
+    let s = style.size;
+    let w = shown.lines().map(|l| line_width(l, style)).fold(0.0, f32::max) * style.width;
+    let x = match style.h {
+        Anchor::Left => 0.0,
+        Anchor::Center => -w / 2.0,
+        Anchor::Right => -w,
+    };
+    let base = s * baseline(style.v);
+    let lean = if style.italic { s * 0.25 } else { 0.0 };
+    let r = R::from_points(p(x, base - s * CAP_HEIGHT), p(x + w + lean, base + s * 0.25));
+    [r.min, p(r.max.x, r.min.y), r.max, p(r.min.x, r.max.y)].map(|q| pos + text::rotate(q, style.angle))
+}
+
 /// A text as drawn.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrawnText {

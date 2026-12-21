@@ -1,6 +1,6 @@
 use super::*;
 use crate::geom::P;
-use crate::model::arrangement::ArrangedText;
+use crate::model::arrangement::{ArrangedText, TagText};
 use crate::model::forms::{Form, FormLayout, ReportForm, Show};
 use crate::model::options::{ModelOption, Parked};
 use crate::model::report_blocks::{PageTable, ReportPart};
@@ -23,8 +23,13 @@ fn every_kind() -> Project {
         props: vec![PlacedProp::default()],
         pin_text: Some(ArrangedText::default()),
         contact_text: Some(ArrangedText::default()),
+        tag_text: Some(TagText { size: 2.5, ..Default::default() }),
         ..Default::default()
     });
+    let label = crate::model::panel::ItemLabel { size: Some(3.0), ..Default::default() };
+    let item = crate::model::panel::PanelItem { label, ..Default::default() };
+    prj.layout.enclosures.push(crate::model::panel::Enclosure { items: vec![item], ..Default::default() });
+    let pg = &mut prj.pages[0];
     pg.wires.push(Wire { labels: vec![WireLabel::default()], ..Default::default() });
     pg.report = Some(ReportPart { frozen: Some(PageTable::default()), ..Default::default() });
     let mut parked_page = Page::default();
@@ -80,8 +85,8 @@ fn every_kind_of_text_size_is_visited() {
     // text, property, wire label; own symbol: text, field, property block; title block; report
     // form: size, header, row; scheme; frame; stamp; layer; page template: text, property, wire
     // label, symbol definition; placement scheme: entry, pin labels, contact image; standard:
-    // frame, page template (4).
-    assert_eq!(sizes(&mut every_kind()).len(), 33);
+    // frame, page template (4); tag block of the page symbol; label of a panel item.
+    assert_eq!(sizes(&mut every_kind()).len(), 35);
 }
 
 #[test]
@@ -127,7 +132,8 @@ fn a_new_project_is_marked_and_a_file_without_the_mark_is_not() {
 fn every_size_of_the_model_is_known() {
     let expected: BTreeMap<&str, usize> = [
         ("model.rs", 5),                   // installation plan tag, room, legend: font sizes in pt; PlacedProp, TextItem
-        ("model/arrangement.rs", 1),       // ArrangedText
+        ("model/arrangement.rs", 2),       // ArrangedText, TagText
+        ("model/panel.rs", 1),             // ItemLabel
         ("model/forms.rs", 4),             // Stamp, ReportForm::text_size, FormItem::Text; FormItem::Qr is no text
         ("model/graphics.rs", 1),          // Layer::text_size
         ("model/report_blocks.rs", 1),     // PageTable::text_size

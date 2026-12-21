@@ -9,6 +9,7 @@
 //! the 2D and 3D environment of the user. [`view_history`] keeps the
 //! views of the page editor for View › History › View back and View forward;
 //! [`key_cursor`] the keyboard cursor the arrow keys move over a page.
+//! [`text_frames`] is what text mode looks like in every flat view.
 //! [`lighting_ui`] is the lighting view: the rooms of a level with the calculated light
 //! as a map.
 
@@ -32,6 +33,7 @@ pub mod panel_ui;
 #[cfg(test)]
 mod raster;
 pub mod simulation;
+pub mod text_frames;
 pub mod view_history;
 
 use openecraft_shell::{commands, gestures, shortcuts, style};

@@ -38,7 +38,7 @@ pub fn wire_labels_ui(ui: &mut egui::Ui, labels: &mut Vec<openecraft_core::model
                     ui.label(tr("Angle"));
                     ui.add(egui::DragValue::new(&mut label.angle).speed(1.0));ui.end_row();
                     ui.label(tr("Width"));
-                    ui.add(egui::DragValue::new(&mut label.width).speed(0.2).range(0.0..=500.0).suffix(" mm")).on_hover_text(tr("Box width; the text wraps at it (0: as wide as the text)"));ui.end_row();
+                    ui.add(egui::DragValue::new(&mut label.width).speed(0.2).range(0.0..=500.0).clamp_existing_to_range(false).suffix(" mm")).on_hover_text(tr("Box width; the text wraps at it (0: as wide as the text)"));ui.end_row();
                 });
             });
         }

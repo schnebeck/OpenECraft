@@ -35,6 +35,7 @@ mod cross;
 pub(crate) mod faces3d;
 mod gpu3d;
 mod grips_ui;
+mod text_mode;
 mod menu_write;
 mod nav3d;
 mod new_enclosure;
@@ -806,6 +807,8 @@ pub struct PanelUi {
     selected_object: Option<u64>,
     /// The layout view is the document worked in: it takes the keys.
     pub keys_active: bool,
+    /// Text mode of the front view (Edit › Text mode): the labels of the selected items.
+    text: Option<text_mode::TextMode>,
     /// Corners of the walls being drawn in the floor plan (x, z).
     wall_points: Vec<P>,
     plan_drag: Option<plan::PlanDrag>,
@@ -1036,6 +1039,7 @@ impl Default for PanelUi {
             plane_grips_3d: Vec::new(),
             selected_object: None,
             keys_active: true,
+            text: None,
             wall_points: Vec::new(),
             plan_drag: None,
             grip_drag: None,
@@ -1450,6 +1454,10 @@ impl PanelUi {
             ui.close();
         }
         ui.separator();
+        if self.view == View::Front && !self.site && ui.add_enabled(any, egui::Button::new(tr("Text mode")).shortcut_text("Shift+T")).on_hover_text(tr("Shows the labels of the selection to place, turn and format them")).clicked() {
+            self.set_text_mode(prj, !self.text_mode());
+            ui.close();
+        }
         self.schematic_entry(ui);
         if ui.add_enabled(any, egui::Button::new(tr("Properties"))).clicked() {
             self.open_properties = true;
@@ -4507,8 +4515,10 @@ impl PanelUi {
         let plate = ptr.map(|s| unmirror(self.s2w(rect, s)) - fm);
         let snapped = plate.map(|q| p(panel::snap(q.x), panel::snap(q.y)));
 
-        // Keyboard
-        if self.keys_active && !ui.ctx().egui_wants_keyboard_input() {
+        self.update_text_fields(prj, ei);
+        let text_on = self.text_mode();
+        // Keyboard (in text mode its own)
+        if self.keys_active && !ui.ctx().egui_wants_keyboard_input() && !text_on {
             let sc = crate::shortcuts::get(ui.ctx());
             let (esc, del, r, f) = ui.input(|i| (i.key_pressed(Key::Escape), sc.cmd_pressed(i, Cmd::Delete), sc.cmd_pressed(i, Cmd::Rotate), sc.cmd_pressed(i, Cmd::FitPage)));
             for ev in ui.input(|i| i.events.clone()) {
@@ -4563,6 +4573,10 @@ impl PanelUi {
         }
         match self.tool.clone() {
             _ if navigating => {}
+            Tool::Select if text_on => {
+                let kb = self.keys_active && !ui.ctx().egui_wants_keyboard_input();
+                self.text_input(ui, &resp, prj, ei, rect, kb);
+            }
             Tool::Select if self.grips_2d(ui, &resp, prj, ei, rect) => {}
             Tool::Select if self.control_points_2d(ui, &resp, prj, ei, rect, an) => {}
             Tool::Select => self.select_and_move(ui, &resp, prj, ei, rect, an),
@@ -4977,6 +4991,9 @@ impl PanelUi {
         let zoom = self.zoom;
         let screen = move |q: P| origin + vec2(mirror.map(|m| m - (q.x + fm.x)).unwrap_or(q.x + fm.x), q.y + fm.y) * zoom;
         self.accessory_drop_2d(ui, &resp, prj, ei, plate, &screen);
+        if self.text_mode() {
+            self.draw_text_mode(ui, &painter, &pal, prj, ei, rect);
+        }
     }
 
     /// The control points of the selected wire, cable or tube on the face shown: a right

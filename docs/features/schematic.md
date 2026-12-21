@@ -544,10 +544,10 @@ placement* (*Display* in the properties) like that of the other symbols.
 dashed frame (with nothing selected it does not begin): the tag block, the placed
 properties, the connection point designations, the texts of interruption points, the
 contact image, the placed wire labels (number, colour, cross-section, core, cable) and the
-cable core texts. A field without a value is framed too and shows its name in grey; a
+cable core texts. A field without a value is framed too and shows its name in grey above it; a
 click into it types its value in place, a double-click does so for any field that holds
 a value of its own. A click gives a field a handle: drag it on the grid (Alt: freely),
-turn it by its turning handle (whole degrees, steps of 15° with Shift), make its box
+turn it by its turning handle (as the handle of a symbol: steps of 15°, 1° with Alt held), make its box
 narrower or wider by its side grips, and the text wraps at the box. The bar below it
 sets the text height, bold and italic, the alignment, the angle, the layer and the box
 width, as far as the text keeps them, and *Reset* takes it back to its automatic place.
@@ -559,6 +559,21 @@ wire: a placed wire label goes to the middle of the straight wire of its connect
 nearest to where it is dropped, also to another wire of the same connection. Esc or a
 click beside the texts ends text mode. The places are saved with the project, so every
 print and export shows them.
+
+Several fields with a handle move, turn (each about its own place, by the same angle), get
+the same box width and take the same setting of the bar together; a click on one of them
+keeps the others and puts the handles on it. The tag block keeps a text height (its other
+lines in proportion), bold and italic, an alignment, an angle and a box width of its own,
+and every export draws it so. *Discard* takes the texts with a handle back to how they
+were when text mode began (or when their symbol or wire joined it); *Reset* takes them to
+their automatic place and settings.
+
+Text mode works in the front view of the panel layout too (*Edit › Text mode*, Shift + T,
+or *Text mode* in the context menu of the selection): it frames the labels of the selected
+items (the tag of a device, the cross-section and cut length of a rail, duct or busbar, the
+part number of an accessory), which are dragged on the grid of the layout, turned, sized,
+given a box width, formatted, discarded and reset in the same way; the pages of the layout
+draw them so.
 
 ## Find
 
