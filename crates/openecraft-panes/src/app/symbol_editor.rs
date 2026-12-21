@@ -14,6 +14,8 @@ use openecraft_core::render::{self, Draw, Ink, VAnchor};
 use openecraft_core::symbols::{self, Anchor, BlockAlign, BlockRow, FieldKind, Func, LabelSide, PictureSource, PlcPoint, Prim, PropertyBlock};
 use openecraft_core::symlib::{self, Hit, UserPin, UserSymbol, DRAW_SNAP};
 use crate::handles::{Handle, Handles, Turn};
+use openecraft_canvas::text_host::{Screen, TextHost};
+use openecraft_core::text_fields::{self, Format, TextField};
 use egui::{pos2, vec2, Key, PointerButton, Pos2, RichText, Sense, Stroke};
 use crate::insert_center::{builtin_symbol_tree, CatalogNode, Entry, InsertCenter};
 use std::collections::HashMap;
@@ -32,10 +34,13 @@ pub enum SymTool {
     LabelField,
     AttributeBlock,
     PartPicture,
+    /// The texts of the symbol with frames, to place, turn and format them
+    /// (`openecraft_canvas::text_host`).
+    TextMode,
 }
 
 impl SymTool {
-    pub const ALL: [(SymTool, &'static str, &'static str); 10] = [
+    pub const ALL: [(SymTool, &'static str, &'static str); 11] = [
         (SymTool::Select, tr_const!("⬉ Select"), tr_const!("Select and drag elements; the grips of the selected one change its size, its round handle turns it; Del deletes")),
         (SymTool::Line, tr_const!("— Line"), tr_const!("Click start and end point")),
         (SymTool::Rect, tr_const!("☐ Rect"), tr_const!("Click two corners")),
@@ -46,6 +51,7 @@ impl SymTool {
         (SymTool::LabelField, tr_const!("Label field"), tr_const!("Position of the label (terminal number, address …)")),
         (SymTool::AttributeBlock, tr_const!("Attribute block"), tr_const!("Click to place an attribute block with flowing property rows")),
         (SymTool::PartPicture, tr_const!("Part picture"), tr_const!("Click two corners of the area the picture of the device's part fills")),
+        (SymTool::TextMode, tr_const!("Text mode"), tr_const!("Shows the texts of the symbol to place, turn and format them (Shift+T); Esc ends")),
     ];
 }
 
@@ -63,6 +69,8 @@ pub struct SymbolEditor {
     pub grip: Option<(symbol_grips::Grab, Option<P>)>,
     /// The selected element being turned.
     pub turning: Option<(symbol_grips::Turning, Turn)>,
+    /// Text mode (the tool [`SymTool::TextMode`]).
+    pub texts: openecraft_canvas::text_host::TextMode,
     pub text: String,
     /// The part picture (symbol key, graphic index) the fallback image being chosen is for.
     pub picture_target: Option<(String, usize)>,
@@ -243,7 +251,7 @@ pub fn list_groups(prj: &Project, counts: &std::collections::HashMap<String, usi
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, sel: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, text: "Text".into(), picture_target: None, zoom: 12.0, pan: egui::Vec2::ZERO, view: egui::Rect::from_min_size(egui::Pos2::ZERO, CANVAS), list: egui::Rect::NOTHING, props: egui::Rect::NOTHING, fit_pending: false, copy_query: String::new(), copy_cache: None, filter: UsageFilter::All, list_query: String::new(), shown_frame: None, usage: None, ship: ShipForm::default() }
+        SymbolEditor { open: false, sel: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, texts: Default::default(), text: "Text".into(), picture_target: None, zoom: 12.0, pan: egui::Vec2::ZERO, view: egui::Rect::from_min_size(egui::Pos2::ZERO, CANVAS), list: egui::Rect::NOTHING, props: egui::Rect::NOTHING, fit_pending: false, copy_query: String::new(), copy_cache: None, filter: UsageFilter::All, list_query: String::new(), shown_frame: None, usage: None, ship: ShipForm::default() }
     }
 }
 
@@ -345,7 +353,7 @@ impl SymbolEditor {
 
     /// True while a drag is running (the symbol is registered when it ends).
     pub fn busy(&self) -> bool {
-        self.drag.is_some() || self.grip.is_some() || self.turning.is_some()
+        self.drag.is_some() || self.grip.is_some() || self.turning.is_some() || self.texts.dragging()
     }
 
     pub fn stop_drag(&mut self) {
@@ -363,6 +371,10 @@ impl SymbolEditor {
     }
 
     pub fn set_tool(&mut self, t: SymTool) {
+        if t == SymTool::TextMode && self.tool != t {
+            self.texts = Default::default();
+            self.hit = None;
+        }
         self.tool = t;
         self.start = None;
     }
@@ -1155,8 +1167,11 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, size
                 se.set_tool(SymTool::Select);
             }
         }
-        if del && !ui.ctx().egui_wants_keyboard_input() {
+        if del && se.tool != SymTool::TextMode && !ui.ctx().egui_wants_keyboard_input() {
             delete_hit(se, u);
+        }
+        if ui.input(|i| i.modifiers.shift_only() && i.key_pressed(Key::T)) && !ui.ctx().egui_wants_keyboard_input() {
+            se.set_tool(if se.tool == SymTool::TextMode { SymTool::Select } else { SymTool::TextMode });
         }
     }
     if crate::gestures::get(ui.ctx()).clicked(crate::gestures::MouseAction::CancelTool, &resp, ui.input(|i| i.modifiers)) {
@@ -1172,6 +1187,16 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, size
     match (se.tool, snapped) {
         _ if navigating => {}
         (SymTool::Select, _) => select(ui, se, u, &resp, (to_mm, to_screen), (ptr, clicked)),
+        (SymTool::TextMode, _) => {
+            let screen = Screen { to_screen: &to_screen, to_world: &to_mm };
+            let mut host = SymbolTexts { inst: symbol_preview(u), u };
+            se.texts.update(&host);
+            let out = se.texts.input(ui, &resp, rect, &screen, &mut host, resp.hovered() || resp.has_focus());
+            if let Some(click) = out.leave {
+                se.set_tool(SymTool::Select);
+                se.hit = click.and_then(|q| symlib::hit(u, q, 6.0 / se.zoom));
+            }
+        }
         (SymTool::Pin, Some(q)) if clicked => {
             add_pin(se, u, q);
         }
@@ -1216,7 +1241,13 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, size
             render::draw_prims(&mut d, std::slice::from_ref(prim), &inst, Ink::Selected);
         }
     }
-    draw_handles(ui, se, u, &painter, &pal, to_screen, resp.hover_pos());
+    if se.tool == SymTool::TextMode {
+        let screen = Screen { to_screen: &to_screen, to_world: &to_mm };
+        let mut host = SymbolTexts { inst: symbol_preview(u), u };
+        se.texts.draw(ui, &painter, &pal, rect, &screen, &mut host);
+    } else {
+        draw_handles(ui, se, u, &painter, &pal, to_screen, resp.hover_pos());
+    }
     for (i, pin) in u.pins.iter().enumerate() {
         let ink = if se.hit == Some(Hit::Pin(i)) { Ink::Selected } else { Ink::Pin };
         d.circle(pin.pos, 0.7, 0.2, ink, false);
@@ -1303,6 +1334,57 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
     }
     if clicked {
         se.hit = ptr.and_then(|q| symlib::hit(u, q, tol));
+    }
+}
+
+/// The texts, fields and property blocks of the edited symbol in text mode, drawn as on a
+/// symbol placed upright (`inst`, [`symbol_preview`]). They have no automatic place to go back
+/// to: Discard takes them back to how they were when text mode began.
+struct SymbolTexts<'a> {
+    u: &'a mut UserSymbol,
+    inst: SymbolInst,
+}
+
+impl SymbolTexts<'_> {
+    fn prim(&mut self, id: u64) -> Option<&mut Prim> {
+        self.u.prims.get_mut(id as usize)
+    }
+}
+
+impl TextHost for SymbolTexts<'_> {
+    fn fields(&self) -> Vec<TextField> {
+        text_fields::symbol::fields(&self.u.prims, &self.inst)
+    }
+    fn origin(&self, id: u64) -> P {
+        self.u.prims.get(id as usize).map_or(P::default(), text_fields::symbol::origin)
+    }
+    fn place(&mut self, id: u64, from: P, delta: P) {
+        if let Some(prim) = self.prim(id) {
+            text_fields::symbol::place(prim, from + delta);
+        }
+    }
+    fn format_of(&self, id: u64) -> Format {
+        self.u.prims.get(id as usize).map_or(Format::default(), text_fields::symbol::format_of)
+    }
+    fn set_format(&mut self, id: u64, f: &Format) {
+        if let Some(prim) = self.prim(id) {
+            text_fields::symbol::set_format(prim, f);
+        }
+    }
+    fn reset(&mut self, _: u64) {}
+    fn resets(&self) -> bool {
+        false
+    }
+    fn grid(&self) -> f32 {
+        DRAW_SNAP
+    }
+    fn keep(&self, id: u64) -> Option<String> {
+        self.u.prims.get(id as usize).and_then(|prim| serde_json::to_string(prim).ok())
+    }
+    fn restore(&mut self, id: u64, kept: &str) {
+        if let (Ok(back), Some(prim)) = (serde_json::from_str::<Prim>(kept), self.prim(id)) {
+            *prim = back;
+        }
     }
 }
 

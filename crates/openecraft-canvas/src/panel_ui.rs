@@ -809,6 +809,8 @@ pub struct PanelUi {
     pub keys_active: bool,
     /// Text mode of the front view (Edit › Text mode): the labels of the selected items.
     text: Option<text_mode::TextMode>,
+    /// Text mode of the floor plan of the room with this index.
+    plan_text: Option<(usize, crate::text_host::TextMode)>,
     /// Corners of the walls being drawn in the floor plan (x, z).
     wall_points: Vec<P>,
     plan_drag: Option<plan::PlanDrag>,
@@ -1040,6 +1042,7 @@ impl Default for PanelUi {
             selected_object: None,
             keys_active: true,
             text: None,
+            plan_text: None,
             wall_points: Vec::new(),
             plan_drag: None,
             grip_drag: None,

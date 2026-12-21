@@ -212,6 +212,7 @@ fn add_segment(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             part: a.str("part").map(String::from).unwrap_or_default(),
             length: num_in(a, "length", 0.0, NO_MAX)?.unwrap_or(0.0),
             bend_radius: num_in(a, "bend_radius", 0.0, NO_MAX)?.unwrap_or(0.0),
+            text: Default::default(),
         };
         let mut out = serde_json::to_value(&seg).unwrap_or(Value::Null);
         out["length_m"] = json!(prj.field.segment_length(&seg));
@@ -225,7 +226,7 @@ fn place(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let node = node_id(&prj.field, a.req("node"))?;
         let tag = a.req("tag").trim().to_string();
         prj.field.places.retain(|p| p.tag != tag);
-        let p = Place { tag, node, drop: num_in(a, "drop", 0.0, NO_MAX)?.unwrap_or(0.0) };
+        let p = Place { tag, node, drop: num_in(a, "drop", 0.0, NO_MAX)?.unwrap_or(0.0), text: Default::default() };
         let out = serde_json::to_value(&p).unwrap_or(Value::Null);
         prj.field.places.push(p);
         Ok(out)
@@ -239,7 +240,7 @@ fn add_outline(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             return Err(tr_fmt!("An outline needs {} points at least", 3));
         }
         let id = prj.new_id();
-        let o = Outline { id, name: a.req("name").into(), points, conductive: a.flag("conductive") };
+        let o = Outline { id, name: a.req("name").into(), points, conductive: a.flag("conductive"), text: Default::default() };
         let out = serde_json::to_value(&o).unwrap_or(Value::Null);
         prj.field.outlines.push(o);
         Ok(out)

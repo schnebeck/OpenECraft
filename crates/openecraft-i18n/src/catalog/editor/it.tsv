@@ -1432,7 +1432,6 @@ KiCad board imported as device {} on page {}: {} connection points	Scheda KiCad 
 KiCad import failed: {}	Importazione KiCad non riuscita: {}
 KiCad netlist	Netlist KiCad
 LM Studio (on this computer)	LM Studio (su questo computer)
-Label	Etichetta
 Label (grey)	Etichetta (grigia)
 Label field	Campo etichetta
 Labeling scheme	Schema di marcatura
@@ -1991,7 +1990,6 @@ Outer walls	Pareti esterne
 Outgoing point	Punto uscente
 Outlets	Prese
 Outlets, switches, heating	Prese, interruttori, riscaldamento
-Outline	Contorno
 Outlines	Contorni
 Output bytes	Byte di uscita
 Output failed: {}	Emissione non riuscita: {}

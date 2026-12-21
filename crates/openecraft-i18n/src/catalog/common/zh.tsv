@@ -324,6 +324,7 @@ Junction box with terminals three-phase	带端子的三相接线盒
 Key	键
 Key of the setting, e.g. project.warn_moved or warn_moved	设置的键，例如 project.warn_moved 或 warn_moved
 Kind	类型
+Label	标签
 Language	语言
 Languages	语言
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	允许的最大眩光评级 (UGR)，10 到 40；0：采用用途的值
@@ -522,6 +523,7 @@ Orientation	方向
 Other	其他
 Other aspect	其他方面
 Outer diameter	外径
+Outline	轮廓
 Output	输出
 Output file; without it the content is returned	输出文件；如果不指定，则返回内容
 Output voltage (V)	输出电压 (V)

@@ -330,6 +330,7 @@ Junction box with terminals three-phase	Samledåse med klemmer trefaset
 Key	Nøgle
 Key of the setting, e.g. project.warn_moved or warn_moved	Indstillingens nøgle, f.eks. project.warn_moved eller warn_moved
 Kind	Type
+Label	Etiket
 Language	Sprog
 Languages	Sprog
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Største tilladte blændingsvurdering (UGR), 10 til 40; 0: den for anvendelsen
@@ -528,6 +529,7 @@ Orientation	Retning
 Other	Andet
 Other aspect	Andet aspekt
 Outer diameter	Udvendig diameter
+Outline	Omrids
 Output	Udgang
 Output file; without it the content is returned	Outputfil; uden den returneres indholdet
 Output voltage (V)	Udgangsspænding (V)

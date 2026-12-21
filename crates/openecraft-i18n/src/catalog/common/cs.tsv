@@ -330,6 +330,7 @@ Junction box with terminals three-phase	Odbočná krabice se svorkami třífázo
 Key	Klíč
 Key of the setting, e.g. project.warn_moved or warn_moved	Klíč nastavení, např. project.warn_moved nebo warn_moved
 Kind	Druh
+Label	Popisek
 Language	Jazyk
 Languages	Jazyky
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Největší povolené hodnocení oslnění (UGR), 10 až 40; 0: hodnota využití
@@ -528,6 +529,7 @@ Orientation	Orientace
 Other	Ostatní
 Other aspect	Jiný aspekt
 Outer diameter	Vnější průměr
+Outline	Obrys
 Output	Výstup
 Output file; without it the content is returned	Výstupní soubor; bez něj se obsah vrátí
 Output voltage (V)	Výstupní napětí (V)

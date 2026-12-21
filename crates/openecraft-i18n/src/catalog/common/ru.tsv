@@ -330,6 +330,7 @@ Junction box with terminals three-phase	Распределительная ко�
 Key	Ключ
 Key of the setting, e.g. project.warn_moved or warn_moved	Ключ настройки, например project.warn_moved или warn_moved
 Kind	Вид
+Label	Надпись
 Language	Язык
 Languages	Языки
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Наибольшая допустимая оценка блескости (UGR), от 10 до 40; 0: как у назначения
@@ -528,6 +529,7 @@ Orientation	Ориентация
 Other	Прочее
 Other aspect	Прочий аспект
 Outer diameter	Наружный диаметр
+Outline	Контур
 Output	Выход
 Output file; without it the content is returned	Выходной файл; без него возвращается содержимое
 Output voltage (V)	Выходное напряжение (В)

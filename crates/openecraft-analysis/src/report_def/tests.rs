@@ -923,10 +923,10 @@ fn field_plant() -> Project {
         let id = prj.new_id();
         prj.field.segments.push(Segment { id, name: name.into(), a, b, kind, ..Default::default() });
     }
-    prj.field.places.push(Place { tag: "+CAB1".into(), node: cab, drop: 0.0 });
-    prj.field.places.push(Place { tag: "-M1".into(), node: m, drop: 1.0 });
+    prj.field.places.push(Place { tag: "+CAB1".into(), node: cab, drop: 0.0, ..Default::default() });
+    prj.field.places.push(Place { tag: "-M1".into(), node: m, drop: 1.0, ..Default::default() });
     let outline = prj.new_id();
-    prj.field.outlines.push(Outline { id: outline, name: "+M1".into(), points: vec![[8.0, -2.0], [12.0, -2.0], [12.0, 2.0], [8.0, 2.0]], conductive: true });
+    prj.field.outlines.push(Outline { id: outline, name: "+M1".into(), points: vec![[8.0, -2.0], [12.0, -2.0], [12.0, 2.0], [8.0, 2.0]], conductive: true, ..Default::default() });
     prj.field.bonds.push(Bond { id: 1, a: "MET".into(), b: "+CAB1".into(), kind: BondKind::Main, cross_section: "16".into(), length: 3.04, part: "H07V-K 16".into() });
     prj
 }

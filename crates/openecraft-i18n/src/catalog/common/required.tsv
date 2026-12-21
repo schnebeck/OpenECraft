@@ -46,6 +46,7 @@ As with every website, the server that delivers this page receives the IP addres
 Aspect	Aspekt	Aspect	Aspecto
 Assembly ratings (IEC 61439)	Bemessungswerte der Schaltgerätekombination (IEC 61439)	Caractéristiques assignées de l'ensemble (IEC 61439)	Valores asignados del conjunto (IEC 61439)
 At rest	In Ruhe	Au repos	En reposo
+Attribute block	Attributblock	Bloc d’attributs	Bloque de atributos
 Attribute tags or texts with their placeholders: TAG={placeholder};… (attributes without one are left out)	Attributnamen oder Texte mit ihren Platzhaltern: TAG={placeholder};… (Attribute ohne einen werden ausgelassen)	Étiquettes d'attribut ou textes avec leurs espaces réservés : TAG={placeholder};… (les attributs sans espace réservé sont omis)	Etiquetas de atributo o textos con sus marcadores de posición: TAG={placeholder};… (los atributos sin uno se omiten)
 Automatic	Automatisch	Automatique	Automático
 Automation	Automatisierung	Automatisation	Automatización
@@ -71,6 +72,7 @@ Built-in scheme: copy it to change it.	Mitgeliefertes Schema: zum Ändern kopier
 Bundles	Bündel	Faisceaux	Haces
 Busbar	Sammelschiene	Barre de cuivre	Pletina
 Busbar holder	Sammelschienenhalter	Support de jeu de barres	Soporte de barras
+Cabinet	Schrank	Armoire	Armario
 Cable	Kabel	Câble	Cable
 Cable clamp rail	Kabelabfangschiene	Rail de fixation des câbles	Riel de sujeción de cables
 Cable core	Kabelader	Conducteur du câble	Conductor del cable
@@ -192,6 +194,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	Geräteanschlussdose dreiphasig	Boîte de raccordement d'appareil triphasée	Caja de conexión de aparato trifásica
 Device connection point	Geräteanschlusspunkt	Point de connexion d'appareil	Punto de conexión del dispositivo
 Device description	Gerätebeschreibung	Description d'appareil	Descripción de dispositivo
+Device name only	Nur Gerätename	Nom d'appareil seul	Solo nombre del dispositivo
 Device tag	Betriebsmittelkennzeichen	Repère d'appareil	Designación de dispositivo
 Device tag of the board (default: the next free one)	Betriebsmittelkennzeichen der Platine (Standard: das nächste freie)	Repère d'appareil de la carte (par défaut : le prochain libre)	Identificador del equipo de la placa (por defecto: el siguiente libre)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Gerät, zu dem der Erdungsleiter der Unterkonstruktion führt (Erdungs- oder Potentialausgleichsschiene); leer: keines	Appareil auquel mène le conducteur de terre du support (barre de terre ou de liaison équipotentielle) ; vide : aucun	Equipo al que va el conductor de tierra de la estructura (barra de tierra o de equipotencialidad); vacío: ninguno
@@ -361,6 +364,7 @@ Junction box with terminals three-phase	Abzweigdose mit Klemmen dreiphasig	Boît
 Key	Schlüssel	Clé	Clave
 Key of the setting, e.g. project.warn_moved or warn_moved	Schlüssel der Einstellung, z. B. project.warn_moved oder warn_moved	Clé du réglage, p. ex. project.warn_moved ou warn_moved	Clave del ajuste, p. ej. project.warn_moved o warn_moved
 Kind	Art	Type	Tipo
+Label	Beschriftung	Libellé	Etiqueta
 Language	Sprache	Langue	Idioma
 Languages	Sprachen	Langues	Idiomas
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Größte zulässige Blendungsbewertung (UGR), 10 bis 40; 0: die der Nutzung	Indice d'éblouissement (UGR) maximal admis, 10 à 40 ; 0 : celui de l'usage	Índice de deslumbramiento (UGR) máximo admitido, de 10 a 40; 0: el del uso
@@ -585,6 +589,7 @@ Orientation	Ausrichtung	Orientation	Orientación
 Other	Sonstiges	Autre	Otro
 Other aspect	Sonstiger Aspekt	Autre aspect	Otro aspecto
 Outer diameter	Außendurchmesser	Diamètre extérieur	Diámetro exterior
+Outline	Kontur	Contour	Contorno
 Output	Ausgang	Sortie	Salida
 Output file; without it the content is returned	Ausgabedatei; ohne sie wird der Inhalt zurückgegeben	Fichier de sortie ; sans lui, le contenu est renvoyé	Archivo de salida; sin él se devuelve el contenido
 Output voltage (V)	Ausgangsspannung (V)	Tension de sortie (V)	Tensión de salida (V)
@@ -682,6 +687,7 @@ Problem	Problem	Problème	Problema
 Problems	Probleme	Problèmes	Problemas
 Process engineering	Verfahrenstechnik	Génie des procédés	Ingeniería de procesos
 Product	Produkt	Produit	Producto
+Product designation levels	Produktkennzeichnungsebenen	Niveaux de désignation de produit	Niveles de designación de producto
 Product group	Produktgruppe	Groupe de produits	Grupo de productos
 Product subgroup	Produktuntergruppe	Sous-groupe de produits	Subgrupo de productos
 Product top group	Produkthauptgruppe	Groupe de produits principal	Grupo principal de productos

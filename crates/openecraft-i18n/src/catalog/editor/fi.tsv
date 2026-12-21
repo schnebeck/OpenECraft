@@ -402,7 +402,6 @@ At the origin	Origossa
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	Syöttöpisteessä: Ik3 max {} kA, Ik1 min {} kA
 At the top level	Ylimmällä tasolla
 Attach an enclosure here	Liitä kotelo tähän
-Attribute block	Ominaisuuslohko
 Author	Tekijä
 Auto-connect	Automaattiyhdistys
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Automaattiyhdistys ei löytänyt vapaata liitäntäpistettä sen haarojen vastapäätä: piirrä puuttuvat johtimet siihen tai sijoita se samalle linjalle vapaiden liitäntäpisteiden kanssa
@@ -500,7 +499,6 @@ Byte order mark	Tavujärjestysmerkki
 CCF	CCF
 CSV or Excel	CSV tai Excel
 CSV or JSON from another system; known numbers are updated	CSV tai JSON toisesta järjestelmästä; tunnetut numerot päivitetään
-Cabinet	Keskuskaappi
 Cabinet system	Keskuskaappijärjestelmä
 Cabinets	Keskuskaapit
 Cabinets in the room	Kaapit tilassa
@@ -1051,7 +1049,6 @@ Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	PROFINET- (GS
 Device groups	Laiteryhmät
 Device links	Laitelinkit
 Device markers	Laitekilvet
-Device name only	Vain laitenimi
 Device number	Laitenumero
 Device numbering	Laitteiden numerointi
 Device numbering…	Laitteiden numerointi…
@@ -1850,7 +1847,6 @@ KiCad import failed: {}	KiCad-tuonti epäonnistui: {}
 KiCad netlist	KiCad-netlista
 L1 brown, L2 black, L3 grey, N blue, PE green and yellow; without, everything black as printed (the conductor is written at every terminal)	L1 ruskea, L2 musta, L3 harmaa, N sininen, PE keltavihreä; ilman tätä kaikki mustana tulostuksen tavoin (johdin merkitään jokaisen riviliittimen kohdalle)
 LM Studio (on this computer)	LM Studio (tällä tietokoneella)
-Label	Merkintä
 Label (grey)	Merkintä (harmaa)
 Label field	Merkintäkenttä
 Labeling scheme	Merkintäskeema
@@ -2538,7 +2534,6 @@ Outer walls	Ulkoseinät
 Outgoing point	Lähtevä piste
 Outlets	Pistorasiat
 Outlets, switches, heating	Rasiat, kytkimet, lämmitys
-Outline	Ääriviiva
 Outlines	Ääriviivat
 Output bytes	Lähtötavut
 Output failed: {}	Tulostus epäonnistui: {}
@@ -2798,7 +2793,6 @@ Printed	Tulostetaan
 Printing and export	Tulostus ja vienti
 Printing failed: {}	Tulostus epäonnistui: {}
 Priority	Prioriteetti
-Product designation levels	Tuotetunnuksen tasot
 Production	Tuotanto
 Production wire list and bill of materials	Tuotannon johtoluettelo ja osaluettelo
 Profile name	Profiilin nimi

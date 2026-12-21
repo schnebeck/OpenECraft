@@ -1431,7 +1431,6 @@ KiCad board imported as device {} on page {}: {} connection points	Плату Ki
 KiCad import failed: {}	Помилка імпорту KiCad: {}
 KiCad netlist	Список з’єднань KiCad
 LM Studio (on this computer)	LM Studio (на цьому комп'ютері)
-Label	Мітка
 Label (grey)	Мітка (сіра)
 Label field	Поле мітки
 Labeling scheme	Схема маркування
@@ -1990,7 +1989,6 @@ Outer walls	Зовнішні стіни
 Outgoing point	Вихідна точка
 Outlets	Розетки
 Outlets, switches, heating	Розетки, вимикачі, опалення
-Outline	Контур
 Outlines	Контури
 Output bytes	Байти виходів
 Output failed: {}	Помилка виведення: {}

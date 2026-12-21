@@ -645,6 +645,23 @@ glissées sur la grille de l'implantation, tournées, dimensionnées, dotées d'
 cadre, mises en forme, ramenées et réinitialisées de la même façon ; les pages de
 l'implantation les dessinent ainsi.
 
+Les autres vues dessinées ont le même mode texte, par un bouton *Mode texte* qui leur est
+propre ou Maj + T sur le dessin : l'éditeur de symboles (les textes, champs et blocs
+d'attributs du symbole : place, hauteur, alignement et angle), l'éditeur de cartouches (les
+textes du cartouche, fixes et à champs : place, hauteur, gras, italique, alignement et
+angle) et le plan d'installation du câblage de terrain (les noms des contours et des
+tronçons et les repères des emplacements : place, hauteur, gras, italique et angle, la
+hauteur en mètres de l'installation). Cadres, poignées, pas de rotation, barre, Ctrl + clic,
+cadre autour de plusieurs, Tab, flèches et *Abandonner* agissent comme ci-dessus ; les
+textes d'un symbole et d'un cartouche n'ont pas de place automatique, leur barre n'a donc
+pas de *Réinitialiser*.
+
+Dans le plan d'une pièce, *Édition › Mode texte* (Maj + T) encadre les numéros et longueurs
+des murs et des cloisons, les noms des armoires qui s'y trouvent et les repères des éléments
+posés au sol : place, hauteur, gras, italique et angle, avec *Abandonner* et
+*Réinitialiser*. Un texte dont la hauteur est fixée la garde en mm de la pièce ; les autres
+restent aussi hauts à l'écran à tout zoom.
+
 ## Rechercher
 
 **Rechercher** (*Accueil › Rechercher…*, `Ctrl+F`) : cherche dans tout le projet (noms et

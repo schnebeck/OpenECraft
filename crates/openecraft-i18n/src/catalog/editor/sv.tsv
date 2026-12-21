@@ -1432,7 +1432,6 @@ KiCad board imported as device {} on page {}: {} connection points	KiCad-kretsko
 KiCad import failed: {}	KiCad-importen misslyckades: {}
 KiCad netlist	KiCad-nätlista
 LM Studio (on this computer)	LM Studio (på den här datorn)
-Label	Etikett
 Label (grey)	Etikett (grå)
 Label field	Etikettfält
 Labeling scheme	Märkningsschema
@@ -1991,7 +1990,6 @@ Outer walls	Ytterväggar
 Outgoing point	Utgående punkt
 Outlets	Uttag
 Outlets, switches, heating	Uttag, brytare, värme
-Outline	Kontur
 Outlines	Konturer
 Output bytes	Utgångsbyte
 Output failed: {}	Utmatningen misslyckades: {}

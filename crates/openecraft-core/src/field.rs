@@ -21,7 +21,7 @@ pub mod bonding;
 pub mod draw;
 pub use accessories::{Accessory, AccessoryKind};
 pub use bonding::{Bond, BondKind};
-pub use crate::model::field::{Field, FieldRules, Node, Outline, Place, RouteDef, Segment, SegmentKind};
+pub use crate::model::field::{Field, FieldRules, FieldText, Node, Outline, Place, RouteDef, Segment, SegmentKind};
 
 // ---------------------------------------------------------------------- model
 

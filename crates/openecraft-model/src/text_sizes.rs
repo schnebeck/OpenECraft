@@ -79,7 +79,8 @@ pub fn upgrade(prj: &mut Project, how: Upgrade) {
 /// tag blocks set by hand and wire labels of the pages (and of the pages and items parked by model options), the frozen
 /// report tables, the project's own symbols, title blocks, report forms, plot frames and stamp,
 /// the layers, the content of the page templates, the placement schemes and the plot frames and
-/// page templates of the standards, and the labels of panel items set by hand.
+/// page templates of the standards, the labels of panel items, the texts of the floor plans of
+/// rooms and the names of the plant layout set by hand.
 pub fn each(prj: &mut Project, f: &mut dyn FnMut(&mut f32)) {
     for pg in &mut prj.pages {
         page(pg, f);
@@ -129,7 +130,11 @@ pub fn each(prj: &mut Project, f: &mut dyn FnMut(&mut f32)) {
     }
     for e in &mut prj.layout.enclosures {
         e.items.iter_mut().filter_map(|i| i.label.size.as_mut()).for_each(&mut *f);
+        e.plan_texts.iter_mut().filter_map(|t| t.label.size.as_mut()).for_each(&mut *f);
     }
+    let fl = &mut prj.field;
+    let texts = fl.outlines.iter_mut().map(|o| &mut o.text).chain(fl.segments.iter_mut().map(|s| &mut s.text)).chain(fl.places.iter_mut().map(|p| &mut p.text));
+    texts.filter(|t| t.size > 0.0).for_each(|t| f(&mut t.size));
 }
 
 fn clip(c: &mut Clip, f: &mut dyn FnMut(&mut f32)) {

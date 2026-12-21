@@ -332,6 +332,7 @@ Junction box with terminals three-phase	Háromfázisú kötődoboz kapcsokkal
 Key	Kulcs
 Key of the setting, e.g. project.warn_moved or warn_moved	A beállítás kulcsa, pl. project.warn_moved vagy warn_moved
 Kind	Fajta
+Label	Felirat
 Language	Nyelv
 Languages	Nyelvek
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Legnagyobb megengedett káprázási érték (UGR), 10–40; 0: a használaté
@@ -530,6 +531,7 @@ Orientation	Tájolás
 Other	Egyéb
 Other aspect	Egyéb aspektus
 Outer diameter	Külső átmérő
+Outline	Körvonal
 Output	Kimenet
 Output file; without it the content is returned	Kimeneti fájl; nélküle a tartalom visszaadásra kerül
 Output voltage (V)	Kimeneti feszültség (V)

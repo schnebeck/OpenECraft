@@ -324,6 +324,7 @@ Junction box with terminals three-phase	단자가 있는 3상 정션 박스
 Key	키
 Key of the setting, e.g. project.warn_moved or warn_moved	설정의 키(예: project.warn_moved 또는 warn_moved)
 Kind	종류
+Label	레이블
 Language	언어
 Languages	언어
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	허용되는 최대 눈부심 등급(UGR), 10~40; 0: 용도의 값
@@ -522,6 +523,7 @@ Orientation	방향
 Other	기타
 Other aspect	기타 측면
 Outer diameter	외경
+Outline	외곽선
 Output	출력
 Output file; without it the content is returned	출력 파일. 지정하지 않으면 내용이 반환됩니다
 Output voltage (V)	출력 전압 (V)

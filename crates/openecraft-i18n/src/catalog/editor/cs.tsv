@@ -1432,7 +1432,6 @@ KiCad board imported as device {} on page {}: {} connection points	Deska KiCad i
 KiCad import failed: {}	Import KiCad se nezdařil: {}
 KiCad netlist	Seznam sítí KiCad
 LM Studio (on this computer)	LM Studio (na tomto počítači)
-Label	Popisek
 Label (grey)	Popisek (šedý)
 Label field	Pole popisku
 Labeling scheme	Schéma popisování
@@ -1991,7 +1990,6 @@ Outer walls	Vnější stěny
 Outgoing point	Odchozí bod
 Outlets	Zásuvky
 Outlets, switches, heating	Zásuvky, spínače, topení
-Outline	Obrys
 Outlines	Obrysy
 Output bytes	Výstupní bajty
 Output failed: {}	Vydání se nezdařilo: {}

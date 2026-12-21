@@ -330,6 +330,7 @@ Junction box with terminals three-phase	Kopplingsdosa med plintar trefas
 Key	Nyckel
 Key of the setting, e.g. project.warn_moved or warn_moved	Inställningens nyckel, t.ex. project.warn_moved eller warn_moved
 Kind	Typ
+Label	Etikett
 Language	Språk
 Languages	Språk
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Största tillåtna bländningsvärdering (UGR), 10 till 40; 0: den för användningen
@@ -528,6 +529,7 @@ Orientation	Orientering
 Other	Övrigt
 Other aspect	Annan aspekt
 Outer diameter	Ytterdiameter
+Outline	Kontur
 Output	Utgång
 Output file; without it the content is returned	Utdatafil; utan den returneras innehållet
 Output voltage (V)	Utspänning (V)

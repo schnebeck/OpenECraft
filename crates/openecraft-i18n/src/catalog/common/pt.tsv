@@ -330,6 +330,7 @@ Junction box with terminals three-phase	Caixa de derivação com bornes trifási
 Key	Chave
 Key of the setting, e.g. project.warn_moved or warn_moved	Chave da configuração, p. ex. project.warn_moved ou warn_moved
 Kind	Tipo
+Label	Rótulo
 Language	Idioma
 Languages	Idiomas
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Maior índice de ofuscamento (UGR) permitido, 10 a 40; 0: o do uso
@@ -528,6 +529,7 @@ Orientation	Orientação
 Other	Outro
 Other aspect	Outro aspecto
 Outer diameter	Diâmetro externo
+Outline	Contorno
 Output	Saída
 Output file; without it the content is returned	Arquivo de saída; sem ele, o conteúdo é retornado
 Output voltage (V)	Tensão de saída (V)

@@ -1435,7 +1435,6 @@ KiCad board imported as device {} on page {}: {} connection points	KiCad NYÁK i
 KiCad import failed: {}	Sikertelen KiCad-importálás: {}
 KiCad netlist	KiCad hálózati lista
 LM Studio (on this computer)	LM Studio (ezen a számítógépen)
-Label	Felirat
 Label (grey)	Felirat (szürke)
 Label field	Feliratmező
 Labeling scheme	Feliratozási séma
@@ -1996,7 +1995,6 @@ Outer walls	Külső falak
 Outgoing point	Kimenő pont
 Outlets	Aljzatok
 Outlets, switches, heating	Aljzatok, kapcsolók, fűtés
-Outline	Körvonal
 Outlines	Körvonalak
 Output bytes	Kimeneti bájtok
 Output failed: {}	Sikertelen kiadás: {}

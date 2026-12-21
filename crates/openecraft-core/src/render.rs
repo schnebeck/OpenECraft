@@ -852,7 +852,8 @@ pub fn draw_prims(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: Ink) {
     draw_prims_resolved(d, prims, s, ink, (&|key| s.values.get(key).cloned().unwrap_or_default(), &[], None), true);
 }
 
-fn field_text(s: &SymbolInst, kind: FieldKind) -> String {
+/// What field `kind` of the placed symbol `s` shows.
+pub fn field_text(s: &SymbolInst, kind: FieldKind) -> String {
     match kind {
         FieldKind::Label => s.label.clone(),
         FieldKind::FunctionText => s.function_text.clone(),

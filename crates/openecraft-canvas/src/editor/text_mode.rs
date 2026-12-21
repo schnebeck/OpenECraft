@@ -260,7 +260,7 @@ impl Editor {
         let corners = self.text_fields.iter().flat_map(|f| f.corners).map(|q| self.w2s(rect, q)).collect::<Vec<_>>();
         let at = text_frames::bar_place(corners.iter().copied(), rect);
         let changed = self.text_snapshot.as_ref().is_some_and(|snap| self.text_active.iter().any(|h| snap.changed(prj, page_i, h.0, h.1)));
-        let bar = text_frames::format_bar(ui.ctx(), at, &field.name, self.text_active.len() - 1, &before, &layers, changed);
+        let bar = text_frames::format_bar(ui.ctx(), at, &field.name, self.text_active.len() - 1, &before, &layers, (changed, true));
         let handles = self.text_active.clone();
         if bar.discard {
             if let Some(snap) = self.text_snapshot.clone() {

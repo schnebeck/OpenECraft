@@ -325,6 +325,7 @@ Junction box with terminals three-phase	端子付き三相ジャンクション�
 Key	キー
 Key of the setting, e.g. project.warn_moved or warn_moved	設定のキー（例: project.warn_moved または warn_moved）
 Kind	種類
+Label	ラベル
 Language	言語
 Languages	言語
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	許容される最大のグレア評価(UGR)、10～40。0: 用途の値
@@ -523,6 +524,7 @@ Orientation	向き
 Other	その他
 Other aspect	その他のアスペクト
 Outer diameter	外径
+Outline	輪郭
 Output	出力
 Output file; without it the content is returned	出力ファイル。指定しない場合は内容が返されます
 Output voltage (V)	出力電圧 (V)

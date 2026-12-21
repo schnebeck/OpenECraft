@@ -330,6 +330,7 @@ Junction box with terminals three-phase	Aftakdoos met klemmen driefasig
 Key	Sleutel
 Key of the setting, e.g. project.warn_moved or warn_moved	Sleutel van de instelling, bijv. project.warn_moved of warn_moved
 Kind	Soort
+Label	Label
 Language	Taal
 Languages	Talen
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Grootste toegestane verblindingswaarde (UGR), 10 tot 40; 0: die van het gebruik
@@ -528,6 +529,7 @@ Orientation	Oriëntatie
 Other	Overig
 Other aspect	Ander aspect
 Outer diameter	Buitendiameter
+Outline	Contour
 Output	Uitgang
 Output file; without it the content is returned	Uitvoerbestand; zonder dit bestand wordt de inhoud geretourneerd
 Output voltage (V)	Uitgangsspanning (V)

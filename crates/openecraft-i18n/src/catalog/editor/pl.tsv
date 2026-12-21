@@ -1433,7 +1433,6 @@ KiCad board imported as device {} on page {}: {} connection points	Zaimportowano
 KiCad import failed: {}	Import KiCad nie powiódł się: {}
 KiCad netlist	Lista połączeń KiCad
 LM Studio (on this computer)	LM Studio (na tym komputerze)
-Label	Etykieta
 Label (grey)	Etykieta (szara)
 Label field	Pole etykiety
 Labeling scheme	Schemat oznaczania
@@ -1992,7 +1991,6 @@ Outer walls	Ściany zewnętrzne
 Outgoing point	Punkt wychodzący
 Outlets	Gniazda
 Outlets, switches, heating	Gniazda, łączniki, ogrzewanie
-Outline	Obrys
 Outlines	Obrysy
 Output bytes	Bajty wyjściowe
 Output failed: {}	Wyprowadzanie nie powiodło się: {}

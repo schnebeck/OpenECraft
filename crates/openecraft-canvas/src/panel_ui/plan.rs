@@ -7,6 +7,8 @@ use openecraft_core::panel::EnclosureExt;
 use openecraft_core::panel::OpeningExt;
 use super::routing_ui::PIPE_COLOR;
 use super::{PanelUi, Tool, View};
+use openecraft_core::render::{Draw, Ink};
+use openecraft_core::text_fields::room as room_texts;
 use crate::commands::Cmd;
 use crate::editor::Palette;
 use crate::gestures::MouseAction;
@@ -16,7 +18,7 @@ use crate::shortcuts::Action;
 use egui::{vec2, CursorIcon, Key, PointerButton, Pos2, Rect, Sense, Shape, Stroke};
 use openecraft_core::geom::{p, P};
 use openecraft_core::model::Project;
-use openecraft_core::panel::{self, Face, InnerWall, ItemKind, Opening, PanelItem, SitePlace};
+use openecraft_core::panel::{self, Face, InnerWall, Opening, SitePlace};
 use openecraft_i18n::{tr, tr_fmt};
 
 /// Grid the corners of drawn walls snap to, mm.
@@ -42,10 +44,7 @@ pub(super) enum PlanDrag {
     InnerEnd { wall: InnerWall, end: usize },
 }
 
-/// A device or accessory standing on the floor of a room.
-fn on_floor(it: &PanelItem) -> bool {
-    it.face == Face::Bottom && matches!(it.kind, ItemKind::Device | ItemKind::Accessory)
-}
+use openecraft_core::text_fields::room::on_floor;
 
 /// The next corner of walls being drawn: on the grid, at a right angle to the last one.
 pub(super) fn ortho_corner(last: Option<P>, q: P) -> P {
@@ -276,7 +275,10 @@ impl PanelUi {
         let pick = PICK / self.zoom;
 
         // Keyboard
-        if self.keys_active && !ui.ctx().egui_wants_keyboard_input() {
+        if self.plan_text.as_ref().is_some_and(|(at, _)| *at != ei) || self.tool != Tool::Select {
+            self.plan_text = None;
+        }
+        if self.keys_active && self.plan_text.is_none() && !ui.ctx().egui_wants_keyboard_input() {
             // Delete takes back the last corner while walls are drawn.
             let sc = crate::shortcuts::get(ui.ctx());
             let (esc, delete, enter, r) = ui.input(|i| (i.key_pressed(Key::Escape), sc.cmd_pressed(i, Cmd::Delete), sc.action_pressed(i, Action::FinishPolyline), sc.cmd_pressed(i, Cmd::Rotate)));
@@ -366,212 +368,216 @@ impl PanelUi {
         // What is dragged goes where the pointer is: a frame it did not move in writes nothing.
         let dragged_to = ui.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.delta() != egui::Vec2::ZERO)).map(|s| self.s2w(rect, s));
 
-        // Mouse (not while fingers navigate)
-        match self.tool.clone() {
-            _ if gesture.touch => {}
-            Tool::Walls => {
-                if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
-                    let corner = ortho_corner(self.wall_points.last().copied(), q);
-                    let closes = self.wall_points.len() >= 3 && self.wall_points.first().is_some_and(|f| (f.x - corner.x).abs() + (f.y - corner.y).abs() <= pick.max(WALL_SNAP));
-                    if closes || gestures.double_clicked(MouseAction::FinishByDoubleClick, &resp, mods) {
-                        self.finish_walls(prj.write(), ei);
-                    } else if self.wall_points.last().is_none_or(|l| !l.same(corner)) {
-                        self.wall_points.push(corner);
+        // Mouse (not while fingers navigate); text mode instead of the tools.
+        if self.plan_text.is_some() {
+            self.plan_text_input(ui, &resp, prj, ei, rect);
+        } else {
+            match self.tool.clone() {
+                _ if gesture.touch => {}
+                Tool::Walls => {
+                    if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
+                        let corner = ortho_corner(self.wall_points.last().copied(), q);
+                        let closes = self.wall_points.len() >= 3 && self.wall_points.first().is_some_and(|f| (f.x - corner.x).abs() + (f.y - corner.y).abs() <= pick.max(WALL_SNAP));
+                        if closes || gestures.double_clicked(MouseAction::FinishByDoubleClick, &resp, mods) {
+                            self.finish_walls(prj.write(), ei);
+                        } else if self.wall_points.last().is_none_or(|l| !l.same(corner)) {
+                            self.wall_points.push(corner);
+                        }
                     }
                 }
-            }
-            Tool::InnerWalls => {
-                if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
-                    // A chain of inner walls: every click ends one and starts the next.
-                    let corner = inner_corner(&walls, self.wall_points.last().copied(), q);
-                    match self.wall_points.last().copied() {
-                        _ if gestures.double_clicked(MouseAction::FinishByDoubleClick, &resp, mods) => self.wall_points.clear(),
-                        Some(last) if !last.same(corner) => match panel::add_inner_wall(prj.write(), ei, [last.x, last.y], [corner.x, corner.y], panel::INNER_WALL) {
-                            Ok(id) => {
-                                // The properties show the wall just drawn.
-                                self.wall_points = vec![corner];
-                                self.plan_inner = Some(id);
-                                self.selection.clear();
-                            }
-                            Err(e) => self.status = e,
-                        },
-                        Some(_) => {}
-                        None => self.wall_points.push(corner),
-                    }
-                }
-            }
-            Tool::Opening(opening) => {
-                if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
-                    // In the wall clicked (the side of an inner wall clicked), centred where it was clicked.
-                    let e = &prj.layout.enclosures[ei];
-                    match face_at(q).and_then(|f| panel::side(e, f).map(|w| (f, w))) {
-                        Some((face, w)) => {
-                            let (s, r) = (w.start(), w.right());
-                            let along = (q.x - s[0]) * r[0] + (q.y - s[1]) * r[1];
-                            let (width, _) = opening.size();
-                            match panel::add_opening(prj.write(), ei, opening, face, Some(along - width / 2.0), None, None) {
+                Tool::InnerWalls => {
+                    if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
+                        // A chain of inner walls: every click ends one and starts the next.
+                        let corner = inner_corner(&walls, self.wall_points.last().copied(), q);
+                        match self.wall_points.last().copied() {
+                            _ if gestures.double_clicked(MouseAction::FinishByDoubleClick, &resp, mods) => self.wall_points.clear(),
+                            Some(last) if !last.same(corner) => match panel::add_inner_wall(prj.write(), ei, [last.x, last.y], [corner.x, corner.y], panel::INNER_WALL) {
                                 Ok(id) => {
-                                    self.face = face;
-                                    self.select_item(id);
+                                    // The properties show the wall just drawn.
+                                    self.wall_points = vec![corner];
+                                    self.plan_inner = Some(id);
+                                    self.selection.clear();
                                 }
                                 Err(e) => self.status = e,
-                            }
-                        }
-                        None => self.status = tr("Click on a wall").to_string(),
-                    }
-                }
-            }
-            Tool::Select => {
-                // The ends of the selected inner wall and the corners of the room first.
-                let press = ui.input(|i| i.pointer.press_origin());
-                let grip = press.and_then(|s| match (ends.hit(s), corners.hit(s)) {
-                    (Some(Handle::Grip(Grip::Point(end))), _) => inner_walls.iter().find(|w| Some(w.id) == self.plan_inner).map(|w| PlanDrag::InnerEnd { wall: w.clone(), end }),
-                    (_, Some(Handle::Grip(Grip::Point(corner)))) => Some(PlanDrag::Corner { corner, outline: outline.clone() }),
-                    _ => None,
-                });
-                if resp.drag_started_by(PointerButton::Primary) && grip.is_some() {
-                    self.plan_drag = grip;
-                } else if resp.drag_started_by(PointerButton::Primary) {
-                    if let Some(q) = pressed {
-                        let standing = floor_at(q).and_then(|id| prj.layout.enclosures[ei].item(id).map(|it| (id, p(it.x, it.y))));
-                        if let Some((id, at)) = standing {
-                            self.select_item(id);
-                            self.plan_drag = Some(PlanDrag::Floor { id, at, start: q });
-                        } else if let Some(c) = cabinet_at(q) {
-                            let first = first_of(prj, c);
-                            if let Some(place) = panel::room_place(prj, first) {
-                                self.plan_cabinet = Some(first);
-                                self.plan_drag = Some(PlanDrag::Cabinet { first, place, start: q });
-                            }
-                        } else if let Some((id, _)) = inner_at(q) {
-                            if let Some(wall) = inner_walls.iter().find(|w| w.id == id) {
-                                self.plan_inner = Some(id);
-                                self.plan_drag = Some(PlanDrag::Inner { wall: wall.clone(), start: q });
-                            }
-                        } else if let Some(wall) = wall_at(q) {
-                            self.plan_drag = Some(PlanDrag::Wall { wall, outline: outline.clone(), start: q });
+                            },
+                            Some(_) => {}
+                            None => self.wall_points.push(corner),
                         }
                     }
                 }
-                if let (Some(drag), Some(q)) = (&self.plan_drag, dragged_to) {
-                    let prj = prj.write();
-                    match drag {
-                        PlanDrag::Wall { wall, outline, start } => {
-                            let w = &panel::walls(&prj.layout.enclosures[ei])[*wall];
-                            let offset = snap(-((q.x - start.x) * w.normal[0] + (q.y - start.y) * w.normal[1]));
-                            match panel::moved_wall(outline, *wall, offset) {
+                Tool::Opening(opening) => {
+                    if let (true, Some(q)) = (resp.clicked_by(PointerButton::Primary), plan) {
+                        // In the wall clicked (the side of an inner wall clicked), centred where it was clicked.
+                        let e = &prj.layout.enclosures[ei];
+                        match face_at(q).and_then(|f| panel::side(e, f).map(|w| (f, w))) {
+                            Some((face, w)) => {
+                                let (s, r) = (w.start(), w.right());
+                                let along = (q.x - s[0]) * r[0] + (q.y - s[1]) * r[1];
+                                let (width, _) = opening.size();
+                                match panel::add_opening(prj.write(), ei, opening, face, Some(along - width / 2.0), None, None) {
+                                    Ok(id) => {
+                                        self.face = face;
+                                        self.select_item(id);
+                                    }
+                                    Err(e) => self.status = e,
+                                }
+                            }
+                            None => self.status = tr("Click on a wall").to_string(),
+                        }
+                    }
+                }
+                Tool::Select => {
+                    // The ends of the selected inner wall and the corners of the room first.
+                    let press = ui.input(|i| i.pointer.press_origin());
+                    let grip = press.and_then(|s| match (ends.hit(s), corners.hit(s)) {
+                        (Some(Handle::Grip(Grip::Point(end))), _) => inner_walls.iter().find(|w| Some(w.id) == self.plan_inner).map(|w| PlanDrag::InnerEnd { wall: w.clone(), end }),
+                        (_, Some(Handle::Grip(Grip::Point(corner)))) => Some(PlanDrag::Corner { corner, outline: outline.clone() }),
+                        _ => None,
+                    });
+                    if resp.drag_started_by(PointerButton::Primary) && grip.is_some() {
+                        self.plan_drag = grip;
+                    } else if resp.drag_started_by(PointerButton::Primary) {
+                        if let Some(q) = pressed {
+                            let standing = floor_at(q).and_then(|id| prj.layout.enclosures[ei].item(id).map(|it| (id, p(it.x, it.y))));
+                            if let Some((id, at)) = standing {
+                                self.select_item(id);
+                                self.plan_drag = Some(PlanDrag::Floor { id, at, start: q });
+                            } else if let Some(c) = cabinet_at(q) {
+                                let first = first_of(prj, c);
+                                if let Some(place) = panel::room_place(prj, first) {
+                                    self.plan_cabinet = Some(first);
+                                    self.plan_drag = Some(PlanDrag::Cabinet { first, place, start: q });
+                                }
+                            } else if let Some((id, _)) = inner_at(q) {
+                                if let Some(wall) = inner_walls.iter().find(|w| w.id == id) {
+                                    self.plan_inner = Some(id);
+                                    self.plan_drag = Some(PlanDrag::Inner { wall: wall.clone(), start: q });
+                                }
+                            } else if let Some(wall) = wall_at(q) {
+                                self.plan_drag = Some(PlanDrag::Wall { wall, outline: outline.clone(), start: q });
+                            }
+                        }
+                    }
+                    if let (Some(drag), Some(q)) = (&self.plan_drag, dragged_to) {
+                        let prj = prj.write();
+                        match drag {
+                            PlanDrag::Wall { wall, outline, start } => {
+                                let w = &panel::walls(&prj.layout.enclosures[ei])[*wall];
+                                let offset = snap(-((q.x - start.x) * w.normal[0] + (q.y - start.y) * w.normal[1]));
+                                match panel::moved_wall(outline, *wall, offset) {
+                                    Ok(o) => {
+                                        let _ = panel::set_outline(&mut prj.layout.enclosures[ei], &o);
+                                        self.status = tr_fmt!("Wall {}: moved by {} mm", wall + 1, format!("{offset:.0}"));
+                                    }
+                                    Err(e) => self.status = e,
+                                }
+                            }
+                            PlanDrag::Corner { corner, outline } => match panel::moved_corner(outline, *corner, [snap(q.x), snap(q.y)]) {
                                 Ok(o) => {
-                                    let _ = panel::set_outline(&mut prj.layout.enclosures[ei], &o);
-                                    self.status = tr_fmt!("Wall {}: moved by {} mm", wall + 1, format!("{offset:.0}"));
+                                    let e = &mut prj.layout.enclosures[ei];
+                                    let _ = panel::set_outline(e, &o);
+                                    self.status = format!("{:.2} × {:.2} m", e.width / 1000.0, e.depth / 1000.0);
                                 }
                                 Err(e) => self.status = e,
-                            }
-                        }
-                        PlanDrag::Corner { corner, outline } => match panel::moved_corner(outline, *corner, [snap(q.x), snap(q.y)]) {
-                            Ok(o) => {
+                            },
+                            PlanDrag::InnerEnd { wall, end } => {
                                 let e = &mut prj.layout.enclosures[ei];
-                                let _ = panel::set_outline(e, &o);
-                                self.status = format!("{:.2} × {:.2} m", e.width / 1000.0, e.depth / 1000.0);
-                            }
-                            Err(e) => self.status = e,
-                        },
-                        PlanDrag::InnerEnd { wall, end } => {
-                            let e = &mut prj.layout.enclosures[ei];
-                            if let Some(w) = e.inner_walls.iter_mut().find(|w| w.id == wall.id) {
-                                *w = wall.clone();
-                            }
-                            match panel::moved_inner_end(e, wall.id, *end, [snap(q.x), snap(q.y)]) {
-                                Ok(moved) => {
-                                    if let Some(w) = e.inner_walls.iter_mut().find(|w| w.id == wall.id) {
-                                        *w = moved;
-                                    }
+                                if let Some(w) = e.inner_walls.iter_mut().find(|w| w.id == wall.id) {
+                                    *w = wall.clone();
                                 }
-                                Err(msg) => self.status = msg,
-                            }
-                        }
-                        PlanDrag::Floor { id, at, start } => {
-                            if let Some(it) = prj.layout.enclosures[ei].items.iter_mut().find(|i| i.id == *id) {
-                                (it.x, it.y) = (snap(at.x + q.x - start.x), snap(at.y + q.y - start.y));
-                            }
-                        }
-                        PlanDrag::Cabinet { first, place, start } => {
-                            let moved = SitePlace { x: snap(place.x + q.x - start.x), z: snap(place.z + q.y - start.y), angle: place.angle };
-                            prj.layout.enclosures[*first].site = Some(moved);
-                        }
-                        PlanDrag::Inner { wall, start } => {
-                            // From where it was, across itself.
-                            let n = panel::inner_sides(wall)[0].normal;
-                            let offset = snap((q.x - start.x) * n[0] + (q.y - start.y) * n[1]);
-                            let e = &mut prj.layout.enclosures[ei];
-                            if let Some(w) = e.inner_walls.iter_mut().find(|w| w.id == wall.id) {
-                                *w = wall.clone();
-                            }
-                            match panel::moved_inner_wall(e, wall.id, offset, None, None) {
-                                Ok(moved) => {
-                                    if let Some(w) = e.inner_walls.iter_mut().find(|w| w.id == wall.id) {
-                                        *w = moved;
+                                match panel::moved_inner_end(e, wall.id, *end, [snap(q.x), snap(q.y)]) {
+                                    Ok(moved) => {
+                                        if let Some(w) = e.inner_walls.iter_mut().find(|w| w.id == wall.id) {
+                                            *w = moved;
+                                        }
                                     }
+                                    Err(msg) => self.status = msg,
                                 }
-                                Err(msg) => self.status = msg,
+                            }
+                            PlanDrag::Floor { id, at, start } => {
+                                if let Some(it) = prj.layout.enclosures[ei].items.iter_mut().find(|i| i.id == *id) {
+                                    (it.x, it.y) = (snap(at.x + q.x - start.x), snap(at.y + q.y - start.y));
+                                }
+                            }
+                            PlanDrag::Cabinet { first, place, start } => {
+                                let moved = SitePlace { x: snap(place.x + q.x - start.x), z: snap(place.z + q.y - start.y), angle: place.angle };
+                                prj.layout.enclosures[*first].site = Some(moved);
+                            }
+                            PlanDrag::Inner { wall, start } => {
+                                // From where it was, across itself.
+                                let n = panel::inner_sides(wall)[0].normal;
+                                let offset = snap((q.x - start.x) * n[0] + (q.y - start.y) * n[1]);
+                                let e = &mut prj.layout.enclosures[ei];
+                                if let Some(w) = e.inner_walls.iter_mut().find(|w| w.id == wall.id) {
+                                    *w = wall.clone();
+                                }
+                                match panel::moved_inner_wall(e, wall.id, offset, None, None) {
+                                    Ok(moved) => {
+                                        if let Some(w) = e.inner_walls.iter_mut().find(|w| w.id == wall.id) {
+                                            *w = moved;
+                                        }
+                                    }
+                                    Err(msg) => self.status = msg,
+                                }
                             }
                         }
                     }
-                }
-                if resp.drag_stopped() {
-                    self.plan_drag = None;
-                }
-                if resp.clicked_by(PointerButton::Primary) {
-                    self.plan_cabinet = hit_cabinet.map(|c| first_of(prj, c));
-                    self.plan_inner = hit_inner;
-                    match hit_floor {
-                        Some(id) => self.select_item(id),
-                        None => self.selection.clear(),
+                    if resp.drag_stopped() {
+                        self.plan_drag = None;
+                    }
+                    if resp.clicked_by(PointerButton::Primary) {
+                        self.plan_cabinet = hit_cabinet.map(|c| first_of(prj, c));
+                        self.plan_inner = hit_inner;
+                        match hit_floor {
+                            Some(id) => self.select_item(id),
+                            None => self.selection.clear(),
+                        }
+                    }
+                    if gestures.double_clicked(MouseAction::OpenProperties, &resp, mods) {
+                        if let Some(id) = hit_floor {
+                            // The floor with the part selected.
+                            self.front_face(Face::Bottom, false);
+                            self.select_item(id);
+                            return;
+                        } else if let Some(c) = hit_cabinet {
+                            // Open the cabinet.
+                            self.enclosure = c;
+                            self.view = View::Front;
+                            self.selection.clear();
+                            self.fit_pending = true;
+                            self.cam = None;
+                            return;
+                        } else if let Some(face) = plan.and_then(face_at) {
+                            self.front_face(face, false);
+                            return;
+                        } else if let Some(k) = hit_room {
+                            // Open the other room in its floor plan.
+                            self.enclosure = k;
+                            self.face = Face::Wall(0);
+                            self.selection.clear();
+                            self.plan_cabinet = None;
+                            self.plan_inner = None;
+                            self.fit_pending = true;
+                            self.cam = None;
+                            return;
+                        }
+                    }
+                    if let Some(w) = hit_inner.and_then(|id| inner_walls.iter().find(|w| w.id == id)) {
+                        ui.ctx().set_cursor_icon(if (w.a[0] - w.b[0]).abs() < 0.5 { CursorIcon::ResizeHorizontal } else { CursorIcon::ResizeVertical });
+                    } else if hit_wall.is_some() || matches!(self.plan_drag, Some(PlanDrag::Wall { .. })) {
+                        let wall = match &self.plan_drag {
+                            Some(PlanDrag::Wall { wall, .. }) => Some(*wall),
+                            _ => hit_wall,
+                        };
+                        if let Some(w) = wall.and_then(|w| walls.get(w)) {
+                            ui.ctx().set_cursor_icon(if w.normal[0].abs() > 0.5 { CursorIcon::ResizeHorizontal } else { CursorIcon::ResizeVertical });
+                        }
+                    } else if hit_cabinet.is_some() || hit_floor.is_some() {
+                        ui.ctx().set_cursor_icon(CursorIcon::Grab);
                     }
                 }
-                if gestures.double_clicked(MouseAction::OpenProperties, &resp, mods) {
-                    if let Some(id) = hit_floor {
-                        // The floor with the part selected.
-                        self.front_face(Face::Bottom, false);
-                        self.select_item(id);
-                        return;
-                    } else if let Some(c) = hit_cabinet {
-                        // Open the cabinet.
-                        self.enclosure = c;
-                        self.view = View::Front;
-                        self.selection.clear();
-                        self.fit_pending = true;
-                        self.cam = None;
-                        return;
-                    } else if let Some(face) = plan.and_then(face_at) {
-                        self.front_face(face, false);
-                        return;
-                    } else if let Some(k) = hit_room {
-                        // Open the other room in its floor plan.
-                        self.enclosure = k;
-                        self.face = Face::Wall(0);
-                        self.selection.clear();
-                        self.plan_cabinet = None;
-                        self.plan_inner = None;
-                        self.fit_pending = true;
-                        self.cam = None;
-                        return;
-                    }
-                }
-                if let Some(w) = hit_inner.and_then(|id| inner_walls.iter().find(|w| w.id == id)) {
-                    ui.ctx().set_cursor_icon(if (w.a[0] - w.b[0]).abs() < 0.5 { CursorIcon::ResizeHorizontal } else { CursorIcon::ResizeVertical });
-                } else if hit_wall.is_some() || matches!(self.plan_drag, Some(PlanDrag::Wall { .. })) {
-                    let wall = match &self.plan_drag {
-                        Some(PlanDrag::Wall { wall, .. }) => Some(*wall),
-                        _ => hit_wall,
-                    };
-                    if let Some(w) = wall.and_then(|w| walls.get(w)) {
-                        ui.ctx().set_cursor_icon(if w.normal[0].abs() > 0.5 { CursorIcon::ResizeHorizontal } else { CursorIcon::ResizeVertical });
-                    }
-                } else if hit_cabinet.is_some() || hit_floor.is_some() {
-                    ui.ctx().set_cursor_icon(CursorIcon::Grab);
-                }
+                _ => {}
             }
-            _ => {}
         }
 
         // Draw
@@ -615,7 +621,7 @@ impl PanelUi {
         if let Some(k) = hit_room.filter(|_| self.plan_drag.is_none()) {
             resp.clone().on_hover_text_at_pointer(tr_fmt!("{}: a double-click opens its floor plan", prj.layout.enclosures[k].name));
         }
-        // Floor, walls and their numbers and lengths.
+        // Floor and walls (their numbers and lengths come with the other texts below).
         let floor = if paper { pal.paper.gamma_multiply(0.35) } else { pal.paper };
         for (a, b) in panel::floor_cells(e) {
             painter.rect_filled(Rect::from_two_pos(to_screen(a[0], a[2]), to_screen(b[0], b[2])), 0.0, floor);
@@ -625,22 +631,12 @@ impl PanelUi {
             _ => None,
         };
         let walls = panel::walls(e);
-        for (i, w) in walls.iter().enumerate() {
+        for i in 0..walls.len() {
             let (a, b) = panel::wall_box(e, Face::Wall(i as u16));
             let picking = matches!(self.tool, Tool::Select | Tool::Opening(_));
             let active = dragged_wall == Some(i) || (dragged_wall.is_none() && hit_wall == Some(i) && picking);
             let color = if active { pal.selected } else if self.face == Face::Wall(i as u16) { pal.highlight } else { pal.line };
             painter.rect_filled(Rect::from_two_pos(to_screen(a[0], a[2]), to_screen(b[0], b[2])).expand(1.0), 0.0, color);
-            // Number and length inside the room, beside the wall.
-            let mid = to_screen((w.a[0] + w.b[0]) / 2.0, (w.a[1] + w.b[1]) / 2.0) + vec2(w.normal[0], w.normal[1]) * 8.0;
-            let align = match w.normal {
-                [x, _] if x > 0.5 => egui::Align2::LEFT_CENTER,
-                [x, _] if x < -0.5 => egui::Align2::RIGHT_CENTER,
-                [_, z] if z > 0.5 => egui::Align2::CENTER_TOP,
-                _ => egui::Align2::CENTER_BOTTOM,
-            };
-            let label = format!("{}  {:.2} m", i + 1, w.length() / 1000.0);
-            painter.text(mid, align, label, egui::FontId::proportional(12.0), pal.text);
         }
         // Under the pointer: which wall it is, and that the highlighted one is the wall shown.
         let wall_tip = hit_wall.filter(|_| matches!(self.tool, Tool::Select) && self.plan_drag.is_none()).and_then(|i| walls.get(i).map(|w| (i, w.length())));
@@ -652,17 +648,13 @@ impl PanelUi {
                 tr_fmt!("Wall {}, {} m: drag to move it, a double-click shows it to equip it", i + 1, length)
             }
         });
-        // Inner walls with their numbers.
-        for (k, w) in e.inner_walls.iter().enumerate() {
+        // Inner walls.
+        for w in &e.inner_walls {
             let (a, b) = panel::wall_box(e, Face::Inner(w.id, 0));
             let active = self.plan_inner == Some(w.id) || hit_inner == Some(w.id);
             let color = if active { pal.selected } else if matches!(self.face, Face::Inner(id, _) if id == w.id) { pal.highlight } else { pal.line };
             let r = Rect::from_two_pos(to_screen(a[0], a[2]), to_screen(b[0], b[2])).expand(0.5);
             painter.rect_filled(r, 0.0, color.gamma_multiply(0.85));
-            let length = (w.b[0] - w.a[0]).abs() + (w.b[1] - w.a[1]).abs();
-            let align = if r.width() < r.height() { egui::Align2::LEFT_CENTER } else { egui::Align2::CENTER_TOP };
-            let at = if r.width() < r.height() { r.right_center() + vec2(6.0, 0.0) } else { r.center_bottom() + vec2(0.0, 4.0) };
-            painter.text(at, align, format!("I{}  {:.2} m", k + 1, length / 1000.0), egui::FontId::proportional(12.0), pal.text);
         }
         // Doors (gap, leaf and its swing) and windows (gap with the glass).
         for it in e.items.iter().filter(|i| !i.opening.is_cutout()) {
@@ -829,8 +821,6 @@ impl PanelUi {
                 hover_tip = Some(lines.join("\n"));
             }
             painter.line_segment([pts[2], pts[3]], Stroke::new(3.0, stroke.color));
-            let centre = Pos2::new(pts.iter().map(|q| q.x).sum::<f32>() / 4.0, pts.iter().map(|q| q.y).sum::<f32>() / 4.0);
-            painter.text(centre, egui::Align2::CENTER_CENTER, &prj.layout.enclosures[*c].name, egui::FontId::proportional(12.0), pal.text);
         }
         // Parts standing on the floor: footprint and tag (or part number), in the warning
         // colour where they stand badly.
@@ -851,8 +841,11 @@ impl PanelUi {
                 lines.extend(problems);
                 hover_tip = Some(lines.join("\n"));
             }
-            let centre = Pos2::new(pts.iter().map(|q| q.x).sum::<f32>() / 4.0, pts.iter().map(|q| q.y).sum::<f32>() / 4.0);
-            painter.text(centre, egui::Align2::CENTER_CENTER, name, egui::FontId::proportional(11.0), pal.text);
+        }
+        // Numbers and lengths of the walls, names of the cabinets and of the parts on the floor.
+        let mut d = crate::editor::EguiDraw { painter: &painter, origin: rect.min + off, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
+        for t in room_texts::texts(prj, ei, 1.0 / zoom) {
+            d.styled_text(t.pos, &t.text, &t.style, Ink::Text);
         }
         // Pipe runs seen from above (dashed: they run above the floor).
         for path in &e.paths {
@@ -906,8 +899,12 @@ impl PanelUi {
         let drag_of = |corner: bool| dragging.filter(|d| d.0 == corner).map(|d| d.1);
         corners.cursor(ui.ctx(), hover_corner, drag_of(true));
         ends.cursor(ui.ctx(), hover_end, drag_of(false));
-        corners.draw(&painter, (pal.selected, pal.canvas), drag_of(true).or(hover_corner), None);
-        ends.draw(&painter, (pal.selected, pal.canvas), drag_of(false).or(hover_end), None);
+        if self.plan_text.is_some() {
+            self.draw_plan_text(ui, &painter, &pal, prj, ei, rect);
+        } else {
+            corners.draw(&painter, (pal.selected, pal.canvas), drag_of(true).or(hover_corner), None);
+            ends.draw(&painter, (pal.selected, pal.canvas), drag_of(false).or(hover_end), None);
+        }
         // Wrapped to the view, on a backing so that it stays readable over the plan.
         let galley = painter.layout(hint.to_string(), egui::FontId::proportional(12.0), pal.text, (rect.width() - 16.0).max(80.0));
         let at = rect.left_top() + vec2(8.0, 8.0);
@@ -927,5 +924,75 @@ impl PanelUi {
             let at = tr_fmt!("x {} mm, z {} mm", format!("{:.0}", q.x), format!("{:.0}", q.y));
             painter.text(rect.left_bottom() + vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, at, egui::FontId::proportional(12.0), pal.text);
         }
+    }
+}
+
+/// The texts of the floor plan of a room in text mode, `px` mm of the room a pixel.
+struct RoomTexts<'a, 'b> {
+    prj: &'a mut CopyOnWrite<'b>,
+    ei: usize,
+    px: f32,
+}
+
+impl crate::text_host::TextHost for RoomTexts<'_, '_> {
+    fn fields(&self) -> Vec<openecraft_core::text_fields::TextField> {
+        room_texts::fields(self.prj, self.ei, self.px)
+    }
+    fn origin(&self, id: u64) -> P {
+        room_texts::origin(&self.prj.layout.enclosures[self.ei], id)
+    }
+    fn place(&mut self, id: u64, from: P, delta: P) {
+        room_texts::place(&mut self.prj.write().layout.enclosures[self.ei], id, from + delta);
+    }
+    fn format_of(&self, id: u64) -> openecraft_core::text_fields::Format {
+        room_texts::format_of(self.prj, self.ei, id, self.px)
+    }
+    fn set_format(&mut self, id: u64, f: &openecraft_core::text_fields::Format) {
+        room_texts::set_format(&mut self.prj.write().layout.enclosures[self.ei], id, f);
+    }
+    fn reset(&mut self, id: u64) {
+        room_texts::reset(&mut self.prj.write().layout.enclosures[self.ei], id);
+    }
+    fn owner_point(&self, id: u64, _: P) -> Option<P> {
+        room_texts::owner_point(self.prj, self.ei, id)
+    }
+    fn grid(&self) -> f32 {
+        10.0
+    }
+    fn keep(&self, id: u64) -> Option<String> {
+        let of = room_texts::of_key(id);
+        serde_json::to_string(&room_texts::label_of(&self.prj.layout.enclosures[self.ei], of).cloned().unwrap_or_default()).ok()
+    }
+    fn restore(&mut self, id: u64, kept: &str) {
+        if let Ok(back) = serde_json::from_str::<openecraft_core::model::panel::ItemLabel>(kept) {
+            room_texts::edit_text(&mut self.prj.write().layout.enclosures[self.ei], id, |l| *l = back);
+        }
+    }
+}
+
+impl PanelUi {
+    /// Runs `f` with the texts of the floor plan in text mode and the screen of the view.
+    fn with_room_texts<R>(&mut self, prj: &mut CopyOnWrite<'_>, ei: usize, rect: Rect, f: impl FnOnce(&mut crate::text_host::TextMode, &mut RoomTexts, &crate::text_host::Screen) -> R) -> Option<R> {
+        let (off, zoom) = (self.offset, self.zoom);
+        let (_, mode) = self.plan_text.as_mut()?;
+        let (to_screen, to_world) = (move |q: P| rect.min + off + vec2(q.x, q.y) * zoom, move |s: Pos2| p((s.x - rect.min.x - off.x) / zoom, (s.y - rect.min.y - off.y) / zoom));
+        let screen = crate::text_host::Screen { to_screen: &to_screen, to_world: &to_world };
+        let mut host = RoomTexts { prj, ei, px: 1.0 / zoom };
+        mode.update(&host);
+        Some(f(mode, &mut host, &screen))
+    }
+
+    /// The mouse and the keys of text mode in the floor plan.
+    fn plan_text_input(&mut self, ui: &egui::Ui, resp: &egui::Response, prj: &mut CopyOnWrite<'_>, ei: usize, rect: Rect) {
+        let kb = self.keys_active;
+        let out = self.with_room_texts(prj, ei, rect, |mode, host, screen| mode.input(ui, resp, rect, screen, host, kb));
+        if out.is_some_and(|o| o.leave.is_some()) {
+            self.plan_text = None;
+        }
+    }
+
+    /// Draws text mode in the floor plan with its format bar.
+    fn draw_plan_text(&mut self, ui: &egui::Ui, painter: &egui::Painter, pal: &Palette, prj: &mut CopyOnWrite<'_>, ei: usize, rect: Rect) {
+        self.with_room_texts(prj, ei, rect, |mode, host, screen| mode.draw(ui, painter, pal, rect, screen, host));
     }
 }

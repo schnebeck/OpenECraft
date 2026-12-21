@@ -46,6 +46,49 @@ pub fn text_corners(pos: P, shown: &str, style: &TextStyle) -> [P; 4] {
     [r.min, p(r.max.x, r.min.y), r.max, p(r.min.x, r.max.y)].map(|q| pos + text::rotate(q, style.angle))
 }
 
+/// The frame around every text `draw` draws, each measured as [`text_corners`] does, turned
+/// as the first one is; None when it draws no text.
+pub fn drawn_frame(draw: impl FnOnce(&mut dyn Draw)) -> Option<[P; 4]> {
+    #[derive(Default)]
+    struct Corners(Vec<([P; 4], f32)>);
+    impl Draw for Corners {
+        fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
+        fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
+        fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+        fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, v: VAnchor, ink: Ink) {
+            self.styled_text(pos, text, &TextStyle::plain(size, h, v), ink);
+        }
+        fn styled_text(&mut self, pos: P, shown: &str, style: &TextStyle, _: Ink) {
+            if !shown.trim().is_empty() && style.size > 0.0 {
+                self.0.push((text_corners(pos, shown, style), style.angle));
+            }
+        }
+    }
+    let mut c = Corners::default();
+    draw(&mut c);
+    let (first, angle) = *c.0.first()?;
+    let o = first[0];
+    let mut r = R::nothing();
+    for q in c.0.iter().flat_map(|(cs, _)| cs) {
+        r.extend(text::rotate(*q - o, -angle));
+    }
+    Some([r.min, p(r.max.x, r.min.y), r.max, p(r.min.x, r.max.y)].map(|q| o + text::rotate(q, angle)))
+}
+
+/// The frame of a text at `pos` that shows nothing: three letters wide, as high as a line, so
+/// that it can be picked.
+pub fn empty_frame(pos: P, style: &TextStyle) -> [P; 4] {
+    let (s, w) = (style.size, style.size * text::LETTER * 3.0);
+    let x = match style.h {
+        Anchor::Left => 0.0,
+        Anchor::Center => -w / 2.0,
+        Anchor::Right => -w,
+    };
+    let base = s * baseline(style.v);
+    let r = R::from_points(p(x, base - s * CAP_HEIGHT), p(x + w, base + s * 0.25));
+    [r.min, p(r.max.x, r.min.y), r.max, p(r.min.x, r.max.y)].map(|q| pos + text::rotate(q, style.angle))
+}
+
 /// A text as drawn.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrawnText {

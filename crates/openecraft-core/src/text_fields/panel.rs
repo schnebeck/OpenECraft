@@ -109,47 +109,5 @@ pub fn owner_point(prj: &Project, ei: usize, id: u64, q: P) -> Option<P> {
     Some(p(q.x.clamp(it.x, it.x + it.w), q.y.clamp(it.y, it.y + it.h)))
 }
 
-/// The labels of the items of text mode as they were when it began (or when an item was added
-/// to it), so that Discard takes a label back there.
-#[derive(Clone, Debug, Default)]
-pub struct LabelSnapshot {
-    enclosure: usize,
-    labels: Vec<(u64, ItemLabel)>,
-}
-
-impl LabelSnapshot {
-    /// Keeps the labels of the items `owners` of enclosure `ei`.
-    pub fn take(prj: &Project, ei: usize, owners: &BTreeSet<u64>) -> LabelSnapshot {
-        let mut snap = LabelSnapshot { enclosure: ei, labels: Vec::new() };
-        snap.add(prj, ei, owners);
-        snap
-    }
-
-    /// Keeps the labels of further items as they are now; those kept already stay as they were.
-    pub fn add(&mut self, prj: &Project, ei: usize, owners: &BTreeSet<u64>) {
-        let Some(e) = prj.layout.enclosures.get(ei).filter(|_| ei == self.enclosure) else { return };
-        for it in e.items.iter().filter(|i| owners.contains(&i.id)) {
-            if !self.labels.iter().any(|(id, _)| *id == it.id) {
-                self.labels.push((it.id, it.label.clone()));
-            }
-        }
-    }
-
-    /// The label of item `id` is no longer as it was kept (false where it was not kept).
-    pub fn changed(&self, prj: &Project, ei: usize, id: u64) -> bool {
-        let Some((_, was)) = self.labels.iter().find(|(i, _)| *i == id).filter(|_| ei == self.enclosure) else { return false };
-        item(prj, ei, id).is_some_and(|it| it.label != *was)
-    }
-
-    /// Takes the label of item `id` back to how it was kept. True when anything changed.
-    pub fn discard(&self, prj: &mut Project, ei: usize, id: u64) -> bool {
-        if !self.changed(prj, ei, id) {
-            return false;
-        }
-        let was = self.labels.iter().find(|(i, _)| *i == id).map(|x| x.1.clone()).unwrap_or_default();
-        edit_label(prj, ei, id, |l| *l = was)
-    }
-}
-
 #[cfg(test)]
 mod tests;

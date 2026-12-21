@@ -330,6 +330,7 @@ Junction box with terminals three-phase	Відгалужувальна коро�
 Key	Ключ
 Key of the setting, e.g. project.warn_moved or warn_moved	Ключ налаштування, наприклад project.warn_moved або warn_moved
 Kind	Вид
+Label	Мітка
 Language	Мова
 Languages	Мови
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Найбільша допустима оцінка засліплення (UGR), від 10 до 40; 0: значення призначення
@@ -528,6 +529,7 @@ Orientation	Орієнтація
 Other	Інше
 Other aspect	Інший аспект
 Outer diameter	Зовнішній діаметр
+Outline	Контур
 Output	Вихід
 Output file; without it the content is returned	Вихідний файл; без нього повертається вміст
 Output voltage (V)	Вихідна напруга (В)

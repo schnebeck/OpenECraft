@@ -639,6 +639,23 @@ artículo de un accesorio), que se arrastran en la rejilla de la disposición, s
 dimensionan, reciben un ancho de cuadro, se formatean, se descartan y se restablecen del
 mismo modo; las páginas de la disposición los dibujan así.
 
+Las demás vistas dibujadas tienen el mismo modo de texto, con un botón *Modo de texto*
+propio o Mayús + T sobre el dibujo: el editor de símbolos (los textos, campos y bloques de
+atributos del símbolo: lugar, altura, alineación y ángulo), el editor de cajetines (los
+textos del cajetín, fijos y con marcadores: lugar, altura, negrita, cursiva, alineación y
+ángulo) y el plano de la instalación del cableado de campo (los nombres de los contornos y
+tramos y las identificaciones de las posiciones: lugar, altura, negrita, cursiva y ángulo,
+la altura en metros de la instalación). Marcos, asas, pasos de giro, la barra, Ctrl + clic,
+el marco alrededor de varios, Tab, las flechas y *Descartar* actúan como arriba; los textos
+de un símbolo y de un cajetín no tienen lugar automático, por eso su barra no tiene
+*Restablecer*.
+
+En la planta de un local, *Edición › Modo de texto* (Mayús + T) enmarca los números y
+longitudes de las paredes y tabiques, los nombres de los armarios que hay en él y las
+identificaciones de las piezas sobre su suelo: lugar, altura, negrita, cursiva y ángulo, con
+*Descartar* y *Restablecer*. Un texto con altura fijada la conserva en mm del local; los
+demás quedan igual de altos en pantalla con cualquier zoom.
+
 ## Buscar
 
 **Buscar** (*Inicio › Buscar…*, `Ctrl+F`): busca en todo el proyecto (nombres y

@@ -46,6 +46,7 @@ As with every website, the server that delivers this page receives the IP addres
 Aspect	Aspekti
 Assembly ratings (IEC 61439)	Keskuksen mitoitusarvot (IEC 61439)
 At rest	Lepotilassa
+Attribute block	Ominaisuuslohko
 Attribute tags or texts with their placeholders: TAG={placeholder};… (attributes without one are left out)	Attribuuttitunnisteet tai tekstit paikkamerkkeineen: TAG={placeholder};… (attribuutit ilman paikkamerkkiä jätetään pois)
 Automatic	Automaattinen
 Automation	Automaatio
@@ -71,6 +72,7 @@ Built-in scheme: copy it to change it.	Sisäinen skeema: kopioi se muuttaaksesi 
 Bundles	Niput
 Busbar	Kokoojakisko
 Busbar holder	Kokoojakiskon pidike
+Cabinet	Keskuskaappi
 Cable	Kaapeli
 Cable clamp rail	Kaapelinkiinnityskisko
 Cable core	Kaapelin johdin
@@ -192,6 +194,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	Laitteen liitäntärasia kolmivaiheinen
 Device connection point	Laitteen liitäntäpiste
 Device description	Laitekuvaus
+Device name only	Vain laitenimi
 Device tag	Laitetunnus
 Device tag of the board (default: the next free one)	Piirilevyn laitetunnus (oletus: seuraava vapaa)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Laite, johon telineen maadoitusjohdin kulkee (maadoitus- tai potentiaalintasauskisko); tyhjä: ei mitään
@@ -361,6 +364,7 @@ Junction box with terminals three-phase	Jakorasia liittimillä kolmivaiheinen
 Key	Avain
 Key of the setting, e.g. project.warn_moved or warn_moved	Asetuksen avain, esim. project.warn_moved tai warn_moved
 Kind	Laji
+Label	Merkintä
 Language	Kieli
 Languages	Kielet
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Suurin sallittu häikäisyluku (UGR), 10–40; 0: käyttötarkoituksen arvo
@@ -582,6 +586,7 @@ Orientation	Suunta
 Other	Muu
 Other aspect	Muu aspekti
 Outer diameter	Ulkohalkaisija
+Outline	Ääriviiva
 Output	Lähtö
 Output file; without it the content is returned	Tulostiedosto; ilman sitä sisältö palautetaan
 Output voltage (V)	Lähtöjännite (V)
@@ -679,6 +684,7 @@ Problem	Ongelma
 Problems	Ongelmat
 Process engineering	Prosessitekniikka
 Product	Tuote
+Product designation levels	Tuotetunnuksen tasot
 Product group	Tuoteryhmä
 Product subgroup	Tuotealaryhmä
 Product top group	Tuotepääryhmä

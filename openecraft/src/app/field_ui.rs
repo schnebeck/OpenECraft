@@ -3,7 +3,8 @@ use openecraft_i18n::{tr, tr_fmt};
 use super::App;
 use crate::editor::{EguiDraw, Palette};
 use openecraft_core::field::{self, AccessoryKind, BondKind, Field, SegmentKind};
-use openecraft_core::geom::p;
+use openecraft_core::geom::{p, P};
+use openecraft_canvas::text_host::Screen;
 use openecraft_core::grips::polygon;
 use crate::handles::{Handle, Handles, Turn};
 use openecraft_core::model::ReportKind;
@@ -110,11 +111,16 @@ impl App {
                         (CanvasTool::Outline, tr("Outline"), tr("Click the corners of a machine or building, double-click to finish")),
                     ] {
                         let drawing = t != CanvasTool::Select;
-                        if gated(ui, on || !drawing, true, |ui| ui.selectable_label(fu.tool == t, name)).on_hover_text(hint).clicked() {
+                        if gated(ui, on || !drawing, true, |ui| ui.selectable_label(fu.tool == t && fu.texts.is_none(), name)).on_hover_text(hint).clicked() {
                             fu.tool = t;
                             fu.start = None;
                             fu.outline.clear();
+                            fu.texts = None;
                         }
+                    }
+                    if ui.selectable_label(fu.texts.is_some(), tr("Text mode")).on_hover_text(tr("Shows the names of the plant layout to place, turn and format them (Shift+T); Esc ends")).clicked() {
+                        fu.texts = if fu.texts.is_some() { None } else { Some(Default::default()) };
+                        fu.tool = CanvasTool::Select;
                     }
                     egui::ComboBox::from_id_salt("fkind").selected_text(fu.kind.title()).show_ui(ui, |ui| {
                         for k in SegmentKind::ALL {
@@ -253,7 +259,23 @@ impl App {
             _ => None,
         };
         let hover_handle = resp.hover_pos().filter(|_| dragging.is_none() && fu.dragging.is_none()).and_then(|s| handles.hit(s));
-        if resp.drag_started() && fu.tool == CanvasTool::Select && !gesture.touch {
+        if resp.hovered() && ui.input(|i| i.modifiers.shift_only() && i.key_pressed(egui::Key::T)) && !ui.ctx().egui_wants_keyboard_input() {
+            fu.texts = if fu.texts.is_some() { None } else { Some(Default::default()) };
+            fu.tool = CanvasTool::Select;
+        }
+        // Text mode: the names of the plant layout instead of its nodes and outlines.
+        if let Some(t) = &mut fu.texts {
+            let (to_screen, to_world) = (move |q: P| origin + vec2(q.x, q.y) * zoom, move |s: Pos2| p((s.x - origin.x) / zoom, (s.y - origin.y) / zoom));
+            let screen = Screen { to_screen: &to_screen, to_world: &to_world };
+            let mut host = PlantTexts { field, plan: &self.session.analysis.field };
+            t.update(&host);
+            let out = t.input(ui, &resp, rect, &screen, &mut host, resp.hovered() || resp.has_focus());
+            t.draw(ui, &painter, &pal, rect, &screen, &mut host);
+            if out.leave.is_some() {
+                fu.texts = None;
+            }
+        }
+        if resp.drag_started() && fu.tool == CanvasTool::Select && !gesture.touch && fu.texts.is_none() {
             let press = ui.input(|i| i.pointer.press_origin()).or(pointer);
             let outlines = &self.session.prj.field.outlines;
             let on = |id: u64| outlines.iter().find(|o| o.id == id).map(outline_points);
@@ -282,7 +304,7 @@ impl App {
                 }
             }
         }
-        if resp.dragged() && !gesture.touch {
+        if resp.dragged() && !gesture.touch && fu.texts.is_none() {
             match (fu.dragging, &mut fu.outline_drag, pointer) {
                 (Some(id), _, Some(q)) => {
                     let (x, y) = to_world(q);
@@ -322,12 +344,14 @@ impl App {
             (Some(OutlineDrag { kind: OutlineGesture::Turn(_, t), .. }), Some(s)) => Some((s, t.deg)),
             _ => None,
         };
-        handles.draw(&painter, (hl, pal.paper), dragging.or(hover_handle), turning);
+        if fu.texts.is_none() {
+            handles.draw(&painter, (hl, pal.paper), dragging.or(hover_handle), turning);
+        }
         let gestures = crate::gestures::get(ui.ctx());
         let mods = ui.input(|i| i.modifiers);
         if gestures.double_clicked(crate::gestures::MouseAction::FinishByDoubleClick, &resp, mods) && fu.tool == CanvasTool::Outline && fu.outline.len() >= 3 {
             steps.push(Step::AddOutline(fu.outline.clone()));
-        } else if resp.clicked() {
+        } else if resp.clicked() && fu.texts.is_none() {
             if let Some(q) = pointer {
                 let (x, y) = to_world(q);
                 match fu.tool {

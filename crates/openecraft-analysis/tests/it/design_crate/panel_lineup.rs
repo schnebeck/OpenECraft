@@ -244,7 +244,7 @@ fn line_ups_stand_at_their_places_in_the_room() {
     // From the plant layout: the centre of the footprint on the node, raised by the
     // elevation.
     prj.field.nodes.push(openecraft_core::field::Node { id: 9, x: 3.0, y: 4.0, ..Default::default() });
-    prj.field.places.push(openecraft_core::field::Place { tag: "C".into(), node: 9, drop: 0.0 });
+    prj.field.places.push(openecraft_core::field::Place { tag: "C".into(), node: 9, drop: 0.0, ..Default::default() });
     prj.layout.enclosures[2].elevation = Some(1500.0);
     let (w, d) = (prj.layout.enclosures[2].width, prj.layout.enclosures[2].depth);
     assert!(near(site_poses(&prj)[2].at, [3000.0 - w / 2.0, 1600.0, 4000.0 - d / 2.0]), "{:?}", site_poses(&prj)[2]);

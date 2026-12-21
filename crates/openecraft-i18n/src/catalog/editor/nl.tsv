@@ -1432,7 +1432,6 @@ KiCad board imported as device {} on page {}: {} connection points	KiCad-printpl
 KiCad import failed: {}	KiCad importeren mislukt: {}
 KiCad netlist	KiCad-netlijst
 LM Studio (on this computer)	LM Studio (op deze computer)
-Label	Label
 Label (grey)	Label (grijs)
 Label field	Labelveld
 Labeling scheme	Markeringsschema
@@ -1991,7 +1990,6 @@ Outer walls	Buitenwanden
 Outgoing point	Uitgaand punt
 Outlets	Contactdozen
 Outlets, switches, heating	Dozen, schakelaars, verwarming
-Outline	Contour
 Outlines	Contouren
 Output bytes	Uitgangsbytes
 Output failed: {}	Uitvoer mislukt: {}

@@ -97,8 +97,8 @@ pub struct BarOut {
 /// The format bar at `at` (screen): the name of the first field with a handle (and how many
 /// more have one), height, bold, italic, alignment, angle, layer (`layers`) and box width as
 /// far as `before` has them, Discard (`changed`: a field with a handle was changed since text
-/// mode began) and Reset.
-pub fn format_bar(ctx: &egui::Context, at: Pos2, name: &str, more: usize, before: &Format, layers: &[String], changed: bool) -> BarOut {
+/// mode began) and, with `resets` (the fields have an automatic place), Reset.
+pub fn format_bar(ctx: &egui::Context, at: Pos2, name: &str, more: usize, before: &Format, layers: &[String], (changed, resets): (bool, bool)) -> BarOut {
     let mut f = before.clone();
     let (mut reset, mut discard) = (false, false);
     egui::Area::new(egui::Id::unique("text_mode_format_bar")).order(egui::Order::Foreground).fixed_pos(at).show(ctx, |ui| {
@@ -138,7 +138,7 @@ pub fn format_bar(ctx: &egui::Context, at: Pos2, name: &str, more: usize, before
                     ui.add(egui::DragValue::new(v).speed(0.2).range(0.0..=500.0).clamp_existing_to_range(false).suffix(" mm")).on_hover_text(tr("Box width; the text wraps at it (0: as wide as the text)"));
                 }
                 discard = ui.add_enabled(changed, egui::Button::new(tr("Discard"))).on_hover_text(tr("Discard the changes made since text mode began")).on_disabled_hover_text(tr("Discard the changes made since text mode began")).clicked();
-                reset = ui.button(tr("Reset")).on_hover_text(tr("Back to the automatic place and settings")).clicked();
+                reset = resets && ui.button(tr("Reset")).on_hover_text(tr("Back to the automatic place and settings")).clicked();
             });
         });
     });

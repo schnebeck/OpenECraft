@@ -1431,7 +1431,6 @@ KiCad board imported as device {} on page {}: {} connection points	Плата Ki
 KiCad import failed: {}	Ошибка импорта KiCad: {}
 KiCad netlist	Список цепей KiCad
 LM Studio (on this computer)	LM Studio (на этом компьютере)
-Label	Надпись
 Label (grey)	Надпись (серая)
 Label field	Поле надписи
 Labeling scheme	Схема маркировки
@@ -1990,7 +1989,6 @@ Outer walls	Наружные стены
 Outgoing point	Исходящая точка
 Outlets	Розетки
 Outlets, switches, heating	Розетки, выключатели, отопление
-Outline	Контур
 Outlines	Контуры
 Output bytes	Байты выходов
 Output failed: {}	Ошибка вывода: {}

@@ -406,7 +406,6 @@ At the origin	Im Ursprung	À l'origine	En el origen
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	Am Einspeisepunkt: Ik3 max {} kA, Ik1 min {} kA	Au point d'alimentation : Ik3 max {} kA, Ik1 min {} kA	En el punto de alimentación: Ik3 máx {} kA, Ik1 mín {} kA
 At the top level	Auf oberster Ebene	Au niveau supérieur	En el nivel superior
 Attach an enclosure here	Hier ein Gehäuse anreihen	Juxtaposer une enveloppe ici	Alinear una envolvente aquí
-Attribute block	Attributblock	Bloc d’attributs	Bloque de atributos
 Author	Autor	Auteur	Autor
 Auto-connect	Autoverbinden	Connexion auto	Autoconexión
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Autoverbinden hat keinen freien Anschlusspunkt gegenüber seinen Armen gefunden: die fehlenden Verbindungslinien dorthin zeichnen oder es in einer Linie mit freien Anschlusspunkten setzen	La connexion auto n'a trouvé aucun point de connexion libre face à ses bras : tracez les fils manquants jusqu'à lui, ou placez-le dans l'alignement de points de connexion libres	La autoconexión no encontró ningún punto de conexión libre frente a sus brazos: dibuje los cables que faltan hasta él, o colóquelo alineado con puntos de conexión libres
@@ -508,7 +507,6 @@ Byte order mark	Byte-Order-Mark	Marque d'ordre des octets	Marca de orden de byte
 CCF	CCF	CCF	CCF
 CSV or Excel	CSV oder Excel	CSV ou Excel	CSV o Excel
 CSV or JSON from another system; known numbers are updated	CSV oder JSON aus einem anderen System; bekannte Nummern werden aktualisiert	CSV ou JSON d'un autre système ; les numéros connus sont mis à jour	CSV o JSON de otro sistema; los números conocidos se actualizan
-Cabinet	Schrank	Armoire	Armario
 Cabinet system	Schranksystem	Système d'armoire	Sistema de armario
 Cabinets	Schränke	Armoires	Armarios
 Cabinets in the room	Schaltschränke im Raum	Armoires dans la salle	Armarios en la sala
@@ -1061,7 +1059,6 @@ Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Gerätebeschr
 Device groups	Gerätegruppen	Groupes d'appareils	Grupos de dispositivos
 Device links	Betriebsmittel-Links	Liens vers les appareils	Enlaces a dispositivos
 Device markers	Betriebsmittelschilder	Repères d'appareils	Marcadores de equipos
-Device name only	Nur Gerätename	Nom d'appareil seul	Solo nombre del dispositivo
 Device number	Gerätenummer	Numéro d'appareil	Número de dispositivo
 Device numbering	Betriebsmittel nummerieren	Numérotation des appareils	Numeración de dispositivos
 Device numbering…	Betriebsmittel nummerieren…	Numérotation des appareils…	Numeración de dispositivos…
@@ -1865,7 +1862,6 @@ KiCad import failed: {}	KiCad-Import fehlgeschlagen: {}	Échec de l'import KiCad
 KiCad netlist	KiCad-Netzliste	Liste d'équipotentielles KiCad	Lista de redes de KiCad
 L1 brown, L2 black, L3 grey, N blue, PE green and yellow; without, everything black as printed (the conductor is written at every terminal)	L1 braun, L2 schwarz, L3 grau, N blau, PE grün-gelb; ohne alles schwarz wie gedruckt (der Leiter steht an jeder Klemme)	L1 marron, L2 noir, L3 gris, N bleu, PE vert-jaune ; sans, tout en noir comme imprimé (le conducteur est écrit à chaque borne)	L1 marrón, L2 negro, L3 gris, N azul, PE verde-amarillo; sin ello, todo en negro como impreso (el conductor figura en cada borne)
 LM Studio (on this computer)	LM Studio (auf diesem Computer)	LM Studio (sur cet ordinateur)	LM Studio (en este equipo)
-Label	Beschriftung	Libellé	Etiqueta
 Label (grey)	Beschriftung (grau)	Libellé (gris)	Etiqueta (gris)
 Label field	Beschriftungsfeld	Champ de libellé	Campo de etiqueta
 Labeling scheme	Beschriftungsschema	Schéma de repérage	Esquema de marcado
@@ -2556,7 +2552,6 @@ Outer walls	Außenwände	Murs extérieurs	Paredes exteriores
 Outgoing point	Abgehender Punkt	Point sortant	Punto saliente
 Outlets	Dosen	Prises	Tomas
 Outlets, switches, heating	Dosen, Schalter, Heizung	Prises, interrupteurs, chauffage	Tomas, interruptores, calefacción
-Outline	Kontur	Contour	Contorno
 Outlines	Konturen	Contours	Contornos
 Output bytes	Ausgangsbytes	Octets de sortie	Bytes de salida
 Output failed: {}	Ausgabe fehlgeschlagen: {}	Échec de la sortie : {}	La emisión ha fallado: {}
@@ -2821,7 +2816,6 @@ Printed	Gedruckt	Imprimé	Impreso
 Printing and export	Drucken und Ausgabe	Impression et export	Impresión y exportación
 Printing failed: {}	Drucken fehlgeschlagen: {}	Échec de l'impression : {}	Error al imprimir: {}
 Priority	Priorität	Priorité	Prioridad
-Product designation levels	Produktkennzeichnungsebenen	Niveaux de désignation de produit	Niveles de designación de producto
 Production	Fertigung	Production	Producción
 Production wire list and bill of materials	Fertigungs-Leitungsliste und Stückliste	Liste de câblage de production et nomenclature	Lista de cableado de producción y lista de materiales
 Profile name	Profilname	Nom du profil	Nombre del perfil
@@ -3463,6 +3457,7 @@ Shows the illuminance on the working plane as bands of colour	Zeigt die Beleucht
 Shows the labels of the selection to place, turn and format them	Zeigt die Beschriftungen der Auswahl, um sie zu platzieren, zu drehen und zu formatieren	Affiche les étiquettes de la sélection pour les placer, les tourner et les mettre en forme	Muestra los rótulos de la selección para colocarlos, girarlos y darles formato
 Shows the levels beside each other, in 3D as they stand	Zeigt die Etagen nebeneinander, in 3D so, wie sie stehen	Affiche les niveaux côte à côte, en 3D tels qu'ils se trouvent	Muestra los niveles uno al lado del otro, en 3D tal como están
 Shows the lines of equal illuminance between the bands	Zeigt die Linien gleicher Beleuchtungsstärke zwischen den Bändern	Affiche les lignes d'égal éclairement entre les bandes	Muestra las líneas de igual iluminancia entre las bandas
+Shows the names of the plant layout to place, turn and format them (Shift+T); Esc ends	Zeigt die Namen im Anlagenlayout, um sie zu platzieren, zu drehen und zu formatieren (Umschalt+T); Esc beendet	Affiche les noms du plan d'installation pour les placer, les tourner et les mettre en forme (Maj+T) ; Échap termine	Muestra los nombres del plano de la instalación para colocarlos, girarlos y darles formato (Mayús+T); Esc termina
 Shows the next tab of the tabs the pane in use is one of	Zeigt die nächste Registerkarte der Registerkarten, zu denen das verwendete Fenster gehört	Affiche l'onglet suivant parmi les onglets dont fait partie le panneau utilisé	Muestra la pestaña siguiente de las pestañas a las que pertenece el panel en uso
 Shows the observer in the lighting view	Zeigt den Beobachter in der Beleuchtungsansicht	Affiche l'observateur dans la vue d'éclairage	Muestra el observador en la vista de iluminación
 Shows the page and the 3D view side by side in this workspace	Zeigt die Seite und die 3D-Ansicht in diesem Arbeitsbereich nebeneinander	Affiche la page et la vue 3D côte à côte dans cet espace de travail	Muestra la página y la vista 3D una al lado de la otra en este espacio de trabajo
@@ -3478,6 +3473,8 @@ Shows the rooms over the year of weather of the plot: at each point of their wor
 Shows the rooms over the year of weather of the plot: at each point of their working planes the share in percent of the hours of use in which the daylight alone reaches the required illuminance	Zeigt die Räume über das Wetterjahr des Grundstücks: an jedem Punkt ihrer Nutzebenen den Anteil der Nutzungsstunden in Prozent, in denen das Tageslicht allein die geforderte Beleuchtungsstärke erreicht	Affiche les salles sur l'année météorologique du terrain : en chaque point de leurs plans utiles, la part en pour cent des heures d'utilisation où la lumière du jour seule atteint l'éclairement requis	Muestra las salas a lo largo del año meteorológico de la parcela: en cada punto de sus planos de trabajo, la parte en porcentaje de las horas de uso en que la luz diurna sola alcanza la iluminancia requerida
 Shows the rooms with their luminaires and the daylight together: the illuminance on their working planes at the illuminance outside of the plot under an overcast sky	Zeigt die Räume mit ihren Leuchten und dem Tageslicht zusammen: die Beleuchtungsstärke auf ihren Nutzebenen bei der Beleuchtungsstärke im Freien des Grundstücks unter bedecktem Himmel	Affiche les salles avec leurs luminaires et la lumière du jour ensemble : l'éclairement sur leurs plans utiles pour l'éclairement extérieur du terrain sous un ciel couvert	Muestra las salas con sus luminarias y la luz diurna juntas: la iluminancia en sus planos de trabajo con la iluminancia exterior de la parcela bajo un cielo cubierto
 Shows the task area in the lighting view	Zeigt den Bereich der Sehaufgabe in der Beleuchtungsansicht	Affiche la zone de travail dans la vue d'éclairage	Muestra el área de tarea en la vista de iluminación
+Shows the texts of the symbol to place, turn and format them (Shift+T); Esc ends	Zeigt die Texte des Symbols, um sie zu platzieren, zu drehen und zu formatieren (Umschalt+T); Esc beendet	Affiche les textes du symbole pour les placer, les tourner et les mettre en forme (Maj+T) ; Échap termine	Muestra los textos del símbolo para colocarlos, girarlos y darles formato (Mayús+T); Esc termina
+Shows the texts of the title block to place, turn and format them (Shift+T); Esc ends	Zeigt die Texte des Schriftfelds, um sie zu platzieren, zu drehen und zu formatieren (Umschalt+T); Esc beendet	Affiche les textes du cartouche pour les placer, les tourner et les mettre en forme (Maj+T) ; Échap termine	Muestra los textos del cajetín para colocarlos, girarlos y darles formato (Mayús+T); Esc termina
 Shows the window in use full screen; F11 again ends it	Zeigt das Programmfenster, in dem gearbeitet wird, im Vollbild; F11 beendet es wieder	Affiche en plein écran la fenêtre utilisée ; F11 à nouveau le quitte	Muestra a pantalla completa la ventana en uso; F11 de nuevo lo termina
 Shrink to fit	Verkleinern, bis es passt	Réduire pour ajuster	Reducir para ajustar
 Side by side	Nebeneinander	Côte à côte	Uno al lado del otro

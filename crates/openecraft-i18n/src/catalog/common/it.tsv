@@ -330,6 +330,7 @@ Junction box with terminals three-phase	Scatola di derivazione con morsetti trif
 Key	Chiave
 Key of the setting, e.g. project.warn_moved or warn_moved	Chiave dell'impostazione, ad es. project.warn_moved o warn_moved
 Kind	Tipo
+Label	Etichetta
 Language	Lingua
 Languages	Lingue
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Indice di abbagliamento (UGR) massimo ammesso, da 10 a 40; 0: quello dell'uso
@@ -528,6 +529,7 @@ Orientation	Orientamento
 Other	Altro
 Other aspect	Altro aspetto
 Outer diameter	Diametro esterno
+Outline	Contorno
 Output	Uscita
 Output file; without it the content is returned	File di output; se omesso, viene restituito il contenuto
 Output voltage (V)	Tensione di uscita (V)

@@ -28,7 +28,11 @@ fn every_kind() -> Project {
     });
     let label = crate::model::panel::ItemLabel { size: Some(3.0), ..Default::default() };
     let item = crate::model::panel::PanelItem { label, ..Default::default() };
-    prj.layout.enclosures.push(crate::model::panel::Enclosure { items: vec![item], ..Default::default() });
+    let room_text = crate::model::panel::RoomText { of: crate::model::panel::RoomTextOf::Wall(0), label: crate::model::panel::ItemLabel { size: Some(3.0), ..Default::default() } };
+    prj.layout.enclosures.push(crate::model::panel::Enclosure { items: vec![item], plan_texts: vec![room_text], ..Default::default() });
+    let text = crate::model::field::FieldText { size: 0.5, ..Default::default() };
+    prj.field.segments.push(crate::model::field::Segment { text, ..Default::default() });
+    prj.field.places.push(crate::model::field::Place::default());
     let pg = &mut prj.pages[0];
     pg.wires.push(Wire { labels: vec![WireLabel::default()], ..Default::default() });
     pg.report = Some(ReportPart { frozen: Some(PageTable::default()), ..Default::default() });
@@ -85,8 +89,10 @@ fn every_kind_of_text_size_is_visited() {
     // text, property, wire label; own symbol: text, field, property block; title block; report
     // form: size, header, row; scheme; frame; stamp; layer; page template: text, property, wire
     // label, symbol definition; placement scheme: entry, pin labels, contact image; standard:
-    // frame, page template (4); tag block of the page symbol; label of a panel item.
-    assert_eq!(sizes(&mut every_kind()).len(), 35);
+    // frame, page template (4); tag block of the page symbol; label of a panel item; text of the
+    // floor plan of a room; name of a segment of the plant layout (the tag of a place left as
+    // drawn is none).
+    assert_eq!(sizes(&mut every_kind()).len(), 37);
 }
 
 #[test]
@@ -134,6 +140,7 @@ fn every_size_of_the_model_is_known() {
         ("model.rs", 5),                   // installation plan tag, room, legend: font sizes in pt; PlacedProp, TextItem
         ("model/arrangement.rs", 2),       // ArrangedText, TagText
         ("model/panel.rs", 1),             // ItemLabel
+        ("model/field.rs", 1),             // FieldText
         ("model/forms.rs", 4),             // Stamp, ReportForm::text_size, FormItem::Text; FormItem::Qr is no text
         ("model/graphics.rs", 1),          // Layer::text_size
         ("model/report_blocks.rs", 1),     // PageTable::text_size

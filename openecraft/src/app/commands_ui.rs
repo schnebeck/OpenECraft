@@ -152,7 +152,10 @@ impl App {
             Cmd::ResetBasePoint => self.page_id().is_some_and(|id| self.editor.coords.base_on(id).is_some()),
             // The keys reach the page of the main window, as for Enter coordinates.
             Cmd::KeyboardCursor => self.cmd_enabled(Cmd::SetBasePoint) && self.shell.windows.find(self.active_doc).is_none(),
-            Cmd::TextMode if self.active_doc == Pane::LayoutView => self.panel_ui.view == crate::panel_ui::View::Front && !self.panel_ui.in_room && !self.closed,
+            Cmd::TextMode if self.active_doc == Pane::LayoutView => {
+                let view = self.panel_ui.view;
+                ((view == crate::panel_ui::View::Front && !self.panel_ui.in_room) || (view == crate::panel_ui::View::Plan && self.panel_ui.in_room)) && !self.closed
+            }
             Cmd::TextMode => pages > 0 && self.active_doc.is_page() && !self.closed,
             _ => true,
         }

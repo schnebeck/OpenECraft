@@ -4,7 +4,7 @@ fn field() -> Field {
     Field {
         nodes: vec![Node { id: 1, x: 1.0, ..Default::default() }],
         segments: vec![Segment { id: 2, length: 3.0, ..Default::default() }],
-        places: vec![Place { tag: "+CAB1".into(), node: 1, drop: 0.5 }],
+        places: vec![Place { tag: "+CAB1".into(), node: 1, drop: 0.5, ..Default::default() }],
         outlines: vec![Outline { id: 3, points: vec![[0.0, 0.0], [1.0, 2.0]], ..Default::default() }],
         bonds: vec![Bond { id: 4, length: 2.0, ..Default::default() }],
         ..Default::default()

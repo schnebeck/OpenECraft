@@ -1432,7 +1432,6 @@ KiCad board imported as device {} on page {}: {} connection points	Placa do KiCa
 KiCad import failed: {}	Falha na importação do KiCad: {}
 KiCad netlist	Netlist do KiCad
 LM Studio (on this computer)	LM Studio (neste computador)
-Label	Rótulo
 Label (grey)	Rótulo (cinza)
 Label field	Campo de rótulo
 Labeling scheme	Esquema de etiquetagem
@@ -1991,7 +1990,6 @@ Outer walls	Paredes externas
 Outgoing point	Ponto de saída
 Outlets	Tomadas
 Outlets, switches, heating	Tomadas, interruptores, aquecimento
-Outline	Contorno
 Outlines	Contornos
 Output bytes	Bytes de saída
 Output failed: {}	Falha na emissão: {}

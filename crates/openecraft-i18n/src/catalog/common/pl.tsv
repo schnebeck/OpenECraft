@@ -334,6 +334,7 @@ Junction box with terminals three-phase	Puszka rozgałęźna z zaciskami trójfa
 Key	Klucz
 Key of the setting, e.g. project.warn_moved or warn_moved	Klucz ustawienia, np. project.warn_moved lub warn_moved
 Kind	Rodzaj
+Label	Etykieta
 Language	Język
 Languages	Języki
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Największy dopuszczalny wskaźnik olśnienia (UGR), od 10 do 40; 0: wartość dla przeznaczenia
@@ -532,6 +533,7 @@ Orientation	Orientacja
 Other	Inne
 Other aspect	Inny aspekt
 Outer diameter	Średnica zewnętrzna
+Outline	Obrys
 Output	Wyjście
 Output file; without it the content is returned	Plik wyjściowy; bez niego zwracana jest zawartość
 Output voltage (V)	Napięcie wyjściowe (V)

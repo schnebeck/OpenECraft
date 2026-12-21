@@ -28,8 +28,8 @@ fn plant() -> (Project, [u64; 4], [u64; 4]) {
     let f1 = segment(&mut prj, "F1", j, m, SegmentKind::Free);
     let l1 = segment(&mut prj, "L1", cab, d, SegmentKind::Ladder);
     let l2 = segment(&mut prj, "L2", d, j, SegmentKind::Ladder);
-    prj.field.places.push(Place { tag: "+CAB1".into(), node: cab, drop: 0.0 });
-    prj.field.places.push(Place { tag: "-M1".into(), node: m, drop: 1.0 });
+    prj.field.places.push(Place { tag: "+CAB1".into(), node: cab, drop: 0.0, ..Default::default() });
+    prj.field.places.push(Place { tag: "-M1".into(), node: m, drop: 1.0, ..Default::default() });
     (prj, [cab, j, m, d], [t1, f1, l1, l2])
 }
 
@@ -41,7 +41,7 @@ fn planned(prj: &Project) -> Plan {
 fn bonding_points_and_conductors() {
     let (mut prj, _, s) = plant();
     let outline = prj.new_id();
-    prj.field.outlines.push(Outline { id: outline, name: "+M1".into(), points: vec![[8.0, -2.0], [12.0, -2.0], [12.0, 2.0], [8.0, 2.0]], conductive: true });
+    prj.field.outlines.push(Outline { id: outline, name: "+M1".into(), points: vec![[8.0, -2.0], [12.0, -2.0], [12.0, 2.0], [8.0, 2.0]], conductive: true, ..Default::default() });
     let names: Vec<String> = bonding::names(&prj).into_iter().map(|(n, _)| n).collect();
     assert_eq!(names, vec!["MET", "+CAB1", "+M1", "T1", "L1", "L2"]);
     // Not checked before any bonding is planned.

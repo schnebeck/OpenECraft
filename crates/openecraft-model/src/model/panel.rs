@@ -923,6 +923,9 @@ pub struct Enclosure {
     /// Rooms: walls inside the room.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub inner_walls: Vec<InnerWall>,
+    /// Rooms: the texts of the floor plan that text mode moved, turned or formatted.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub plan_texts: Vec<RoomText>,
     /// Rooms: id of the level of a building the room is on, 0 for none; `site` is then
     /// measured in the building's floor plan and the room stands on the level's floor.
     #[serde(skip_serializing_if = "is_zero")]
@@ -1116,6 +1119,30 @@ pub struct PanelItem {
     /// them; by default the drawing places and sizes it.
     #[serde(skip_serializing_if = "ItemLabel::is_auto")]
     pub label: ItemLabel,
+}
+
+/// A text of the floor plan of a room as text mode left it: `label.offset` is the point the
+/// text is aligned at from its automatic place (mm of the room), `label.size` its height in mm
+/// of the room (unset: as high on the screen at every zoom as the floor plan draws it); it has
+/// no box width.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RoomText {
+    pub of: RoomTextOf,
+    #[serde(default)]
+    pub label: ItemLabel,
+}
+
+/// Which text of the floor plan of a room a [`RoomText`] is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum RoomTextOf {
+    /// Number and length of the wall with this index.
+    Wall(u16),
+    /// Number and length of the inner wall with this id.
+    Inner(u64),
+    /// The name of the cabinet (enclosure) with this id standing in the room.
+    Cabinet(u64),
+    /// The tag (or part number) of the item with this id standing on the floor.
+    Item(u64),
 }
 
 /// Place and look of the label of a panel item, as far as the user set them; what is not
@@ -1755,6 +1782,7 @@ impl Default for Enclosure {
             room: 0,
             outline: Vec::new(),
             inner_walls: Vec::new(),
+            plan_texts: Vec::new(),
             level: 0,
             planes: Vec::new(),
             ratings: Default::default(),

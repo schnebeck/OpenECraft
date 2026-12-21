@@ -14,8 +14,8 @@ fn app_with_plant() -> (App, egui::Context, [u64; 2]) {
     let (cab, m, segment, outline, bond, accessory) = (prj.new_id(), prj.new_id(), prj.new_id(), prj.new_id(), prj.new_id(), prj.new_id());
     prj.field.nodes = vec![Node { id: cab, name: "CAB".into(), ..Default::default() }, Node { id: m, x: 20.0, z: 3.0, ..Default::default() }];
     prj.field.segments = vec![Segment { id: segment, a: cab, b: m, width: 200.0, height: 60.0, ..Default::default() }];
-    prj.field.places = vec![Place { tag: "+CAB1".into(), node: cab, drop: 0.0 }, Place { tag: "-M1".into(), node: m, drop: 1.0 }];
-    prj.field.outlines = vec![Outline { id: outline, name: "+M1".into(), points: vec![[0.0, 0.0], [5.0, 0.0], [5.0, 5.0]], conductive: true }];
+    prj.field.places = vec![Place { tag: "+CAB1".into(), node: cab, drop: 0.0, ..Default::default() }, Place { tag: "-M1".into(), node: m, drop: 1.0, ..Default::default() }];
+    prj.field.outlines = vec![Outline { id: outline, name: "+M1".into(), points: vec![[0.0, 0.0], [5.0, 0.0], [5.0, 5.0]], conductive: true, ..Default::default() }];
     prj.field.bonds = vec![Bond { id: bond, a: "MET".into(), b: "+M1".into(), cross_section: "6".into(), ..Default::default() }];
     prj.field.accessories = vec![Accessory { id: accessory, cable: "-W1".into(), count: 2, ..Default::default() }];
     app.replace_project(prj, None);
@@ -137,8 +137,8 @@ fn plant() -> (Session, [u64; 6]) {
         Segment { id: ids[3], name: "T1".into(), a: ids[0], b: ids[1], width: 200.0, height: 60.0, ..Default::default() },
         Segment { id: ids[4], name: "F1".into(), a: ids[1], b: ids[2], kind: SegmentKind::Free, ..Default::default() },
     ];
-    prj.field.places = vec![Place { tag: "+CAB1".into(), node: ids[0], drop: 0.0 }, Place { tag: "-M1".into(), node: ids[2], drop: 1.0 }];
-    prj.field.outlines = vec![Outline { id: ids[5], name: "+M1".into(), points: vec![[0.0, 0.0], [5.0, 0.0], [5.0, 5.0]], conductive: true }];
+    prj.field.places = vec![Place { tag: "+CAB1".into(), node: ids[0], drop: 0.0, ..Default::default() }, Place { tag: "-M1".into(), node: ids[2], drop: 1.0, ..Default::default() }];
+    prj.field.outlines = vec![Outline { id: ids[5], name: "+M1".into(), points: vec![[0.0, 0.0], [5.0, 0.0], [5.0, 5.0]], conductive: true, ..Default::default() }];
     prj.field.bonds = vec![Bond { id: bond, a: "MET".into(), b: "+M1".into(), cross_section: "6".into(), ..Default::default() }];
     prj.field.accessories = vec![Accessory { id: accessory, cable: "-W1".into(), count: 2, ..Default::default() }];
     (Session::new(prj, None), [ids[0], ids[1], ids[2], ids[3], ids[4], ids[5]])
@@ -324,7 +324,7 @@ fn a_row_whose_id_another_row_has_is_refused_and_the_plugin_removes_an_outline_b
     // An outline named like the id of another goes by its id.
     let mut prj = project(&session);
     let second = prj.new_id();
-    prj.field.outlines.push(Outline { id: second, name: outline.to_string(), points: vec![[0.0, 0.0]; 3], conductive: false });
+    prj.field.outlines.push(Outline { id: second, name: outline.to_string(), points: vec![[0.0, 0.0]; 3], conductive: false, ..Default::default() });
     let mut named = Session::new(prj, None);
     one_step(&mut named, Step::RemoveOutline(0, outline));
     assert_eq!(named.prj.field.outlines.iter().map(|o| o.id).collect::<Vec<_>>(), [second]);
@@ -340,7 +340,7 @@ fn a_place_whose_tag_has_blanks_around_it_is_removed_and_never_another() {
     assert_eq!(blanks.prj.field.places.iter().map(|p| p.tag.as_str()).collect::<Vec<_>>(), ["+CAB1"]);
     // Another place answers to the same tag: neither is removed.
     let node = prj.field.places[0].node;
-    prj.field.places.push(Place { tag: "-M1".into(), node, drop: 0.0 });
+    prj.field.places.push(Place { tag: "-M1".into(), node, drop: 0.0, ..Default::default() });
     let mut clash = Session::new(prj, None);
     let error = refused(&mut clash, &plugins(), Step::RemovePlace(1, " -M1 ".into()));
     assert!(error.contains("-M1"), "{error}");

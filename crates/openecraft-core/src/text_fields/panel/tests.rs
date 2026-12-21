@@ -39,24 +39,3 @@ fn a_label_is_moved_turned_sized_wrapped_and_reset() {
     assert!(item(&prj, 0, 1).unwrap().label.is_auto());
     assert!(!reset(&mut prj, 0, 1));
 }
-
-#[test]
-fn discard_takes_a_label_back_to_how_it_was_kept_reset_to_the_drawing() {
-    let mut prj = sample();
-    place(&mut prj, 0, 1, P::default(), p(0.0, -40.0));
-    let mut snap = LabelSnapshot::take(&prj, 0, &BTreeSet::from([1]));
-    let kept = item(&prj, 0, 1).unwrap().label.clone();
-    place(&mut prj, 0, 1, p(0.0, -40.0), p(10.0, 0.0));
-    set_format(&mut prj, 0, 1, &Format { angle: Some(45.0), ..Format::default() });
-    assert!(snap.changed(&prj, 0, 1));
-    assert!(snap.discard(&mut prj, 0, 1));
-    assert_eq!(item(&prj, 0, 1).unwrap().label, kept);
-    assert!(!snap.changed(&prj, 0, 1));
-    // An item added later is kept as it is then.
-    set_format(&mut prj, 0, 2, &Format { size: Some(9.0), ..Format::default() });
-    snap.add(&prj, 0, &BTreeSet::from([1, 2]));
-    reset(&mut prj, 0, 2);
-    assert!(snap.discard(&mut prj, 0, 2));
-    assert_eq!(item(&prj, 0, 2).unwrap().label.size, Some(9.0));
-    assert!(reset(&mut prj, 0, 1) && item(&prj, 0, 1).unwrap().label.is_auto());
-}

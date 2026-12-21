@@ -575,6 +575,22 @@ part number of an accessory), which are dragged on the grid of the layout, turne
 given a box width, formatted, discarded and reset in the same way; the pages of the layout
 draw them so.
 
+The other drawn views have the same text mode, from a *Text mode* button of their own or
+Shift + T over the drawing: the symbol editor (the texts, fields and attribute blocks of
+the symbol: place, height, alignment and angle), the title block editor (the texts of the
+title block, fixed and with placeholders: place, height, bold, italic, alignment and angle)
+and the plant layout of field wiring (the names of the outlines and segments and the tags
+of the places: place, height, bold, italic and angle, the height in metres of the plant).
+Frames, handles, turning steps, the bar, Ctrl + click, frames around several, Tab, the
+arrow keys and *Discard* work as above; the texts of a symbol and of a title block have no
+automatic place, so their bar has no *Reset*.
+
+In the floor plan of a room *Edit › Text mode* (Shift + T) frames the numbers and lengths of
+the walls and inner walls, the names of the cabinets standing in it and the tags of the
+parts on its floor: place, height, bold, italic and angle, with *Discard* and *Reset*. A text
+given a height keeps it in mm of the room; the others stay as high on the screen at every
+zoom.
+
 ## Find
 
 **Find** (*Home › Find…*, `Ctrl+F`): searches the whole project (page names and

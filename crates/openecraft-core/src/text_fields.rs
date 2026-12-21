@@ -16,7 +16,11 @@ use crate::symbols::{Anchor, SymbolDef};
 use openecraft_i18n::{tr, tr_fmt};
 use std::collections::BTreeSet;
 
+pub mod form;
 pub mod panel;
+pub mod plant;
+pub mod room;
+pub mod symbol;
 
 /// Which text of its symbol or wire a field is.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -39,6 +43,9 @@ pub enum FieldKey {
     Core(CoreText),
     /// The label of an item of a layout view (see [`panel`]).
     ItemLabel,
+    /// A text kept as an element of a drawing by itself (see [`symbol`] and [`form`]) or a
+    /// name of the plant layout ([`plant`]): the owner tells which.
+    Element,
 }
 
 /// A text field of a symbol or wire as the page shows it.
@@ -218,7 +225,7 @@ pub fn origin(prj: &Project, idx: &Index, page_i: usize, owner: u64, key: FieldK
         FieldKey::OnlyPin => offset(pin(0).map(|l| l.pos - s.pos - s.pin_text.as_ref().map_or_else(P::default, |a| a.offset)).unwrap_or_default()),
         FieldKey::Intr(t) => offset(def.as_deref().map(|d| intr_place(d, s, t).offset).unwrap_or_default()),
         FieldKey::ContactImage => offset(def.as_deref().and_then(|d| render::contact_image(prj, idx, page_i, d, s)).map(|c| c.origin - s.pos).unwrap_or_default()),
-        FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel => Origin::default(),
+        FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel | FieldKey::Element => Origin::default(),
     }
 }
 
@@ -273,7 +280,7 @@ pub fn place(prj: &mut Project, idx: &Index, page_i: usize, owner: u64, key: Fie
                         }
                     }
                 }
-                FieldKey::Prop(_) | FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel => {}
+                FieldKey::Prop(_) | FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel | FieldKey::Element => {}
             }
         }
     }
@@ -348,7 +355,7 @@ pub fn format_of(prj: &Project, page_i: usize, owner: u64, key: FieldKey) -> For
                 width: Some(t.width),
             }
         }
-        FieldKey::Core(_) | FieldKey::Label(_) | FieldKey::ItemLabel => Format::default(),
+        FieldKey::Core(_) | FieldKey::Label(_) | FieldKey::ItemLabel | FieldKey::Element => Format::default(),
     }
 }
 
@@ -429,7 +436,7 @@ pub fn set_format(prj: &mut Project, page_i: usize, owner: u64, key: FieldKey, f
             t.angle = f.angle.map_or(t.angle, normal_angle);
             t.width = f.width.map_or(t.width, |v| v.max(0.0));
         }),
-        FieldKey::Core(_) | FieldKey::ItemLabel => return false,
+        FieldKey::Core(_) | FieldKey::ItemLabel | FieldKey::Element => return false,
     }
     format_of(prj, page_i, owner, key) != before
 }
@@ -482,7 +489,7 @@ pub fn reset(prj: &mut Project, page_i: usize, owner: u64, key: FieldKey) -> boo
                 FieldKey::OnlyPin => s.pin_label = None,
                 FieldKey::Intr(IntrText::Label) => s.label_place = None,
                 FieldKey::Intr(IntrText::Xref) => s.xref_place = None,
-                FieldKey::Prop(_) | FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel => {}
+                FieldKey::Prop(_) | FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel | FieldKey::Element => {}
             }
         }
     }

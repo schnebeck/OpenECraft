@@ -39,7 +39,7 @@ impl Run {
     }
 
     fn label(&self, id: u64) -> TextField {
-        self.ui.text.as_ref().and_then(|t| t.fields.iter().find(|f| f.owner == id)).cloned().expect("label shown")
+        self.ui.text.as_ref().and_then(|t| t.mode.fields.iter().find(|f| f.owner == id)).cloned().expect("label shown")
     }
 
     fn click(&mut self, at: Pos2, m: Modifiers) {
@@ -71,12 +71,12 @@ fn text_mode_shows_the_labels_of_the_selection_a_label_is_dragged_on_the_grid_an
     assert!(r.ui.set_text_mode(&r.prj, true));
     r.frame(vec![], Modifiers::default());
     let f = r.label(1);
-    assert_eq!(r.ui.text.as_ref().unwrap().fields.len(), 1, "only the labels of the selection");
+    assert_eq!(r.ui.text.as_ref().unwrap().mode.fields.len(), 1, "only the labels of the selection");
     let at = r.screen(f.bounds.center());
     r.drag(at, at + vec2(12.0, -31.0));
     let l = r.item_label(1);
     assert_eq!(l.offset, Some(p(10.0, -30.0)), "on the grid of the layout");
-    assert_eq!(r.ui.text.as_ref().unwrap().active, vec![1]);
+    assert_eq!(r.ui.text.as_ref().unwrap().mode.active, vec![1]);
     r.frame(vec![Event::Key { key: Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::default() }], Modifiers::default());
     assert!(!r.ui.text_mode());
 }
@@ -92,23 +92,45 @@ fn several_labels_turn_together_discard_takes_them_back_and_reset_to_the_drawing
     r.frame(vec![], Modifiers::default());
     r.click(r.screen(r.label(1).bounds.center()), Modifiers::default());
     r.click(r.screen(r.label(3).bounds.center()), Modifiers::COMMAND);
-    assert_eq!(r.ui.text.as_ref().unwrap().active, vec![1, 3]);
+    assert_eq!(r.ui.text.as_ref().unwrap().mode.active, vec![1, 3]);
     // The turning handle of the one clicked last turns both by as much.
     let v = r.ui.view_2d(SCREEN, &r.prj.layout.enclosures[0]);
-    let (_, (_, knob, pivot), _) = r.ui.label_handles(&v).expect("handles");
+    let (to_screen, to_world) = (move |q: P| v.screen(q), |_: Pos2| P::default());
+    let screen = crate::text_host::Screen { to_screen: &to_screen, to_world: &to_world };
+    let (_, (_, knob, pivot), _) = r.ui.text.as_ref().unwrap().mode.handles(&screen).expect("handles");
     r.drag(knob, r.screen(pivot) + vec2(-60.0, 0.0));
     for id in [1, 3] {
         let a = r.item_label(id).angle.unwrap_or(0.0);
         assert!((a - 90.0).abs() <= 2.0, "{id}: {a}");
     }
-    // Discard: as they were when text mode began, or when the item joined it.
-    let ei = 0;
-    let t = r.ui.text.clone().unwrap();
-    for id in [1, 3] {
-        assert!(t.snapshot.changed(&r.prj, ei, id));
-        assert!(t.snapshot.discard(&mut r.prj, ei, id));
-        assert!(r.item_label(id).is_auto());
+    // Discard (in the bar): as they were when text mode began, or when the item joined it.
+    {
+        let mut prj = openecraft_core::engine::CopyOnWrite::direct(&mut r.prj);
+        let owners = BTreeSet::from([1, 3]);
+        let mut host = Labels { prj: &mut prj, ei: 0, face: Face::Plate, inside: false, owners: &owners };
+        let mode = r.ui.text.as_ref().unwrap().mode.clone();
+        for id in [1, 3] {
+            assert!(mode.changed(&host, id));
+            mode.discard(&mut host, id);
+            assert!(!mode.changed(&host, id));
+        }
     }
-    labels::set_format(&mut r.prj, ei, 1, &Format { size: Some(8.0), ..Format::default() });
-    assert!(labels::reset(&mut r.prj, ei, 1) && r.item_label(1).is_auto());
+    for id in [1, 3] {
+        assert!(r.item_label(id).is_auto(), "{id}: {:?}", r.item_label(id));
+    }
+    labels::set_format(&mut r.prj, 0, 1, &Format { size: Some(8.0), ..Format::default() });
+    assert!(labels::reset(&mut r.prj, 0, 1) && r.item_label(1).is_auto());
+}
+
+#[test]
+fn text_mode_begins_in_the_floor_plan_of_a_room_without_a_selection_and_in_the_front_view_with_one() {
+    let mut prj = Project::default();
+    let room = openecraft_core::panel::new_room(&mut prj, "+R1", 4000.0, 3000.0, 2500.0);
+    prj.layout.enclosures.push(room);
+    let mut ui = PanelUi { enclosure: 0, view: View::Plan, in_room: true, ..PanelUi::default() };
+    assert!(ui.set_text_mode(&prj, true) && ui.text_mode());
+    assert!(ui.set_text_mode(&prj, false) && !ui.text_mode());
+    ui.view = View::Front;
+    ui.in_room = false;
+    assert!(!ui.set_text_mode(&prj, true), "nothing selected");
 }

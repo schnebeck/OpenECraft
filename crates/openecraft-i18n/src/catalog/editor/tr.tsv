@@ -1440,7 +1440,6 @@ KiCad board imported as device {} on page {}: {} connection points	KiCad kartı 
 KiCad import failed: {}	KiCad içe aktarma başarısız oldu: {}
 KiCad netlist	KiCad net listesi
 LM Studio (on this computer)	LM Studio (bu bilgisayarda)
-Label	Yazı
 Label (grey)	Yazı (gri)
 Label field	Yazı alanı
 Labeling scheme	Etiketleme şeması
@@ -2001,7 +2000,6 @@ Outer walls	Dış duvarlar
 Outgoing point	Çıkan nokta
 Outlets	Prizler
 Outlets, switches, heating	Prizler, anahtarlar, ısıtma
-Outline	Dış hat
 Outlines	Dış hatlar
 Output bytes	Çıkış baytları
 Output failed: {}	Çıktı başarısız oldu: {}

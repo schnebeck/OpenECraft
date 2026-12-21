@@ -37,6 +37,9 @@ pub struct Place {
     pub node: u64,
     /// Length from the node to the device or into the enclosure, metres.
     pub drop: f32,
+    /// Its tag as the plant layout shows it.
+    #[serde(skip_serializing_if = "FieldText::is_auto")]
+    pub text: FieldText,
 }
 
 /// A stretch of the route network between two nodes.
@@ -63,6 +66,9 @@ pub struct Segment {
     pub length: f32,
     /// Bend radius of the carrier in mm (drag chains); 0 = none.
     pub bend_radius: f32,
+    /// Its name (and fill) as the plant layout shows it.
+    #[serde(skip_serializing_if = "FieldText::is_auto")]
+    pub text: FieldText,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -90,6 +96,40 @@ pub struct Outline {
     pub points: Vec<[f32; 2]>,
     /// Conductive frame that must be connected to the equipotential bonding.
     pub conductive: bool,
+    /// Its name as the plant layout shows it.
+    #[serde(skip_serializing_if = "FieldText::is_auto")]
+    pub text: FieldText,
+}
+
+/// The name of an outline, a segment or a place as text mode of the plant layout leaves it:
+/// moved, turned, sized, bold, italic. Unset: where and as the plant layout draws it by itself.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FieldText {
+    /// From its automatic place, metres of the plant.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<[f32; 2]>,
+    /// Degrees, counter-clockwise, about the point it is aligned at.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub angle: f32,
+    /// Text height in metres of the plant; 0: the height the plant layout gives it.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub size: f32,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub bold: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub italic: bool,
+}
+
+impl FieldText {
+    /// Nothing set by hand.
+    pub fn is_auto(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+fn is_zero(v: &f32) -> bool {
+    *v == 0.0
 }
 
 /// A bonding conductor between two bonding points (names of [`points`]).

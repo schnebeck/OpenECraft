@@ -330,6 +330,7 @@ Junction box with terminals three-phase	Üç fazlı klemensli buat
 Key	Anahtar
 Key of the setting, e.g. project.warn_moved or warn_moved	Ayarın anahtarı, ör. project.warn_moved veya warn_moved
 Kind	Tür
+Label	Yazı
 Language	Dil
 Languages	Diller
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	İzin verilen en büyük kamaşma değerlendirmesi (UGR), 10 ila 40; 0: kullanımınki
@@ -528,6 +529,7 @@ Orientation	Yön
 Other	Diğer
 Other aspect	Diğer yön
 Outer diameter	Dış çap
+Outline	Dış hat
 Output	Çıkış
 Output file; without it the content is returned	Çıktı dosyası; verilmezse içerik döndürülür
 Output voltage (V)	Çıkış gerilimi (V)

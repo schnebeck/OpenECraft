@@ -12,6 +12,8 @@ use openecraft_core::render::Ink;
 use openecraft_core::params::Text;
 use openecraft_core::symbols::Anchor;
 use crate::handles::{Handle, Handles, Turn};
+use openecraft_canvas::text_host::{Screen, TextHost};
+use openecraft_core::text_fields::{self, Format, TextField};
 use egui::{vec2, PointerButton, Pos2, RichText, Sense, Stroke};
 use openecraft_core::grips::form as form_grips;
 
@@ -52,6 +54,8 @@ pub struct FormsUi {
     pub typed_name: Option<TypedName>,
     /// The field of `typed_name` had the focus in this frame.
     pub typed_seen: bool,
+    /// Text mode of the title block being edited (`openecraft_canvas::text_host`); None: off.
+    pub texts: Option<openecraft_canvas::text_host::TextMode>,
 }
 
 /// The text typed into the name field `field` of the project `project` (its window) over the stored name `old`: the
@@ -193,7 +197,7 @@ impl FormsUi {
     }
 
     pub fn busy(&self) -> bool {
-        self.drag.is_some() || self.grip.is_some() || self.turning.is_some()
+        self.drag.is_some() || self.grip.is_some() || self.turning.is_some() || self.texts.as_ref().is_some_and(|t| t.dragging())
     }
 
     /// A file was chosen for the selected image element.
@@ -404,26 +408,106 @@ pub fn sort_editor(ui: &mut egui::Ui, form: &mut ReportForm, headers: &[&str], t
     edit
 }
 
+/// The text elements of a title block in text mode, drawn with the values of a page (`value`).
+/// They have no automatic place to go back to: Discard takes them back to how they were when
+/// text mode began.
+struct FormTexts<'a> {
+    items: &'a mut Vec<FormItem>,
+    value: &'a dyn Fn(&str) -> String,
+}
+
+impl TextHost for FormTexts<'_> {
+    fn fields(&self) -> Vec<TextField> {
+        text_fields::form::fields(self.items, self.value)
+    }
+    fn origin(&self, id: u64) -> P {
+        self.items.get(id as usize).map_or(P::default(), text_fields::form::origin)
+    }
+    fn place(&mut self, id: u64, from: P, delta: P) {
+        if let Some(it) = self.items.get_mut(id as usize) {
+            text_fields::form::place(it, from + delta);
+        }
+    }
+    fn format_of(&self, id: u64) -> Format {
+        self.items.get(id as usize).map_or(Format::default(), text_fields::form::format_of)
+    }
+    fn set_format(&mut self, id: u64, f: &Format) {
+        if let Some(it) = self.items.get_mut(id as usize) {
+            text_fields::form::set_format(it, f);
+        }
+    }
+    fn reset(&mut self, _: u64) {}
+    fn resets(&self) -> bool {
+        false
+    }
+    fn grid(&self) -> f32 {
+        0.5
+    }
+    fn keep(&self, id: u64) -> Option<String> {
+        self.items.get(id as usize).and_then(|it| serde_json::to_string(it).ok())
+    }
+    fn restore(&mut self, id: u64, kept: &str) {
+        if let (Ok(back), Some(it)) = (serde_json::from_str::<FormItem>(kept), self.items.get_mut(id as usize)) {
+            *it = back;
+        }
+    }
+}
+
+/// The button of text mode above the editable title block (also Shift+T over it).
+fn text_mode_button(ui: &mut egui::Ui, fu: &mut FormsUi) {
+    let on = fu.texts.is_some();
+    if ui.selectable_label(on, tr("Text mode")).on_hover_text(tr("Shows the texts of the title block to place, turn and format them (Shift+T); Esc ends")).clicked() {
+        fu.texts = if on { None } else { Some(Default::default()) };
+    }
+}
+
 /// Title block drawn with the values of the current page; with `edit` its items
-/// can be picked and dragged. Gives whether one was moved.
+/// can be picked and dragged, or in text mode its texts placed and formatted. Gives whether
+/// one was changed.
 pub fn preview(ui: &mut egui::Ui, fu: &mut FormsUi, prj: &Project, page: usize, form: &mut Form, edit: bool) -> bool {
+    if edit {
+        text_mode_button(ui, fu);
+    } else {
+        fu.texts = None;
+    }
     let width = ui.available_width().clamp(400.0, 1400.0);
     let zoom = width / forms::AREA_W;
     let (resp, painter) = ui.allocate_painter(vec2(width, forms::AREA_H * zoom + 8.0), Sense::click_and_drag());
     let pal = Palette::new(ui.visuals().dark_mode);
     painter.rect_filled(resp.rect, 2.0, pal.paper);
     let origin = resp.rect.min + vec2(0.0, 4.0);
-    let moved = edit && pick(fu, &resp, ui, &mut form.items, origin, zoom);
+    let (to_screen, to_world) = (move |q: P| origin + vec2(q.x, q.y) * zoom, move |s: Pos2| p((s.x - origin.x) / zoom, (s.y - origin.y) / zoom));
+    let screen = Screen { to_screen: &to_screen, to_world: &to_world };
+    let value = |t: &str| forms::fill(t, prj, page);
+    if edit && resp.hovered() && ui.input(|i| i.modifiers.shift_only() && i.key_pressed(egui::Key::T)) && !ui.ctx().egui_wants_keyboard_input() {
+        fu.texts = if fu.texts.is_some() { None } else { Some(Default::default()) };
+    }
+    let before = form.items.clone();
+    if let (true, Some(t)) = (edit, fu.texts.as_mut()) {
+        let mut host = FormTexts { items: &mut form.items, value: &value };
+        t.update(&host);
+        let out = t.input(ui, &resp, resp.rect, &screen, &mut host, resp.hovered() || resp.has_focus());
+        if let Some(click) = out.leave {
+            fu.texts = None;
+            fu.item = click.and_then(|q| form.items.iter().enumerate().map(|(i, it)| (i, it.distance(q))).filter(|(_, d)| *d <= 6.0 / zoom).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(i, _)| i));
+        }
+    } else if edit {
+        pick(fu, &resp, ui, &mut form.items, origin, zoom);
+    }
+    let moved = form.items != before;
     load_pictures(ui.ctx(), fu, prj, &form.items);
     let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: Some(&fu.textures), links: Vec::new() };
     forms::draw_at(&mut d, form, prj, page, p(0.0, 0.0), 1.0);
     image_outlines(&painter, &pal, &form.items, prj, origin, zoom);
-    if let Some(item) = fu.item.and_then(|i| form.items.get(i)) {
+    if let Some(item) = fu.item.filter(|_| fu.texts.is_none()).and_then(|i| form.items.get(i)) {
         // Also when its condition hides it on this page.
         let ctx = forms::Context { logo: prj.info.logo.as_ref(), page_type: None, value: &|t| forms::fill(t, prj, page) };
         mark_selected(&painter, &pal, item, origin, zoom, &|s| forms::draw_items(s, std::slice::from_ref(item), p(0.0, 0.0), 1.0, &ctx));
     }
-    if edit {
+    if let (true, Some(t)) = (edit, fu.texts.as_mut()) {
+        let mut host = FormTexts { items: &mut form.items, value: &value };
+        t.draw(ui, &painter, &pal, resp.rect, &screen, &mut host);
+    } else if edit {
         draw_handles(ui, fu, &form.items, (&painter, &pal), (origin, zoom), resp.hover_pos());
     }
     moved

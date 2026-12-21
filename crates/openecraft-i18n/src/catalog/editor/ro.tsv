@@ -1432,7 +1432,6 @@ KiCad board imported as device {} on page {}: {} connection points	Placă KiCad 
 KiCad import failed: {}	Importul KiCad nu a reușit: {}
 KiCad netlist	Listă de conexiuni KiCad
 LM Studio (on this computer)	LM Studio (pe acest computer)
-Label	Etichetă
 Label (grey)	Etichetă (gri)
 Label field	Câmp de etichetă
 Labeling scheme	Schemă de marcare
@@ -1991,7 +1990,6 @@ Outer walls	Pereți exteriori
 Outgoing point	Punct de ieșire
 Outlets	Prize
 Outlets, switches, heating	Prize, întrerupătoare, încălzire
-Outline	Contur
 Outlines	Contururi
 Output bytes	Octeți de ieșire
 Output failed: {}	Transmiterea nu a reușit: {}

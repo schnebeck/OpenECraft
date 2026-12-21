@@ -7,6 +7,7 @@ use openecraft_core::geom::{p, P};
 use openecraft_core::grips::polygon;
 use crate::handles::Turn;
 use openecraft_core::routing3d::Class;
+use openecraft_core::text_fields::{plant, Format};
 use egui::vec2;
 
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
@@ -85,6 +86,8 @@ pub struct FieldUi {
     pub pan: egui::Vec2,
     pub fitted: bool,
     pub tag: String,
+    /// Text mode of the plant layout (`openecraft_canvas::text_host`); None: off.
+    pub texts: Option<openecraft_canvas::text_host::TextMode>,
 }
 
 impl Default for FieldUi {
@@ -105,6 +108,50 @@ impl Default for FieldUi {
             pan: vec2(40.0, 40.0),
             fitted: false,
             tag: String::new(),
+            texts: None,
+        }
+    }
+}
+
+/// The names of the plant layout in text mode (`openecraft_core::text_fields::plant`), drawn at
+/// [`UNITS`] drawing units a metre.
+pub struct PlantTexts<'a> {
+    pub field: &'a mut openecraft_core::field::Field,
+    pub plan: &'a openecraft_core::field::Plan,
+}
+
+impl openecraft_canvas::text_host::TextHost for PlantTexts<'_> {
+    fn fields(&self) -> Vec<openecraft_core::text_fields::TextField> {
+        plant::fields(self.field, self.plan, UNITS)
+    }
+    fn origin(&self, id: u64) -> P {
+        plant::origin(self.field, id, UNITS)
+    }
+    fn place(&mut self, id: u64, from: P, delta: P) {
+        plant::place(self.field, id, from + delta, UNITS);
+    }
+    fn format_of(&self, id: u64) -> Format {
+        plant::format_of(self.field, self.plan, id, UNITS)
+    }
+    fn set_format(&mut self, id: u64, f: &Format) {
+        plant::set_format(self.field, id, f, UNITS);
+    }
+    fn reset(&mut self, id: u64) {
+        plant::reset(self.field, id);
+    }
+    fn owner_point(&self, id: u64, _: P) -> Option<P> {
+        plant::owner_point(self.field, id, UNITS)
+    }
+    fn grid(&self) -> f32 {
+        0.1 * UNITS
+    }
+    fn keep(&self, id: u64) -> Option<String> {
+        let t = openecraft_core::field::draw::TextOf::from_key(id).text(self.field)?;
+        serde_json::to_string(t).ok()
+    }
+    fn restore(&mut self, id: u64, kept: &str) {
+        if let Ok(back) = serde_json::from_str(kept) {
+            plant::edit_text(self.field, id, |t| *t = back);
         }
     }
 }

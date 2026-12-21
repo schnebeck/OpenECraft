@@ -650,6 +650,23 @@ eines Zubehörs), die ebenso im Raster des Aufbaus gezogen, gedreht, in der Grö
 mit Kastenbreite versehen, formatiert, verworfen und zurückgesetzt werden; die Seiten des
 Aufbaus zeichnen sie so.
 
+Die anderen gezeichneten Ansichten haben denselben Textmodus, über eine eigene Schaltfläche
+*Textmodus* oder Umschalt + T über der Zeichnung: der Symboleditor (Texte, Felder und
+Attributblöcke des Symbols: Ort, Höhe, Ausrichtung und Winkel), der Schriftfeldeditor (die
+Texte des Schriftfelds, feste und mit Platzhaltern: Ort, Höhe, fett, kursiv, Ausrichtung
+und Winkel) und das Anlagenlayout der Feldverdrahtung (die Namen der Konturen und
+Abschnitte und die Kennzeichen der Plätze: Ort, Höhe, fett, kursiv und Winkel, die Höhe in
+Metern der Anlage). Rahmen, Griffe, Drehschritte, die Leiste, Strg + Klick, Rahmen um
+mehrere, Tab, die Pfeiltasten und *Verwerfen* wirken wie oben; die Texte eines Symbols und
+eines Schriftfelds haben keinen automatischen Ort, ihre Leiste hat darum kein
+*Zurücksetzen*.
+
+Im Grundriss eines Raums rahmt *Bearbeiten › Textmodus* (Umschalt + T) die Nummern und
+Längen der Wände und Innenwände, die Namen der darin stehenden Schaltschränke und die
+Kennzeichen der Teile auf seinem Boden: Ort, Höhe, fett, kursiv und Winkel, mit *Verwerfen*
+und *Zurücksetzen*. Ein Text mit gesetzter Höhe behält sie in mm des Raums; die anderen
+bleiben bei jedem Zoom gleich hoch auf dem Bildschirm.
+
 ## Suchen
 
 **Suchen** (*Start › Suchen…*, `Strg+F`): durchsucht das ganze Projekt (Seitennamen und
