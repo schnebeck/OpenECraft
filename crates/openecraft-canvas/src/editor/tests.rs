@@ -3175,15 +3175,95 @@ fn text_mode_moves_one_field_on_the_grid_and_several_together() {
     let tag_from = text_fields::origin(&prj, &Index::build(&prj), 0, 7, FieldKey::Tag, &[]).offset;
     let at = tag.bounds.center();
     drag(&mut ed, &ctx, &mut prj, 0, at, at + p(7.0, 3.0));
-    assert_eq!(prj.pages[0].symbols[0].tag_offset, Some(tag_from + p(8.0, 4.0)), "snapped to the grid of 4 mm");
-    assert_eq!(prj.pages[0].wires[0].labels[0].offset, p(8.0, 2.0), "the other field moves with it");
+    let near = |a: P, b: P| assert!(a.dist(b) < 0.01, "{a:?} {b:?}");
+    // The text taken hold of lands on the grid of the page, wherever it stood before.
+    assert!(tag.baseline.dist(tag.baseline.snap(4.0)) > 0.1, "off the grid before: {:?}", tag.baseline);
+    // Taken hold of, the tag is set down in its place first, left-aligned there.
+    let down = {
+        let mut prj = prj.clone();
+        prj.pages[0].symbols[0].tag_offset = Some(tag_from);
+        let def = prj.symbol("coil").unwrap();
+        openecraft_core::render::tag_block_baseline(&prj, &Index::build(&prj), 0, &def, &prj.pages[0].symbols[0]).0
+    };
+    assert!((down.y - tag.baseline.y).abs() < 0.01 && down.x < tag.baseline.x - 3.0, "{down:?} {:?}", tag.baseline);
+    let to = (down + p(7.0, 3.0)).snap(4.0);
+    near(field(&ed, 7, FieldKey::Tag).baseline, to);
+    let delta = prj.pages[0].symbols[0].tag_offset.unwrap() - tag_from;
+    near(delta, to - down);
+    near(prj.pages[0].wires[0].labels[0].offset, p(0.0, -2.0) + delta);
     assert_eq!(prj.pages[0].symbols[0].pos, p(100.0, 100.0), "the symbol stays");
     // Alt: free placement.
     let at = field(&ed, 9, FieldKey::Label(0)).bounds.center();
+    let from = prj.pages[0].wires[0].labels[0].offset;
     ed.text_active.clear();
     ready(&mut ed, &ctx, &mut prj);
     drag_with(&mut ed, &ctx, &mut prj, 0, at, at + p(5.3, 0.0), Modifiers::ALT);
-    assert!((prj.pages[0].wires[0].labels[0].offset.x - 13.3).abs() < 0.05, "{:?}", prj.pages[0].wires[0].labels[0].offset);
+    let moved = prj.pages[0].wires[0].labels[0].offset - from;
+    assert!((moved.x - 5.3).abs() < 0.05, "{moved:?}");
+}
+
+/// Texts of different objects, each off the grid by another amount, share the grid of the page.
+#[test]
+fn texts_of_different_objects_dragged_in_text_mode_line_up_on_the_page_grid() {
+    let mut prj = texts_sample();
+    prj.pages[0].symbols[0].tag_offset = Some(p(-13.3, -5.7));
+    let mut other = coil(8, p(140.0, 100.0), "-K2");
+    other.tag_offset = Some(p(-11.1, -4.2));
+    prj.pages[0].symbols.push(other);
+    let ctx = egui::Context::default();
+    let mut ed = Editor { selection: BTreeSet::from([7, 8]), ..Default::default() };
+    ed.set_text_mode(true);
+    ready(&mut ed, &ctx, &mut prj);
+    for id in [7, 8] {
+        let f = field(&ed, id, FieldKey::Tag);
+        let at = f.bounds.center();
+        let to = p(f.baseline.x, 72.0) + p(1.0, 1.0);
+        drag(&mut ed, &ctx, &mut prj, 0, at, at + (to - f.baseline));
+        ed.text_active.clear();
+    }
+    let (a, b) = (field(&ed, 7, FieldKey::Tag).baseline, field(&ed, 8, FieldKey::Tag).baseline);
+    for q in [a, b] {
+        assert!(q.dist(q.snap(4.0)) < 0.01, "on the grid of 4 mm: {q:?}");
+    }
+    assert!((a.y - b.y).abs() < 0.01, "on one line: {a:?} {b:?}");
+}
+
+/// Texts at an angle share the grid of the page turned by it: separate texts dragged roughly
+/// onto one slanted line stand on one baseline, also after an arrow key along it.
+#[test]
+fn slanted_texts_of_different_objects_line_up_on_the_turned_page_grid() {
+    let mut prj = texts_sample();
+    prj.pages[0].symbols[0].tag_offset = Some(p(-13.3, -5.7));
+    let mut other = coil(8, p(140.0, 100.0), "-K2");
+    other.tag_offset = Some(p(-11.1, -4.2));
+    prj.pages[0].symbols.push(other);
+    for id in [7, 8] {
+        text_fields::set_format(&mut prj, 0, id, FieldKey::Tag, &text_fields::Format { angle: Some(30.0), ..Default::default() });
+    }
+    let ctx = egui::Context::default();
+    let mut ed = Editor { selection: BTreeSet::from([7, 8]), ..Default::default() };
+    ed.set_text_mode(true);
+    ready(&mut ed, &ctx, &mut prj);
+    // A line of the grid turned by 30°, along and across the text.
+    let along = |t: f32| openecraft_core::text::rotate(p(t, 0.0), 30.0);
+    // Far enough from where the text stands that the press becomes a drag.
+    let start = crate::text_frames::snap_turned(field(&ed, 7, FieldKey::Tag).baseline + p(-12.0, -8.0), 4.0, 30.0);
+    for (id, t, off) in [(7, 0.0, p(0.7, -0.6)), (8, 40.0, p(-0.5, 0.8))] {
+        let f = field(&ed, id, FieldKey::Tag);
+        let at = f.bounds.center();
+        ed.text_active.clear();
+        drag(&mut ed, &ctx, &mut prj, 0, at, at + (start + along(t) + off - f.baseline));
+    }
+    let across = |a: P, b: P| openecraft_core::text::rotate(b - a, -30.0);
+    let ends = |ed: &Editor| (field(ed, 7, FieldKey::Tag).baseline, field(ed, 8, FieldKey::Tag).baseline);
+    let (a, b) = ends(&ed);
+    let d = across(a, b);
+    assert!(d.y.abs() < 0.01 && (d.x - 40.0).abs() < 0.01, "on one slanted baseline: {d:?}");
+    // The arrow key goes one step along the baseline.
+    frame(&mut ed, &ctx, &mut prj, 0, vec![key(Key::ArrowRight)]);
+    ready(&mut ed, &ctx, &mut prj);
+    let step = across(b, ends(&ed).1);
+    assert!(step.dist(p(4.0, 0.0)) < 0.01, "{step:?}");
 }
 
 #[test]
@@ -3464,9 +3544,14 @@ fn several_fields_given_a_handle_by_ctrl_click_move_together_when_one_is_clicked
     assert_eq!(ed.text_active.last(), Some(&hs[1]));
     drag(&mut ed, &ctx, &mut prj, 0, grab, grab + p(8.0, 4.0));
     ready(&mut ed, &ctx, &mut prj);
+    // The baseline of the one taken hold of is on the grid, the others moved by as much.
+    let base = field(&ed, hs[1].0, hs[1].1).baseline;
+    assert!(base.dist(base.snap(4.0)) < 0.01, "{base:?}");
+    let by = field(&ed, hs[1].0, hs[1].1).bounds.center() - before[1];
+    assert!(by.dist(p(8.0, 4.0)) < 3.0, "{by:?}");
     for (h, b) in hs.iter().zip(&before) {
         let now = field(&ed, h.0, h.1).bounds.center();
-        assert!((now - *b - p(8.0, 4.0)).len() < 0.6, "{h:?}: {b:?} -> {now:?}");
+        assert!((now - *b - by).len() < 0.6, "{h:?}: {b:?} -> {now:?}");
     }
 }
 
@@ -3479,6 +3564,8 @@ fn the_turning_handle_and_the_format_bar_act_on_every_field_with_a_handle() {
     let h = ed.field_handles(&prj, 0, SCREEN).expect("handles on the field clicked last");
     assert_eq!(h.handle, hs[2]);
     let (_, knob, pivot) = h.turn.expect("a turning handle");
+    let baselines = |ed: &Editor| hs.iter().map(|h| field(ed, h.0, h.1).baseline).collect::<Vec<P>>();
+    let before = baselines(&ed);
     let to = ed.w2s(SCREEN, pivot) + vec2(-80.0, 0.0);
     frame(&mut ed, &ctx, &mut prj, 0, vec![Event::PointerMoved(knob)]);
     frame(&mut ed, &ctx, &mut prj, 0, vec![button(knob, true)]);
@@ -3490,10 +3577,55 @@ fn the_turning_handle_and_the_format_bar_act_on_every_field_with_a_handle() {
         let a = text_fields::format_of(&prj, 0, h.0, h.1).angle.unwrap();
         assert!((a - 90.0).abs() <= 2.0, "{h:?} turned to {a}");
     }
+    // They turn as a group: each baseline goes round the middle of the frame around them, on the grid.
+    ready(&mut ed, &ctx, &mut prj);
+    for ((h, b), now) in hs.iter().zip(&before).zip(baselines(&ed)) {
+        let to = crate::text_frames::turned(*b, pivot, 90.0);
+        assert!(now.dist(to) < 0.05, "{h:?}: {b:?} -> {now:?}, not {to:?}");
+    }
     // The format bar sets a value on all of them (each that has the setting).
     for h in hs {
         text_fields::set_format(&mut prj, 0, h.0, h.1, &text_fields::Format { size: Some(4.0), ..Default::default() });
     }
     let merged = crate::text_frames::merged(hs.iter().map(|h| text_fields::format_of(&prj, 0, h.0, h.1)));
     assert_eq!((merged.size, merged.anchor.is_some(), merged.layer.is_some()), (Some(4.0), true, true));
+}
+
+/// A text stands on the screen on the baseline the exports draw it on, straight and turned.
+#[test]
+fn a_text_stands_on_the_baseline_of_the_exports() {
+    let ctx = egui::Context::default();
+    openecraft_ui::fonts::install(&ctx, &[]);
+    let input = RawInput { screen_rect: Some(SCREEN), ..Default::default() };
+    let zoom = 20.0;
+    let at = p(10.0, 15.0);
+    for v in [VAnchor::Top, VAnchor::Middle, VAnchor::Bottom] {
+        for angle in [0.0, 30.0] {
+            let style = TextStyle { angle, ..TextStyle::plain(2.5, Anchor::Left, v) };
+            let mut stands = None;
+            // The first frame loads the fonts.
+            for _ in 0..2 {
+                ctx.run_ui(input.clone(), |ui| {
+                    let pal = Palette::new(false);
+                    let painter = ui.painter().clone();
+                    let mut d = EguiDraw { painter: &painter, origin: Pos2::ZERO, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
+                    d.styled_text(at, "HK1", &style, Ink::Line);
+                    let layer = ui.layer_id();
+                    let shapes: Vec<EShape> = ui.ctx().graphics(|g| g.get(layer).map(|l| l.all_entries().map(|c| c.shape.clone()).collect()).unwrap_or_default());
+                    stands = shapes.iter().find_map(|s| {
+                        let EShape::Text(t) = s else { return None };
+                        let row = &t.galley.rows[0];
+                        // The lower edge of the letters as they are drawn.
+                        let foot = row.pos.y + row.visuals.mesh_bounds.max.y;
+                        Some(t.pos + Rot2::from_angle(t.angle) * vec2(0.0, foot))
+                    });
+                })
+                .drop_without_applying_deltas();
+            }
+            let (base, _) = render::readability::baseline_of(at, &style);
+            let (stands, base) = (stands.expect("the text is drawn"), pos2(base.x * zoom, base.y * zoom));
+            // Within the soft edge of the letters: 0.1 mm.
+            assert!(stands.distance(base) <= 2.0, "{v:?} {angle}: {stands:?}, not {base:?}");
+        }
+    }
 }

@@ -135,11 +135,6 @@ impl PropHandle {
     }
 }
 
-/// `v` snapped to `step` (0: as it is).
-fn snap_step(v: P, step: f32) -> P {
-    if step > 0.0 { v.snap(step) } else { v }
-}
-
 /// Is `q` inside the area of `corners` (a turned rectangle), or within `tol` of it?
 fn in_corners(corners: &[P; 4], q: P, tol: f32) -> bool {
     let side = |a: P, b: P| (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x);
@@ -169,14 +164,15 @@ enum Drag {
     /// connection point.
     End { start: P, from: P, applied: P, moving: Box<routing::Moving>, lines: snap_lines::SnapLines },
     Box { start: Pos2 },
-    /// Texts dragged on their own, each from its place; `step`: the step the move snaps to
-    /// (0: free).
-    Prop { moving: Vec<(PropHandle, text_fields::Origin)>, start: P, last: Option<P>, step: f32 },
+    /// Texts dragged on their own, each from its place; `step`: the grid `base` snaps to (0:
+    /// free), the baseline point and angle of the text taken hold of (in text mode; the origin: the
+    /// move itself snaps). The others move by as much.
+    Prop { moving: Vec<(PropHandle, text_fields::Origin)>, base: (P, f32), start: P, last: Option<P>, step: f32 },
     /// The turning handle of a text field in text mode, turning as the handle of a symbol does
-    /// ([`crate::handles::Turn`]): `from` is the angle of the field when the drag began, `last`
-    /// the angle it was given last; `others` the other fields with a handle with their angles
-    /// then, turned by as much.
-    FieldTurn { handle: PropHandle, pivot: P, turn: crate::handles::Turn, from: f32, last: f32, others: Vec<(PropHandle, f32)> },
+    /// ([`crate::handles::Turn`]): `from` are the fields with a handle as they were when the drag
+    /// began. One turns about its own place, several as a group about the middle of the `frame`
+    /// around them; `last` is the angle shown, of the one field or by which the group was turned.
+    FieldTurn { pivot: P, turn: crate::handles::Turn, from: Vec<text_frames::Turned<PropHandle, text_fields::Origin>>, frame: Option<[P; 4]>, last: f32 },
     /// A side grip of a text field in text mode: the box width. `fixed`: the other side, `dir`
     /// the direction of the text, `right` the grip on the end of the text; `others`: the other
     /// fields with a handle, which get the same width.
@@ -367,6 +363,20 @@ pub struct EguiDraw<'a> {
     pub links: Vec<(R, usize)>,
 }
 
+/// Top of a laid out text of the height `size` (in points of the screen) relative to its
+/// anchor: its baseline is where the exports draw it ([`render::baseline`]), not where the
+/// line height of the screen font would put it.
+fn text_top(galley: &egui::Galley, size: f32, v: VAnchor) -> f32 {
+    match galley.rows.as_slice() {
+        [row] if !row.glyphs.is_empty() => size * render::baseline(v) - row.pos.y - row.glyphs[0].pos.y,
+        _ => match v {
+            VAnchor::Top => 0.0,
+            VAnchor::Middle => -galley.size().y / 2.0,
+            VAnchor::Bottom => -galley.size().y,
+        },
+    }
+}
+
 impl EguiDraw<'_> {
     fn w2s(&self, q: P) -> Pos2 {
         let x = self.mirror.map(|m| m - q.x).unwrap_or(q.x);
@@ -470,11 +480,7 @@ impl Draw for EguiDraw<'_> {
                 Anchor::Center => -size.x / 2.0,
                 Anchor::Right => -size.x,
             },
-            match st.v {
-                VAnchor::Top => 0.0,
-                VAnchor::Middle => -size.y / 2.0,
-                VAnchor::Bottom => -size.y,
-            },
+            text_top(&galley, st.size * self.zoom, st.v),
         );
         // egui turns clockwise; the text's angle is counter-clockwise.
         let angle = -st.angle.to_radians();
@@ -1791,7 +1797,7 @@ impl Editor {
             let galley = ui.painter().layout_no_wrap(l.text.clone(), FontId::proportional(openecraft_core::text_height::em(render::SMALL_SIZE, openecraft_core::text_height::UBUNTU_LIGHT_CAP) * self.zoom), Color32::WHITE);
             let size = galley.size() / self.zoom;
             let dx = match l.anchor { Anchor::Left => 0., Anchor::Center => -size.x / 2., Anchor::Right => -size.x };
-            let dy = match l.v { VAnchor::Top => 0., VAnchor::Middle => -size.y / 2., VAnchor::Bottom => -size.y };
+            let dy = text_top(&galley, render::SMALL_SIZE * self.zoom, l.v) / self.zoom;
             let min = l.pos + p(dx, dy);
             (l.wire, l.which, R::from_points(min, min + p(size.x, size.y)))
         }).collect();
@@ -1886,7 +1892,7 @@ impl Editor {
         } else if self.tool.is_review() {
             self.review_mouse(&resp, world, &mut out);
         } else if editable && self.text_mode {
-            self.text_mouse(ui, &resp, prj, idx, page_i, rect, world, &mut out);
+            self.text_mouse(ui, &resp, prj, an, idx, page_i, rect, world, &mut out);
         } else if editable {
             self.mouse(ui, &resp, prj, page_i, rect, world, snapped, an, idx, &mut out);
         } else if resp.dnd_hover_payload::<PartDrag>().is_some() {
@@ -3189,26 +3195,12 @@ impl Editor {
                     *last = Some(at);
                 }
             }
-            (Drag::Prop { moving, start, last, step }, Some(w)) if *last != Some(snap_step(w - *start, *step)) => {
-                let delta = snap_step(w - *start, *step);
+            (Drag::Prop { moving, base, start, last, step }, Some(w)) if *last != Some(text_frames::drag_delta(*base, w - *start, *step)) => {
+                let delta = text_frames::drag_delta(*base, w - *start, *step);
                 *last = Some(delta);
                 let prj = prj.write_page(page_i);
                 for (h, from) in moving.iter() {
                     text_fields::place(prj, idx, page_i, h.0, h.1, *from, delta);
-                }
-            }
-            (Drag::FieldTurn { handle, pivot, turn, from, last, others }, Some(w)) => {
-                // As the turning handle of a symbol: steps of 15°, of 1° with Alt held.
-                if let Some(by) = turn.to(ui.input(|i| i.modifiers.alt), *pivot, w) {
-                    let to = *from + by;
-                    *last = to;
-                    let f = text_fields::Format { angle: Some(to), ..Default::default() };
-                    let prj = prj.write_page(page_i);
-                    text_fields::set_format(prj, page_i, handle.0, handle.1, &f);
-                    for (h, a) in others.iter() {
-                        let f = text_fields::Format { angle: Some(*a + to - *from), ..Default::default() };
-                        text_fields::set_format(prj, page_i, h.0, h.1, &f);
-                    }
                 }
             }
             (Drag::FieldWidth { handle, origin, fixed, dir, right, width, last, others }, Some(w)) => {
@@ -3270,7 +3262,7 @@ impl Editor {
             } else if let Some(handle) = handle.filter(|h| h.is_wire() || self.selection.len() == 1) {
                 let from = text_fields::origin(prj, idx, page_i, handle.0, handle.1, &self.core_labels);
                 if handle.is_wire() { self.selection = BTreeSet::from([handle.id()]); }
-                self.drag = Drag::Prop { moving: vec![(handle, from)], start: ow, last: None, step: 0.5 };
+                self.drag = Drag::Prop { moving: vec![(handle, from)], base: (P::default(), 0.0), start: ow, last: None, step: 0.5 };
             } else if let Some(id) = hit {
                 if !self.selection.contains(&id) {
                     if !shift {

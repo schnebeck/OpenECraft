@@ -89,7 +89,7 @@ pub mod readability;
 mod report_graphics;
 pub mod revision_marks;
 
-pub use interruption::{interruption_places, interruption_text_bounds, interruption_xref, is_vertical_point, side_places, turned_places, IntrText};
+pub use interruption::{interruption_places, interruption_text_bounds, interruption_text_style, interruption_xref, is_vertical_point, side_places, turned_places, IntrText};
 pub use pin_labels::{pin_label_places, pin_label_stacks, stack_head, PinLabelPlace};
 
 pub use crate::draw::SYMBOL_W;
@@ -1766,6 +1766,26 @@ pub fn tag_block_corners(prj: &Project, idx: &Index, page_i: usize, def: &Symbol
             Some([b.min, p(b.max.x, b.min.y), b.max, p(b.min.x, b.max.y)])
         }
     }
+}
+
+/// The baseline of the first line of the tag block of a placed symbol
+/// ([`readability::baseline_of`]).
+pub fn tag_block_baseline(prj: &Project, idx: &Index, page_i: usize, def: &SymbolDef, s: &SymbolInst) -> (P, f32) {
+    let (lines, side) = tag_block_layout(prj, idx, page_i, def, s);
+    let sizes: Vec<f32> = lines.iter().map(|l| l.size).collect();
+    if let Some(t) = &s.tag_text {
+        if let Some((q, _, style)) = styled_tag_block(def, s, lines, side, t).0.first() {
+            return readability::baseline_of(*q, style);
+        }
+    }
+    let (x, y, anchor) = tag_block_origin(def, s, &sizes, side);
+    let size = sizes.first().copied().unwrap_or(TAG_SIZE);
+    readability::baseline_of(p(x, y + size * 0.675), &TextStyle::plain(size, anchor, VAnchor::Middle))
+}
+
+/// The baseline of the first text of the contact image `image` of `s`.
+pub fn contact_image_baseline(prj: &Project, s: &SymbolInst, image: &ContactImage) -> Option<(P, f32)> {
+    readability::first_baseline(|d| draw_contact_image(d, prj, false, s.contact_text.as_ref(), image, Ink::Text))
 }
 
 /// Approximate area of the tag block (tag, function text and cross references) of a

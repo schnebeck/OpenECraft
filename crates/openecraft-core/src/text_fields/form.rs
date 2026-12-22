@@ -19,12 +19,14 @@ pub fn fields(items: &[FormItem], value: &dyn Fn(&str) -> String) -> Vec<TextFie
         .enumerate()
         .filter_map(|(i, it)| {
             let FormItem::Text { pos, text, size, anchor, label, bold, italic, angle, .. } = it else { return None };
-            let drawn = readability::drawn_frame(|d| forms::draw_items(d, std::slice::from_ref(it), P::default(), 1.0, &ctx));
+            let draw = |d: &mut dyn crate::render::Draw| forms::draw_items(d, std::slice::from_ref(it), P::default(), 1.0, &ctx);
+            let drawn = readability::drawn_frame(draw);
             let style = TextStyle { angle: *angle, bold: *bold, italic: *italic, ..TextStyle::plain(*size, *anchor, VAnchor::Middle) };
             let corners = drawn.unwrap_or_else(|| readability::empty_frame(*pos, &style));
             let name = if *label { tr("Label") } else { tr("Text") };
             let name = if text.chars().count() > 24 { name.to_string() } else { format!("{name}: {text}") };
-            Some(field(i as u64, FieldKey::Element, name, value(text), corners, drawn.is_none()))
+            let base = readability::first_baseline(draw).unwrap_or_else(|| readability::baseline_of(*pos, &style));
+            Some(field(i as u64, FieldKey::Element, name, value(text), corners, drawn.is_none(), base))
         })
         .collect()
 }

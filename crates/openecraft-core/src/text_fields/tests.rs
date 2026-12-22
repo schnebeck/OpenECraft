@@ -262,3 +262,56 @@ fn move_by_moves_a_field_from_where_it_is_now() {
     move_by(&mut prj, 0, 9, FieldKey::Label(0), p(0.0, 4.0));
     assert_eq!(prj.pages[0].wires[0].labels[0].offset, WireLabel::default().offset + p(0.0, 4.0));
 }
+
+/// The baselines of the texts of page 0 as the exports draw them.
+fn drawn_baselines(prj: &Project) -> Vec<(String, (P, f32))> {
+    use crate::render::{Draw, Ink};
+    #[derive(Default)]
+    struct Rec(Vec<(String, (P, f32))>);
+    impl Draw for Rec {
+        fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
+        fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
+        fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+        fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, v: VAnchor, ink: Ink) {
+            self.styled_text(pos, text, &TextStyle::plain(size, h, v), ink);
+        }
+        fn styled_text(&mut self, pos: P, shown: &str, style: &TextStyle, _: Ink) {
+            self.0.push((shown.to_string(), baseline_of(pos, style)));
+        }
+    }
+    let an = Analysis::build(prj);
+    let mut rec = Rec::default();
+    render::draw_page(&mut rec, prj, &an.index, &an, 0, &render::Opts::default());
+    rec.0
+}
+
+/// The baseline of a field is that of the text drawn, not taken from the frame: texts of every
+/// kind and height brought onto one grid line stand on one line.
+#[test]
+fn the_baseline_of_every_kind_of_field_is_the_one_its_text_is_drawn_on() {
+    let mut prj = sample();
+    prj.pages[0].symbols[0].values.insert("device.description".into(), "Pump".into());
+    prj.pages[0].symbols.push(SymbolInst { id: 20, sym: "no".into(), pos: p(180.0, 100.0), tag: "-K1".into(), pins: vec!["13".into(), "14".into()], ..Default::default() });
+    prj.pages[0].symbols.push(SymbolInst { id: 21, sym: "intr".into(), pos: p(200.0, 40.0), label: "L1".into(), ..Default::default() });
+    prj.pages[0].wires.push(Wire { id: 22, a: p(40.0, 160.0), b: p(120.0, 160.0), cable: "-W1".into(), core: "1".into(), ..Default::default() });
+    prj.fix_next_id();
+    let check = |prj: &Project, want: &[FieldKey]| {
+        let an = Analysis::build(prj);
+        let cores = render::core_labels(prj, 0);
+        let f = fields(prj, &an.index, (&an.netlist, &an.open), 0, &BTreeSet::from([7, 9, 20, 21, 22]), &cores);
+        let drawn = drawn_baselines(prj);
+        for k in want {
+            assert!(f.iter().any(|f| f.key == *k && !f.empty), "{k:?} in {:?}", f.iter().map(|f| (f.key, f.empty)).collect::<Vec<_>>());
+        }
+        for f in f.iter().filter(|f| !f.empty) {
+            assert!(drawn.iter().any(|(_, (q, a))| q.dist(f.baseline) < 0.002 && *a == f.angle), "{:?} {:?} at {:?} in {drawn:?}", f.key, f.text, f.baseline);
+        }
+    };
+    let kinds = [FieldKey::Tag, FieldKey::Pin(0), FieldKey::ContactImage, FieldKey::Intr(IntrText::Label), FieldKey::Label(0), FieldKey::Core(CoreText::Core), FieldKey::Core(CoreText::Cable)];
+    check(&prj, &kinds);
+    // Turned and in another height and alignment.
+    for (id, key) in [(7, FieldKey::Tag), (7, FieldKey::Pin(0)), (7, FieldKey::Prop(0)), (21, FieldKey::Intr(IntrText::Label)), (9, FieldKey::Label(0))] {
+        set_format(&mut prj, 0, id, key, &Format { angle: Some(90.0), size: Some(4.0), anchor: Some(Anchor::Center), ..Format::default() });
+    }
+    check(&prj, &kinds);
+}

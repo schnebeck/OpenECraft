@@ -9,7 +9,7 @@ use crate::editor::Palette;
 use egui::{pos2, vec2, Align2, FontId, Key, Painter, Pos2, Rect, Shape, Stroke};
 use openecraft_core::geom::{p, P};
 use openecraft_core::symbols::Anchor;
-use openecraft_core::text_fields::Format;
+use openecraft_core::text_fields::{Format, TextField};
 use openecraft_i18n::tr;
 
 /// Length of the stem of the turning handle, screen pixels.
@@ -60,6 +60,56 @@ pub fn turn_handle(c: [Pos2; 4]) -> (Pos2, Pos2) {
 /// text (true).
 pub fn side_grips(c: [Pos2; 4]) -> Vec<(Pos2, bool)> {
     vec![(c[0] + (c[3] - c[0]) / 2.0, false), (c[1] + (c[2] - c[1]) / 2.0, true)]
+}
+
+/// Air between the texts of a group and the frame around them, screen pixels.
+pub const GROUP_AIR: f32 = 8.0;
+
+/// A text of a turning: the angle it had when the turning began (None: it keeps none and stays
+/// upright), the point that goes round then ([`turning_point`]) and its place.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Turned<K, O> {
+    pub key: K,
+    pub angle: Option<f32>,
+    pub at: P,
+    pub origin: O,
+}
+
+/// The middle of the frame with the corners `c`.
+pub fn middle(c: &[P; 4]) -> P {
+    (c[0] + c[1] + c[2] + c[3]) * 0.25
+}
+
+/// The point of `f` that goes round when a group is turned: that of its baseline; the middle of
+/// a text that keeps no angle (`turns` false) and stays upright.
+pub fn turning_point(f: &TextField, turns: bool) -> P {
+    if turns { f.baseline } else { middle(&f.corners) }
+}
+
+/// What a group is turned about: the grid point nearest to the middle of the `frame` around it,
+/// so that a quarter turn takes baselines on the grid to the grid again.
+pub fn group_pivot(frame: &[P; 4], grid: f32) -> P {
+    let m = middle(frame);
+    if grid > 0.0 { m.snap(grid) } else { m }
+}
+
+/// `q` turned about `pivot` by `deg` degrees, counter-clockwise on the page.
+pub fn turned(q: P, pivot: P, deg: f32) -> P {
+    pivot + openecraft_core::text::rotate(q - pivot, deg)
+}
+
+/// The upright frame around the frames of several texts, `air` wider on every side: they turn
+/// together about its middle.
+pub fn group_frame(corners: impl IntoIterator<Item = [P; 4]>, air: f32) -> [P; 4] {
+    let mut r = openecraft_core::geom::R::nothing();
+    corners.into_iter().flatten().for_each(|q| r.extend(q));
+    let r = r.expand(air);
+    [r.min, p(r.max.x, r.min.y), r.max, p(r.min.x, r.max.y)]
+}
+
+/// Draws the frame around a group of texts.
+pub fn draw_group(painter: &Painter, pal: &Palette, c: [Pos2; 4]) {
+    painter.add(egui::Shape::closed_line(c.to_vec(), Stroke::new(1.0, pal.selected.gamma_multiply(0.7))));
 }
 
 /// Draws the turning handle (`on`: under the pointer or turning; `degrees`: shown while it
@@ -218,9 +268,31 @@ pub fn next_line(v: f32, grid: f32, sign: f32) -> f32 {
     if sign < 0.0 { (k - 1e-3).floor() * grid } else { (k + 1e-3).ceil() * grid }
 }
 
-/// How far the arrow keys pressed this frame move fields whose first baseline starts at `at`:
-/// each onto the next line of `grid` in its direction, with Alt by 0.1 mm.
-pub fn arrow_delta(ui: &egui::Ui, at: P, grid: f32) -> P {
+/// The turn of the grid of texts at `angle`, from -45° to 45°: a grid is the same every quarter
+/// turn, so that upright texts and those at 90° have the grid of the page itself.
+fn grid_turn(angle: f32) -> f32 {
+    (angle + 45.0).rem_euclid(90.0) - 45.0
+}
+
+/// The point nearest to `q` of the grid of texts at `angle`: the grid of the page turned about
+/// the origin of the page. All texts at one angle share it, whatever they belong to, so that
+/// their baselines line up at any angle.
+pub fn snap_turned(q: P, step: f32, angle: f32) -> P {
+    let (o, a) = (P::default(), grid_turn(angle));
+    if a == 0.0 { q.snap(step) } else { turned(turned(q, o, -a).snap(step), o, a) }
+}
+
+/// How far a text at `angle` with the point `base` of its first baseline goes when it is dragged
+/// by `by`: onto the nearest point of its grid ([`snap_turned`]), wherever it stood before
+/// (`step` 0: just `by`).
+pub fn drag_delta((base, angle): (P, f32), by: P, step: f32) -> P {
+    if step > 0.0 { snap_turned(base + by, step, angle) - base } else { by }
+}
+
+/// How far the arrow keys pressed this frame move fields with the point `at` of their first baseline:
+/// each onto the next line of its grid in that direction, with Alt by 0.1 mm. The grid of a
+/// text at `angle` is turned with it ([`snap_turned`]): the keys go along and across the baseline.
+pub fn arrow_delta(ui: &egui::Ui, (at, angle): (P, f32), grid: f32) -> P {
     let pressed: Vec<(Key, bool)> = ui.input(|i| {
         i.events
             .iter()
@@ -230,7 +302,8 @@ pub fn arrow_delta(ui: &egui::Ui, at: P, grid: f32) -> P {
             })
             .collect()
     });
-    let mut at = at;
+    let turn = grid_turn(angle);
+    let mut at = turned(at, P::default(), -turn);
     let mut delta = P::default();
     for (key, alt) in pressed {
         let (axis_x, sign) = match key {
@@ -245,5 +318,5 @@ pub fn arrow_delta(ui: &egui::Ui, at: P, grid: f32) -> P {
         at = at + step;
         delta = delta + step;
     }
-    delta
+    turned(delta, P::default(), turn)
 }

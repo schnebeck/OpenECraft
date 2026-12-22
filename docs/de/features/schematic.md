@@ -631,8 +631,8 @@ die Texte von Unterbrechungspunkten, den Kontaktspiegel, die platzierten
 Verbindungsbeschriftungen (Nummer, Farbe, Querschnitt, Ader, Kabel) und die Adertexte. Ein
 Feld ohne Wert hat ebenfalls einen Rahmen und zeigt seinen Namen in Grau darüber; ein Klick hinein
 schreibt seinen Wert an Ort und Stelle, ein Doppelklick tut das bei jedem Feld mit einem
-eigenen Wert. Ein Klick gibt einem Feld einen Griff: ziehen verschiebt es im Raster (Alt:
-frei), der Drehgriff dreht es (wie der Griff eines Symbols: in Schritten von 15°, mit Alt um 1°), die
+eigenen Wert. Ein Klick gibt einem Feld einen Griff: beim Ziehen rastet die Grundlinie seiner ersten Zeile auf das Raster der Seite (Alt:
+frei; bei einem schrägen Text dreht sich das Raster mit, so dass Texte mit demselben Winkel fluchten), der Drehgriff dreht es (wie der Griff eines Symbols: in Schritten von 15°, mit Alt um 1°), die
 seitlichen Griffe machen seinen Kasten schmaler oder breiter, und der Text bricht am
 Kasten um. Die Leiste darunter stellt Texthöhe, fett und kursiv, Ausrichtung, Winkel,
 Ebene und Kastenbreite ein, soweit der Text sie hat, und *Zurücksetzen* bringt ihn an
@@ -649,8 +649,9 @@ Auswahl und bleibt an, bis Esc oder *Bearbeiten › Textmodus* ihn beendet (auch
 Werkzeug beendet ihn). Die Plätze werden mit dem Projekt
 gespeichert, so dass jeder Druck und jeder Export sie zeigt.
 
-Mehrere Felder mit Griff werden zusammen verschoben, gedreht (jedes um seinen eigenen Platz,
-um denselben Winkel), auf dieselbe Kastenbreite gebracht und von der Leiste gleich
+Mehrere Felder mit Griff haben einen gemeinsamen Rahmen. Sie werden zusammen verschoben, der
+gegriffene Text rastet dabei auf das Raster; der Drehgriff an diesem Rahmen dreht sie als Gruppe um
+dessen Mitte, der Winkel in der Leiste dreht jedes um seinen eigenen Platz. Sie werden zusammen auf dieselbe Kastenbreite gebracht und von der Leiste gleich
 eingestellt; ein Klick auf eines von ihnen behält die anderen und setzt die Griffe darauf.
 Der Kennzeichenblock hat eine eigene Texthöhe (die übrigen Zeilen im Verhältnis), fett und
 kursiv, Ausrichtung, Winkel und Kastenbreite, und jeder Export zeichnet ihn so.

@@ -30,8 +30,8 @@ pub fn fields(prj: &Project, ei: usize, face: Face, inside: bool, owners: &BTree
         .into_iter()
         .filter(|l| owners.contains(&l.item))
         .map(|l| {
-            let f = field(l.item, FieldKey::ItemLabel, label_name(l.kind).to_string(), l.text.clone(), l.corners(), l.text.is_empty());
-            on_line(f, l.lines.first().map_or(l.centre, |x| x.0), l.style.size)
+            let base = baseline_of(l.lines.first().map_or(l.centre, |x| x.0), &l.style);
+            field(l.item, FieldKey::ItemLabel, label_name(l.kind).to_string(), l.text.clone(), l.corners(), l.text.is_empty(), base)
         })
         .collect();
     reading_order(&mut out);

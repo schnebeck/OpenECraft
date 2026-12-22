@@ -213,6 +213,12 @@ pub(super) fn draw_xref(d: &mut dyn Draw, prj: &Project, idx: &Index, page_i: us
     }
 }
 
+/// How the name or the cross reference at `place` is drawn.
+pub fn interruption_text_style(def: &SymbolDef, t: IntrText, place: TextPlace) -> TextStyle {
+    let size = if t == IntrText::Label { label_size(def) } else { SMALL_SIZE };
+    TextStyle { angle: place.angle, ..TextStyle::plain(size, place.anchor, VAnchor::Middle) }
+}
+
 /// Areas of the name and the cross reference, to pick and drag them.
 pub fn interruption_text_bounds(prj: &Project, idx: &Index, page_i: usize, def: &SymbolDef, s: &SymbolInst) -> Vec<(IntrText, R)> {
     if def.func != Func::Interruption {

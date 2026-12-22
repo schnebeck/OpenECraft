@@ -558,7 +558,7 @@ properties, the connection point designations, the texts of interruption points,
 contact image, the placed wire labels (number, colour, cross-section, core, cable) and the
 cable core texts. A field without a value is framed too and shows its name in grey above it; a
 click into it types its value in place, a double-click does so for any field that holds
-a value of its own. A click gives a field a handle: drag it on the grid (Alt: freely),
+a value of its own. A click gives a field a handle: drag it and the baseline of its first line lands on the grid of the page (Alt: freely; for a text at an angle the grid is turned with it, so that texts at the same angle line up),
 turn it by its turning handle (as the handle of a symbol: steps of 15°, 1° with Alt held), make its box
 narrower or wider by its side grips, and the text wraps at the box. The bar below it
 sets the text height, bold and italic, the alignment, the angle, the layer and the box
@@ -574,7 +574,9 @@ switched on and off: it also begins with nothing selected and stays on until Esc
 *Edit › Text mode* ends it (another tool ends it too). The places are saved with the project, so every
 print and export shows them.
 
-Several fields with a handle move, turn (each about its own place, by the same angle), get
+Several fields with a handle have a frame around them. They move together, the text taken hold
+of landing on the grid; the turning handle on that frame turns them as a group about its middle,
+while the angle in the bar turns each about its own place; they get
 the same box width and take the same setting of the bar together; a click on one of them
 keeps the others and puts the handles on it. The tag block keeps a text height (its other
 lines in proportion), bold and italic, an alignment, an angle and a box width of its own,

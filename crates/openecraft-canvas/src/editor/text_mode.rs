@@ -1,10 +1,11 @@
 //! Text mode (Edit › Text mode) is switched on and off by the user: every text field of the
 //! symbols and wires selected is shown with a dashed frame, an empty one with its name; a click
 //! on another symbol or wire shows its fields instead, a click beside every object none. A click
-//! on a field gives it a handle: it is dragged on the grid (free with Alt), turned by
+//! on a field gives it a handle: it is dragged so that the baseline of its first line lands on
+//! the grid of the page, turned with the text (free with Alt), turned by
 //! its turning handle (steps of 15°, of 1° with Alt, as the handle of a symbol), its box made wider or narrower by its side
 //! grips (the text wraps at it), and formatted in the bar below it; Ctrl-click or a frame
-//! gives several fields a handle, which move together, Ctrl-click on another symbol or wire
+//! gives several fields a handle, which move together and turn as a group, Ctrl-click on another symbol or wire
 //! shows its fields too; the arrow keys move them so that the
 //! baseline of their first line lands on the next grid line (Alt: by 0.1 mm). A click into an empty field, or a
 //! double-click on a field, types its text in place. Tab and Shift+Tab move the handle to the
@@ -15,13 +16,16 @@
 use super::*;
 use openecraft_core::render::CoreLabel;
 
-/// The handles of the single field with a handle: the turning handle (its foot, its knob on
+/// The handles of the field with a handle clicked last: the turning handle (its foot, its knob on
 /// the screen and the middle it turns about) and the side grips (on the screen, and whether
 /// it is the one at the end of the text).
 pub(super) struct FieldHandles {
     pub handle: PropHandle,
     pub turn: Option<(Pos2, Pos2, P)>,
     pub grips: Vec<(Pos2, bool)>,
+    /// The frame around several fields with a handle; the turning handle is on it and turns
+    /// them about its middle.
+    pub group: Option<[P; 4]>,
 }
 
 impl Editor {
@@ -83,23 +87,70 @@ impl Editor {
 
     /// The turning handle and the side grips of the field with a handle clicked last, where the
     /// form the project keeps it in has an angle and a box width; they act on every field with
-    /// a handle.
+    /// a handle. With several the turning handle is on the frame around them.
     pub(super) fn field_handles(&self, prj: &Project, page_i: usize, rect: Rect) -> Option<FieldHandles> {
         let h = *self.text_active.last()?;
         let f = self.field_of(h)?;
         let format = text_fields::format_of(prj, page_i, h.0, h.1);
         let c = f.corners.map(|q| self.w2s(rect, q));
-        let turn = format.angle.map(|_| {
-            let (foot, knob) = text_frames::turn_handle(c);
-            (foot, knob, f.bounds.center())
-        });
+        let group = self.text_group();
+        let turn = if let Some(g) = group {
+            let (foot, knob) = text_frames::turn_handle(g.map(|q| self.w2s(rect, q)));
+            let turns = |h: &PropHandle| text_fields::format_of(prj, page_i, h.0, h.1).angle.is_some();
+            self.text_active.iter().any(turns).then(|| (foot, knob, text_frames::group_pivot(&g, self.grid)))
+        } else {
+            format.angle.map(|_| {
+                let (foot, knob) = text_frames::turn_handle(c);
+                (foot, knob, f.bounds.center())
+            })
+        };
         let grips = if format.width.is_some() { text_frames::side_grips(c) } else { Vec::new() };
-        Some(FieldHandles { handle: h, turn, grips })
+        Some(FieldHandles { handle: h, turn, grips, group })
+    }
+
+    /// The frame around the fields with a handle, turned with them while they are turned; None
+    /// with fewer than two.
+    fn text_group(&self) -> Option<[P; 4]> {
+        if let Drag::FieldTurn { pivot, turn, frame, .. } = &self.drag {
+            return frame.map(|c| c.map(|q| text_frames::turned(q, *pivot, turn.deg)));
+        }
+        let corners: Vec<[P; 4]> = self.text_active.iter().filter_map(|h| self.field_of(*h)).map(|f| f.corners).collect();
+        (corners.len() > 1).then(|| text_frames::group_frame(corners, text_frames::GROUP_AIR / self.zoom))
+    }
+
+    /// The turning handle dragged to `w`: one field turns about its own place, several as a
+    /// group about the middle of the frame around them (on the grid), their baselines each by the same angle; a text that keeps
+    /// no angle goes round with the others and stays upright.
+    fn turn_fields(&mut self, alt: bool, prj: &mut CopyOnWrite<'_>, an: &Analysis, idx: &Index, page_i: usize, w: P) {
+        let Drag::FieldTurn { pivot, turn, from, frame, last } = &mut self.drag else { return };
+        // As the turning handle of a symbol: steps of 15°, of 1° with Alt held.
+        let Some(by) = turn.to(alt, *pivot, w) else { return };
+        let prj = prj.write_page(page_i);
+        let group = frame.is_some();
+        *last = if group { by } else { from.first().and_then(|t| t.angle).unwrap_or(0.0) + by };
+        for t in from.iter() {
+            if group {
+                text_fields::place(prj, idx, page_i, t.key.0, t.key.1, t.origin, P::default());
+            }
+            if let Some(a) = t.angle {
+                text_fields::set_format(prj, page_i, t.key.0, t.key.1, &text_fields::Format { angle: Some(a + by), ..Default::default() });
+            }
+        }
+        if !group {
+            return;
+        }
+        // Each kind of text turns about a point of its own: where its baseline is now is asked again.
+        let owners: BTreeSet<u64> = from.iter().map(|t| t.key.0).collect();
+        let now = text_fields::fields(prj, idx, (&an.netlist, &an.open), page_i, &owners, &self.core_labels);
+        for t in from.iter() {
+            let at = now.iter().find(|f| t.angle.is_some() && f.owner == t.key.0 && f.key == t.key.1).map_or(t.at, |f| f.baseline);
+            text_fields::place(prj, idx, page_i, t.key.0, t.key.1, t.origin, text_frames::turned(t.at, *pivot, by) - at);
+        }
     }
 
     /// The mouse in text mode on a page that can be changed.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn text_mouse(&mut self, ui: &egui::Ui, resp: &egui::Response, prj: &mut CopyOnWrite<'_>, idx: &Index, page_i: usize, rect: Rect, world: Option<P>, out: &mut CanvasOutput) {
+    pub(super) fn text_mouse(&mut self, ui: &egui::Ui, resp: &egui::Response, prj: &mut CopyOnWrite<'_>, an: &Analysis, idx: &Index, page_i: usize, rect: Rect, world: Option<P>, out: &mut CanvasOutput) {
         let (ctrl, alt) = ui.input(|i| (i.modifiers.command || i.modifiers.ctrl, i.modifiers.alt));
         let grip_size = crate::env::grip_size().max(6.0);
         let handles = self.field_handles(prj, page_i, rect);
@@ -109,12 +160,24 @@ impl Editor {
         if resp.drag_started_by(PointerButton::Primary) {
             let origin = ui.input(|i| i.pointer.press_origin()).unwrap_or(rect.center());
             let ow = self.s2w(rect, origin);
-            let turn = handles.as_ref().and_then(|h| h.turn.filter(|(_, knob, _)| knob.distance(origin) <= TURN_HANDLE_HIT).map(|(_, _, pivot)| (h.handle, pivot)));
+            let turn = handles.as_ref().and_then(|h| h.turn.filter(|(_, knob, _)| knob.distance(origin) <= TURN_HANDLE_HIT).map(|(_, _, pivot)| (pivot, h.group)));
             let grip = handles.as_ref().and_then(|h| h.grips.iter().find(|(g, _)| g.distance(origin) <= grip_size).map(|(_, right)| (h.handle, *right)));
-            if let Some((handle, pivot)) = turn {
-                let from = text_fields::format_of(prj, page_i, handle.0, handle.1).angle.unwrap_or(0.0);
-                let others = self.text_active.iter().filter(|h| **h != handle).filter_map(|h| text_fields::format_of(prj, page_i, h.0, h.1).angle.map(|a| (*h, a))).collect();
-                self.drag = Drag::FieldTurn { handle, pivot, turn: crate::handles::Turn::new(pivot, ow), from, last: from, others };
+            if let Some((pivot, frame)) = turn {
+                let from: Vec<_> = self
+                    .text_active
+                    .iter()
+                    .filter_map(|h| {
+                        let angle = text_fields::format_of(prj, page_i, h.0, h.1).angle;
+                        Some(text_frames::Turned {
+                            key: *h,
+                            angle,
+                            at: text_frames::turning_point(self.field_of(*h)?, angle.is_some()),
+                            origin: text_fields::origin(prj, idx, page_i, h.0, h.1, &self.core_labels),
+                        })
+                    })
+                    .collect();
+                let last = if frame.is_some() { 0.0 } else { from.first().and_then(|t| t.angle).unwrap_or(0.0) };
+                self.drag = Drag::FieldTurn { pivot, turn: crate::handles::Turn::new(pivot, ow), from, frame, last };
             } else if let Some((handle, right)) = grip {
                 let Some(f) = self.field_of(handle) else { return };
                 let (c0, c1) = (f.corners[0], f.corners[1]);
@@ -131,14 +194,25 @@ impl Editor {
                     }
                     self.text_active.push(h);
                 }
-                let moving = self.text_active.iter().map(|h| (*h, text_fields::origin(prj, idx, page_i, h.0, h.1, &self.core_labels))).collect();
-                self.drag = Drag::Prop { moving, start: ow, last: None, step: if alt { 0.0 } else { self.grid } };
+                let moving: Vec<_> = self.text_active.iter().map(|h| (*h, text_fields::origin(prj, idx, page_i, h.0, h.1, &self.core_labels))).collect();
+                // Set down by hand a text may stand a little differently (a tag block is then
+                // left-aligned): where it stands is measured with it set down in its place.
+                if let Some((_, from)) = moving.iter().find(|m| m.0 == h) {
+                    text_fields::place(prj.write_page(page_i), idx, page_i, h.0, h.1, *from, P::default());
+                }
+                let now = text_fields::fields(prj, idx, (&an.netlist, &an.open), page_i, &BTreeSet::from([h.0]), &self.core_labels);
+                let base = now.iter().find(|f| f.owner == h.0 && f.key == h.1).map_or((P::default(), 0.0), |f| (f.baseline, f.angle));
+                self.drag = Drag::Prop { moving, base, start: ow, last: None, step: if alt { 0.0 } else { self.grid } };
             } else {
                 self.drag = Drag::Box { start: origin };
             }
         }
         if ui.input(|i| i.pointer.button_down(PointerButton::Primary)) {
-            self.drag_step(ui, prj, idx, page_i, world);
+            if let (Drag::FieldTurn { .. }, Some(w)) = (&self.drag, world) {
+                self.turn_fields(alt, prj, an, idx, page_i, w);
+            } else {
+                self.drag_step(ui, prj, idx, page_i, world);
+            }
         }
         if resp.drag_stopped_by(PointerButton::Primary) {
             let ended = std::mem::replace(&mut self.drag, Drag::None);
@@ -242,6 +316,9 @@ impl Editor {
             text_frames::draw_frame(&painter, pal, &text_frames::Frame { corners, name: &f.name, empty: f.empty, active, hover });
         }
         let Some(h) = self.field_handles(prj, page_i, rect) else { return };
+        if let Some(g) = h.group {
+            text_frames::draw_group(&painter, pal, g.map(|q| self.w2s(rect, q)));
+        }
         let turn = h.turn.map(|(foot, knob, _)| (foot, knob));
         let on = matches!(self.drag, Drag::FieldTurn { .. }) || turn.is_some_and(|(_, knob)| world.is_some_and(|w| self.w2s(rect, w).distance(knob) <= TURN_HANDLE_HIT));
         let degrees = if let Drag::FieldTurn { last, .. } = &self.drag { Some(*last) } else { None };
@@ -377,7 +454,7 @@ impl Editor {
     /// with Alt by 0.1 mm without the grid. Every key press is an edit of its own.
     pub(super) fn text_arrows(&mut self, ui: &egui::Ui, prj: &mut CopyOnWrite<'_>, idx: &Index, page_i: usize) {
         let Some(first) = self.text_active.first().and_then(|h| self.field_of(*h)) else { return };
-        let delta = text_frames::arrow_delta(ui, first.baseline, self.grid);
+        let delta = text_frames::arrow_delta(ui, (first.baseline, first.angle), self.grid);
         if delta == P::default() {
             return;
         }

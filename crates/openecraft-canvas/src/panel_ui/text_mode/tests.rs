@@ -76,8 +76,11 @@ fn text_mode_shows_the_labels_of_the_item_clicked_a_label_is_dragged_on_the_grid
     assert_eq!(r.ui.text.as_ref().unwrap().mode.fields.len(), 1, "only the labels of the item clicked");
     let at = r.screen(f.bounds.center());
     r.drag(at, at + vec2(12.0, -31.0));
-    let l = r.item_label(1);
-    assert_eq!(l.offset, Some(p(10.0, -30.0)), "on the grid of the layout");
+    r.frame(vec![], Modifiers::default());
+    let b = r.label(1).baseline;
+    assert!(b.dist(b.snap(panel::SNAP)) < 0.01, "on the grid of the layout: {b:?}");
+    let moved = r.item_label(1).offset.expect("placed");
+    assert!(moved.dist(p(12.0, -31.0)) < panel::SNAP, "{moved:?}");
     assert_eq!(r.ui.text.as_ref().unwrap().mode.active, vec![1]);
     // A click beside every item takes its labels away; text mode stays on until Esc.
     r.click(r.screen(p(400.0, 400.0)), Modifiers::default());

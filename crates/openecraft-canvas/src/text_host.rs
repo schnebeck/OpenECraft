@@ -3,10 +3,10 @@
 //! one implementation over a [`TextHost`], the view that keeps the texts. It works as the text
 //! mode of the schematic: dashed frames around the texts of the objects shown (empty ones with
 //! their name), a click gives a text a handle, Ctrl-click further ones (or shows the texts of a
-//! further object), a frame those inside it; texts with a handle are dragged on the grid of the
-//! view (free with Alt), moved by the arrow keys, turned by the turning handle as a symbol is
+//! further object), a frame those inside it; texts with a handle are dragged so that the
+//! baseline of the one taken hold of lands on the grid of the view (free with Alt), moved by the arrow keys, turned by the turning handle as a symbol is
 //! ([`crate::handles::Turn`]: steps of 15°, of 1° with Alt), given a box width by the side
-//! grips and formatted in the bar below them, all of them together. Tab steps through them;
+//! grips and formatted in the bar below them, all of them together (several turn as a group). Tab steps through them;
 //! Discard takes them back to how they were when text mode began (or when their object
 //! joined it), Reset (where they have one) to their automatic place. Text mode is switched on
 //! and off by the user: a click beside every text takes the handles away and lets the view show
@@ -72,8 +72,11 @@ pub struct Screen<'a> {
 /// A drag of text mode.
 #[derive(Clone, Debug)]
 enum Drag {
-    Move { moving: Vec<(u64, P)>, start: P, last: Option<P>, step: f32 },
-    Turn { pivot: P, turn: crate::handles::Turn, from: Vec<(u64, f32)>, last: f32 },
+    /// `base`: the baseline point and angle of the text taken hold of, which snaps to `step`.
+    Move { moving: Vec<(u64, P)>, base: (P, f32), start: P, last: Option<P>, step: f32 },
+    /// One text turns about its own place, several as a group about the middle of the `frame`
+    /// around them; `last`: the angle shown, of the one text or by which the group was turned.
+    Turn { pivot: P, turn: crate::handles::Turn, from: Vec<text_frames::Turned<u64, P>>, frame: Option<[P; 4]>, last: f32 },
     Width { id: u64, origin: P, fixed: P, dir: P, right: bool, width: f32, last: f32 },
     Frame { start: Pos2 },
 }
@@ -124,10 +127,6 @@ pub fn in_quad(c: &[Pos2; 4], q: Pos2, tol: f32) -> bool {
         (a + ab * t).distance(q) <= tol
     };
     inside || (0..4).any(|i| near(c[i], c[(i + 1) % 4]))
-}
-
-fn snap_step(v: P, step: f32) -> P {
-    if step > 0.0 { p((v.x / step).round() * step, (v.y / step).round() * step) } else { v }
 }
 
 /// The settings that differ between `now` and `then`, as `then` has them.
@@ -191,15 +190,28 @@ impl TextMode {
         self.fields.iter().filter(|f| self.active.contains(&f.owner)).find(hit).or_else(|| self.fields.iter().rev().find(hit)).map(|f| f.owner)
     }
 
+    /// The frame around the fields with a handle, turned with them while they are turned; None
+    /// with fewer than two.
+    fn group(&self, v: &Screen) -> Option<[P; 4]> {
+        if let Some(Drag::Turn { pivot, turn, frame, .. }) = &self.drag {
+            return frame.map(|c| c.map(|q| text_frames::turned(q, *pivot, turn.deg)));
+        }
+        let corners: Vec<[P; 4]> = self.active.iter().filter_map(|id| self.field_of(*id)).map(|f| f.corners).collect();
+        let air = (v.to_world)(Pos2::new(text_frames::GROUP_AIR, 0.0)).dist((v.to_world)(Pos2::ZERO));
+        (corners.len() > 1).then(|| text_frames::group_frame(corners, air))
+    }
+
     /// The turning handle (foot, knob, middle in the world) and the side grips of the field with
-    /// a handle clicked last.
+    /// a handle clicked last; with several the turning handle is on the frame around them.
     #[allow(clippy::type_complexity)]
     pub fn handles(&self, v: &Screen) -> Option<(u64, (Pos2, Pos2, P), Vec<(Pos2, bool)>)> {
         let id = *self.active.last()?;
         let f = self.field_of(id)?;
         let c = f.corners.map(|q| (v.to_screen)(q));
-        let (foot, knob) = text_frames::turn_handle(c);
-        Some((id, (foot, knob, f.bounds.center()), text_frames::side_grips(c)))
+        let group = self.group(v);
+        let (foot, knob) = text_frames::turn_handle(group.map_or(c, |g| g.map(|q| (v.to_screen)(q))));
+        let pivot = group.map_or(f.bounds.center(), |g| text_frames::middle(&g));
+        Some((id, (foot, knob, pivot), text_frames::side_grips(c)))
     }
 
     /// The mouse and (with `kb`) the keys of text mode.
@@ -223,9 +235,18 @@ impl TextMode {
             let turn = handles.as_ref().filter(|(_, (_, knob, _), _)| knob.distance(origin) <= TURN_HANDLE_HIT);
             let grip = handles.as_ref().and_then(|(id, _, grips)| grips.iter().find(|(g, _)| g.distance(origin) <= grip_size).map(|(_, right)| (*id, *right)));
             if let Some((_, (_, _, pivot), _)) = turn {
-                let from: Vec<(u64, f32)> = self.active.iter().filter_map(|id| host.format_of(*id).angle.map(|a| (*id, a))).collect();
-                let last = from.last().map_or(0.0, |x| x.1);
-                self.drag = Some(Drag::Turn { pivot: *pivot, turn: crate::handles::Turn::new(*pivot, at), from, last });
+                let from: Vec<_> = self
+                    .active
+                    .iter()
+                    .filter_map(|id| {
+                        let angle = host.format_of(*id).angle;
+                        Some(text_frames::Turned { key: *id, angle, at: text_frames::turning_point(self.field_of(*id)?, angle.is_some()), origin: host.origin(*id) })
+                    })
+                    .collect();
+                let frame = self.group(v);
+                let pivot = frame.map_or(*pivot, |f| text_frames::group_pivot(&f, host.grid()));
+                let last = if frame.is_some() { 0.0 } else { from.first().and_then(|t| t.angle).unwrap_or(0.0) };
+                self.drag = Some(Drag::Turn { pivot, turn: crate::handles::Turn::new(pivot, at), from, frame, last });
             } else if let Some((id, right)) = grip {
                 if let Some(f) = self.field_of(id).cloned() {
                     let (c0, c1) = (f.corners[0], f.corners[1]);
@@ -241,7 +262,11 @@ impl TextMode {
                     self.active.push(id);
                 }
                 let moving = self.active.iter().map(|id| (*id, host.origin(*id))).collect();
-                self.drag = Some(Drag::Move { moving, start: at, last: None, step: if alt { 0.0 } else { host.grid() } });
+                // Where it stands once it is set down by hand in its place.
+                let from = host.origin(id);
+                host.place(id, from, P::default());
+                let base = host.fields().iter().find(|f| f.owner == id).map_or((P::default(), 0.0), |f| (f.baseline, f.angle));
+                self.drag = Some(Drag::Move { moving, base, start: at, last: None, step: if alt { 0.0 } else { host.grid() } });
             } else {
                 self.drag = Some(Drag::Frame { start: origin });
             }
@@ -310,8 +335,8 @@ impl TextMode {
     fn drag_step(&mut self, alt: bool, host: &mut dyn TextHost, w: P) {
         let active = self.active.clone();
         match &mut self.drag {
-            Some(Drag::Move { moving, start, last, step }) => {
-                let delta = snap_step(w - *start, *step);
+            Some(Drag::Move { moving, base, start, last, step }) => {
+                let delta = text_frames::drag_delta(*base, w - *start, *step);
                 if *last != Some(delta) {
                     *last = Some(delta);
                     for (id, from) in moving.iter() {
@@ -319,13 +344,25 @@ impl TextMode {
                     }
                 }
             }
-            Some(Drag::Turn { pivot, turn, from, last }) => {
+            Some(Drag::Turn { pivot, turn, from, frame, last }) => {
                 // As the turning handle of a symbol: steps of 15°, of 1° with Alt held.
-                let Some(&(_, primary)) = from.last() else { return };
-                if let Some(by) = turn.to(alt, *pivot, w) {
-                    *last = primary + by;
-                    for (id, a) in from.iter() {
-                        host.set_format(*id, &Format { angle: Some(*a + by), ..Format::default() });
+                let Some(by) = turn.to(alt, *pivot, w) else { return };
+                let group = frame.is_some();
+                *last = if group { by } else { from.first().and_then(|t| t.angle).unwrap_or(0.0) + by };
+                for t in from.iter() {
+                    if group {
+                        host.place(t.key, t.origin, P::default());
+                    }
+                    if let Some(a) = t.angle {
+                        host.set_format(t.key, &Format { angle: Some(a + by), ..Format::default() });
+                    }
+                }
+                if group {
+                    // Each kind of text turns about a point of its own: where its baseline is now is asked again.
+                    let now = host.fields();
+                    for t in from.iter() {
+                        let at = now.iter().find(|f| f.owner == t.key).map_or(t.at, |f| text_frames::turning_point(f, t.angle.is_some()));
+                        host.place(t.key, t.origin, text_frames::turned(t.at, *pivot, by) - at);
                     }
                 }
             }
@@ -368,7 +405,7 @@ impl TextMode {
             });
         }
         let Some(first) = self.active.last().and_then(|id| self.field_of(*id)) else { return };
-        let delta = text_frames::arrow_delta(ui, first.baseline, host.grid());
+        let delta = text_frames::arrow_delta(ui, (first.baseline, first.angle), host.grid());
         if delta == P::default() {
             return;
         }
@@ -392,7 +429,11 @@ impl TextMode {
         }
         if let Some((id, (foot, knob, _), grips)) = &handles {
             let degrees = if let Some(Drag::Turn { last, .. }) = &self.drag { Some(*last) } else { None };
-            let turns = host.format_of(*id).angle.is_some();
+            let group = self.group(v);
+            let turns = if group.is_some() { self.active.iter().any(|id| host.format_of(*id).angle.is_some()) } else { host.format_of(*id).angle.is_some() };
+            if let Some(g) = group {
+                text_frames::draw_group(&painter, pal, g.map(|q| (v.to_screen)(q)));
+            }
             let wraps = host.format_of(*id).width.is_some();
             let on = degrees.is_some() || hover.is_some_and(|s| s.distance(*knob) <= TURN_HANDLE_HIT);
             let grips: &[(Pos2, bool)] = if wraps { grips } else { &[] };

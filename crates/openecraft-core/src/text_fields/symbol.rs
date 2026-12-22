@@ -66,11 +66,13 @@ pub fn fields(prims: &[Prim], preview: &SymbolInst) -> Vec<TextField> {
         .filter_map(|(i, prim)| {
             let (pos, size, anchor, angle) = placed(prim)?;
             let text = shown(prim, preview)?;
-            let drawn = readability::drawn_frame(|d| render::draw_prims(d, std::slice::from_ref(prim), preview, Ink::Line));
+            let draw = |d: &mut dyn render::Draw| render::draw_prims(d, std::slice::from_ref(prim), preview, Ink::Line);
+            let drawn = readability::drawn_frame(draw);
             let empty = drawn.is_none();
             let style = TextStyle { angle, ..TextStyle::plain(size, anchor, VAnchor::Middle) };
             let corners = drawn.unwrap_or_else(|| readability::empty_frame(pos, &style));
-            Some(field(i as u64, FieldKey::Element, name(prim), text, corners, empty))
+            let base = readability::first_baseline(draw).unwrap_or_else(|| readability::baseline_of(pos, &style));
+            Some(field(i as u64, FieldKey::Element, name(prim), text, corners, empty, base))
         })
         .collect()
 }

@@ -11,7 +11,8 @@ use crate::index::Index;
 use crate::model::wiring::WireLabelKind;
 use crate::model::*;
 use crate::netlist::Netlist;
-use crate::render::{self, CoreLabel, CoreText, IntrText};
+use crate::render::readability::baseline_of;
+use crate::render::{self, CoreLabel, CoreText, IntrText, TextStyle};
 use crate::symbols::{Anchor, SymbolDef};
 use openecraft_i18n::{tr, tr_fmt};
 use std::collections::BTreeSet;
@@ -62,15 +63,13 @@ pub struct TextField {
     pub bounds: R,
     /// The field shows no text (none, or hidden).
     pub empty: bool,
-    /// Where the baseline of its first line starts (estimated for texts drawn as a block): the
-    /// point the arrow keys bring onto the grid.
+    /// The point of the baseline of its first line at the anchor of the text (its start, middle
+    /// or end as it is aligned), as it is drawn: what is brought onto the grid. It does not
+    /// depend on the letters or on the frame.
     pub baseline: P,
+    /// The angle it is drawn at, degrees counter-clockwise.
+    pub angle: f32,
 }
-
-/// Height of the first line of a text whose lines are not known, at most (a tag line).
-const FIRST_LINE: f32 = 3.4;
-/// Baseline below the middle of a line, in text heights.
-const BELOW_MIDDLE: f32 = 0.35;
 
 /// The settings of a field; None where the form the project keeps it in has no such setting.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -99,28 +98,12 @@ fn rect_corners(r: R) -> [P; 4] {
     [r.min, p(r.max.x, r.min.y), r.max, p(r.min.x, r.max.y)]
 }
 
-fn field(owner: u64, key: FieldKey, name: String, text: String, corners: [P; 4], empty: bool) -> TextField {
+fn field(owner: u64, key: FieldKey, name: String, text: String, corners: [P; 4], empty: bool, (baseline, angle): (P, f32)) -> TextField {
     let mut bounds = R::nothing();
     for q in corners {
         bounds.extend(q);
     }
-    let down = unit(corners[3] - corners[0]);
-    let height = corners[0].dist(corners[3]);
-    let baseline = corners[0] + down * (height.min(FIRST_LINE) * 0.8);
-    TextField { owner, key, name, text, corners, bounds, empty, baseline }
-}
-
-fn unit(v: P) -> P {
-    let l = (v.x * v.x + v.y * v.y).sqrt();
-    if l > 1e-6 { v * (1.0 / l) } else { p(0.0, 1.0) }
-}
-
-/// The field with its baseline taken from the middle `line` of its first line at text height `size`.
-fn on_line(mut f: TextField, line: P, size: f32) -> TextField {
-    let down = unit(f.corners[3] - f.corners[0]);
-    let d = line - f.corners[0];
-    f.baseline = f.corners[0] + down * (d.x * down.x + d.y * down.y + BELOW_MIDDLE * size);
-    f
+    TextField { owner, key, name, text, corners, bounds, empty, baseline, angle }
 }
 
 /// The name of a placed label of a wire.
@@ -147,15 +130,16 @@ pub fn fields(prj: &Project, idx: &Index, nets: (&Netlist, &Netlist), page_i: us
     }
     for l in render::all_wire_labels(prj, nets, page_i, Some(owners)) {
         let kind = page.wires.iter().find(|w| w.id == l.wire).map_or(WireLabelKind::Unknown, |w| w.labels[l.index].kind);
-        let f = field(l.wire, FieldKey::Label(l.index), label_name(kind).to_string(), l.text.clone(), l.corners(), !l.visible);
-        out.push(on_line(f, l.lines.first().map_or(l.pos, |x| x.0), l.style.size));
+        let base = baseline_of(l.lines.first().map_or(l.pos, |x| x.0), &l.style);
+        out.push(field(l.wire, FieldKey::Label(l.index), label_name(kind).to_string(), l.text.clone(), l.corners(), !l.visible, base));
     }
     for c in cores.iter().filter(|c| owners.contains(&c.wire)) {
         let name = match c.which {
             CoreText::Core => tr("Core"),
             CoreText::Cable => tr("Cable"),
         };
-        out.push(field(c.wire, FieldKey::Core(c.which), name.to_string(), c.text.clone(), rect_corners(c.bounds), c.text.is_empty()));
+        let base = baseline_of(c.pos, &TextStyle::plain(render::SMALL_SIZE, c.anchor, c.v));
+        out.push(field(c.wire, FieldKey::Core(c.which), name.to_string(), c.text.clone(), rect_corners(c.bounds), c.text.is_empty(), base));
     }
     reading_order(&mut out);
     out
@@ -169,31 +153,38 @@ fn symbol_fields(prj: &Project, idx: &Index, page_i: usize, s: &SymbolInst, def:
         match placed.get(i).and_then(Option::as_ref) {
             Some(pl) => {
                 let text = pl.lines.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
-                let f = field(s.id, FieldKey::Prop(i), name, text, pl.corners, !pl.visible);
-                out.push(on_line(f, pl.lines.first().map_or(pl.anchor, |x| x.0), pl.style.size));
+                let base = baseline_of(pl.lines.first().map_or(pl.anchor, |x| x.0), &pl.style);
+                out.push(field(s.id, FieldKey::Prop(i), name, text, pl.corners, !pl.visible, base));
             }
-            None => out.push(field(s.id, FieldKey::Prop(i), name, String::new(), rect_corners(boxes[i]), false)),
+            None => {
+                let base = baseline_of(s.pos + pp.offset, &TextStyle::plain(pp.size, pp.anchor, VAnchor::Middle));
+                out.push(field(s.id, FieldKey::Prop(i), name, String::new(), rect_corners(boxes[i]), false, base));
+            }
         }
     }
     let Some(def) = def else { return };
     if let Some(c) = render::tag_block_corners(prj, idx, page_i, def, s) {
-        out.push(field(s.id, FieldKey::Tag, tr("Device tag").to_string(), s.tag.clone(), c, false));
+        out.push(field(s.id, FieldKey::Tag, tr("Device tag").to_string(), s.tag.clone(), c, false, render::tag_block_baseline(prj, idx, page_i, def, s)));
     }
     for l in render::pin_label_places(prj, idx, page_i, def, s) {
         let key = if def.pins.len() == 1 { FieldKey::OnlyPin } else { FieldKey::Pin(l.pin) };
+        let style = render::pin_text_style(s, l.anchor, l.v);
         // The letters as the exports draw them; an empty designation its estimated place.
-        let corners = if l.text.is_empty() { rect_corners(l.bounds) } else { render::readability::text_corners(l.pos, &l.text, &render::pin_text_style(s, l.anchor, l.v)) };
-        out.push(field(s.id, key, tr_fmt!("Connection point {}", l.text), l.text.clone(), corners, l.text.is_empty()));
+        let corners = if l.text.is_empty() { rect_corners(l.bounds) } else { render::readability::text_corners(l.pos, &l.text, &style) };
+        out.push(field(s.id, key, tr_fmt!("Connection point {}", l.text), l.text.clone(), corners, l.text.is_empty(), baseline_of(l.pos, &style)));
     }
     for (t, r) in render::interruption_text_bounds(prj, idx, page_i, def, s) {
         let name = match t {
             IntrText::Label => tr("Name"),
             IntrText::Xref => tr("Cross reference"),
         };
-        out.push(field(s.id, FieldKey::Intr(t), name.to_string(), String::new(), rect_corners(r), false));
+        let place = intr_place(def, s, t);
+        let base = baseline_of(s.pos + place.offset, &render::interruption_text_style(def, t, place));
+        out.push(field(s.id, FieldKey::Intr(t), name.to_string(), String::new(), rect_corners(r), false, base));
     }
     if let Some(c) = render::contact_image(prj, idx, page_i, def, s) {
-        out.push(field(s.id, FieldKey::ContactImage, tr("Contact image").to_string(), String::new(), rect_corners(c.bounds()), false));
+        let base = render::contact_image_baseline(prj, s, &c).unwrap_or((c.origin, 0.0));
+        out.push(field(s.id, FieldKey::ContactImage, tr("Contact image").to_string(), String::new(), rect_corners(c.bounds()), false, base));
     }
 }
 

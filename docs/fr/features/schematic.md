@@ -630,7 +630,7 @@ points d'interruption, l'image de contacts, les étiquettes placées des fils (n
 couleur, section, âme, câble) et les textes des âmes. Un champ sans valeur a aussi un cadre
 et affiche son nom en gris au-dessus ; un clic dedans saisit sa valeur sur place, un double-clic le
 fait pour tout champ qui a une valeur propre. Un clic donne une poignée à un champ : faites-le
-glisser sur la grille (Alt : librement), tournez-le par sa poignée de rotation (comme la poignée d'un symbole : pas de 15°, 1° avec Alt), rendez son cadre plus étroit ou plus large par ses poignées
+glisser et la ligne de base de sa première ligne tombe sur la grille de la page (Alt : librement ; pour un texte incliné, la grille tourne avec lui, si bien que les textes de même angle s'alignent), tournez-le par sa poignée de rotation (comme la poignée d'un symbole : pas de 15°, 1° avec Alt), rendez son cadre plus étroit ou plus large par ses poignées
 latérales, et le texte revient à la ligne au cadre. La barre en dessous règle la hauteur du
 texte, gras et italique, l'alignement, l'angle, le calque et la largeur du cadre, pour
 autant que le texte les ait, et *Réinitialiser* le remet à sa place automatique. Ctrl + clic sur un autre symbole ou fil montre aussi ses textes. Ctrl + clic
@@ -646,8 +646,9 @@ actif jusqu'à ce qu'Échap ou *Édition › Mode texte* le termine (un autre ou
 aussi). Les places sont enregistrées avec le projet,
 chaque impression et chaque export les montre.
 
-Plusieurs champs avec poignée sont déplacés, tournés (chacun autour de sa propre place, du
-même angle), mis à la même largeur de cadre et réglés ensemble par la barre ; un clic sur
+Plusieurs champs avec poignée ont un cadre commun. Ils sont déplacés ensemble, le texte saisi
+tombant sur la grille ; la poignée de rotation de ce cadre les tourne en groupe autour de son
+milieu, l'angle de la barre tourne chacun autour de sa propre place. Ils sont mis à la même largeur de cadre et réglés ensemble par la barre ; un clic sur
 l'un d'eux garde les autres et y met les poignées. Le bloc de repère a sa propre hauteur de
 texte (les autres lignes en proportion), gras et italique, alignement, angle et largeur de
 cadre, et chaque export le dessine ainsi. *Abandonner* ramène les textes avec

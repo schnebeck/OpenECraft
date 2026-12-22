@@ -46,11 +46,22 @@ pub fn text_corners(pos: P, shown: &str, style: &TextStyle) -> [P; 4] {
     [r.min, p(r.max.x, r.min.y), r.max, p(r.min.x, r.max.y)].map(|q| pos + text::rotate(q, style.angle))
 }
 
-/// The frame around every text `draw` draws, each measured as [`text_corners`] does, turned
-/// as the first one is; None when it draws no text.
-pub fn drawn_frame(draw: impl FnOnce(&mut dyn Draw)) -> Option<[P; 4]> {
+/// The point of the baseline of a text at `pos` that belongs to its anchor: its start, middle
+/// or end as it is aligned. Unlike the frame it does not depend on the letters.
+pub fn baseline_point(pos: P, style: &TextStyle) -> P {
+    pos + text::rotate(p(0.0, style.size * baseline(style.v)), style.angle)
+}
+
+/// The baseline of a text at `pos`: its [`baseline_point`] and its angle.
+pub fn baseline_of(pos: P, style: &TextStyle) -> (P, f32) {
+    (baseline_point(pos, style), style.angle)
+}
+
+/// The texts `draw` draws: the corners of each ([`text_corners`]), its angle and its
+/// [`baseline_point`].
+fn drawn_texts(draw: impl FnOnce(&mut dyn Draw)) -> Vec<([P; 4], f32, P)> {
     #[derive(Default)]
-    struct Corners(Vec<([P; 4], f32)>);
+    struct Corners(Vec<([P; 4], f32, P)>);
     impl Draw for Corners {
         fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
         fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
@@ -60,16 +71,28 @@ pub fn drawn_frame(draw: impl FnOnce(&mut dyn Draw)) -> Option<[P; 4]> {
         }
         fn styled_text(&mut self, pos: P, shown: &str, style: &TextStyle, _: Ink) {
             if !shown.trim().is_empty() && style.size > 0.0 {
-                self.0.push((text_corners(pos, shown, style), style.angle));
+                self.0.push((text_corners(pos, shown, style), style.angle, baseline_point(pos, style)));
             }
         }
     }
     let mut c = Corners::default();
     draw(&mut c);
-    let (first, angle) = *c.0.first()?;
+    c.0
+}
+
+/// The baseline ([`baseline_of`]) of the first text `draw` draws; None when it draws no text.
+pub fn first_baseline(draw: impl FnOnce(&mut dyn Draw)) -> Option<(P, f32)> {
+    drawn_texts(draw).first().map(|t| (t.2, t.1))
+}
+
+/// The frame around every text `draw` draws, each measured as [`text_corners`] does, turned
+/// as the first one is; None when it draws no text.
+pub fn drawn_frame(draw: impl FnOnce(&mut dyn Draw)) -> Option<[P; 4]> {
+    let texts = drawn_texts(draw);
+    let (first, angle, _) = *texts.first()?;
     let o = first[0];
     let mut r = R::nothing();
-    for q in c.0.iter().flat_map(|(cs, _)| cs) {
+    for q in texts.iter().flat_map(|(cs, ..)| cs) {
         r.extend(text::rotate(*q - o, -angle));
     }
     Some([r.min, p(r.max.x, r.min.y), r.max, p(r.min.x, r.max.y)].map(|q| o + text::rotate(q, angle)))

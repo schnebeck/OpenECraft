@@ -135,8 +135,9 @@ pub fn fields(prj: &Project, ei: usize, px: f32) -> Vec<TextField> {
         .into_iter()
         .map(|t| {
             let empty = t.text.trim().is_empty();
+            let base = readability::baseline_of(t.pos, &t.style);
             let corners = if empty { readability::empty_frame(t.pos, &t.style) } else { readability::text_corners(t.pos, &t.text, &t.style) };
-            field(key(t.of), FieldKey::Element, name(t.of), t.text, corners, empty)
+            field(key(t.of), FieldKey::Element, name(t.of), t.text, corners, empty, base)
         })
         .collect();
     out.sort_by(|a, b| (a.bounds.min.y, a.bounds.min.x).partial_cmp(&(b.bounds.min.y, b.bounds.min.x)).unwrap_or(std::cmp::Ordering::Equal));

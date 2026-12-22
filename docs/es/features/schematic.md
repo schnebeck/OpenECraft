@@ -622,7 +622,7 @@ los puntos de conexión, los textos de los puntos de interrupción, la imagen de
 las etiquetas colocadas de las conexiones (número, color, sección, núcleo, cable) y los
 textos de los núcleos. Un campo sin valor también tiene marco y muestra su nombre en gris encima;
 un clic en él escribe su valor en el sitio, un doble clic lo hace en cualquier campo con un
-valor propio. Un clic da a un campo un asa: arrástrelo en la rejilla (Alt: libremente),
+valor propio. Un clic da a un campo un asa: al arrastrarlo, la línea base de su primera línea cae en la rejilla de la página (Alt: libremente; con un texto inclinado la rejilla gira con él, de modo que los textos con el mismo ángulo quedan alineados),
 gírelo con su asa de giro (como el asa de un símbolo: pasos de 15°, 1° con Alt pulsada), estreche o ensanche su
 cuadro con las asas laterales, y el texto se ajusta al cuadro. La barra inferior fija la
 altura del texto, negrita y cursiva, la alineación, el ángulo, la capa y el ancho del
@@ -639,7 +639,9 @@ selección y sigue activo hasta que Esc o *Edición › Modo de texto* lo termin
 herramienta también lo termina). Las posiciones se guardan con
 el proyecto, así que toda impresión y toda exportación las muestran.
 
-Varios campos con asa se mueven, giran (cada uno sobre su propio sitio, el mismo ángulo),
+Varios campos con asa tienen un marco común. Se mueven juntos y el texto agarrado cae en la
+rejilla; el asa de giro de ese marco los gira como grupo alrededor de su centro, mientras que el
+ángulo de la barra gira cada uno sobre su propio sitio;
 reciben el mismo ancho de cuadro y el mismo ajuste de la barra juntos; un clic en uno de
 ellos conserva los demás y le pone las asas. El bloque de identificación tiene su propia
 altura de texto (las demás líneas en proporción), negrita y cursiva, alineación, ángulo y

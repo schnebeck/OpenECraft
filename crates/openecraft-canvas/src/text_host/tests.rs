@@ -25,7 +25,7 @@ impl TextHost for Notes {
                 let c = [p(-w / 2.0, -n.size), p(w / 2.0, -n.size), p(w / 2.0, 0.0), p(-w / 2.0, 0.0)].map(|q| n.at + openecraft_core::text::rotate(q, n.angle));
                 let mut b = R::nothing();
                 c.iter().for_each(|q| b.extend(*q));
-                TextField { owner: i as u64, key: FieldKey::ItemLabel, name: format!("Note {i}"), text: "x".into(), corners: c, bounds: b, empty: false, baseline: n.at }
+                TextField { owner: i as u64, key: FieldKey::ItemLabel, name: format!("Note {i}"), text: "x".into(), corners: c, bounds: b, empty: false, baseline: n.at, angle: n.angle }
             })
             .collect()
     }
@@ -128,14 +128,25 @@ fn several_texts_move_on_the_grid_together_and_turn_in_steps_of_15_degrees_or_fr
     assert_eq!(r.mode.active, vec![1, 0]);
     r.drag(r.middle(0), r.middle(0) + vec2(7.0 * ZOOM, 3.0 * ZOOM), Modifiers::default());
     assert_eq!((r.notes.0[0].at, r.notes.0[1].at), (p(25.0, 25.0), p(65.0, 45.0)), "on the grid of 5 mm");
+    // Off the grid, the text taken hold of lands on it; the other moves by as much.
+    r.notes.0[0].at = p(26.2, 23.9);
+    r.drag(r.middle(0), r.middle(0) + vec2(4.0 * ZOOM, 1.0 * ZOOM), Modifiers::default());
+    assert!(r.notes.0[0].at.dist(p(30.0, 25.0)) < 0.01 && r.notes.0[1].at.dist(p(68.8, 46.1)) < 0.01, "{:?}", r.notes.0);
     // The turning handle: steps of 15° (a pull to 40° gives 45°) on both.
     let to_screen = |q: P| Run::screen(q);
     let v = Screen { to_screen: &to_screen, to_world: &|s: Pos2| p(s.x / ZOOM, s.y / ZOOM) };
     let (_, (_, knob, pivot), _) = r.mode.handles(&v).unwrap();
     let c = Run::screen(pivot);
     let to = |deg: f32| c + vec2((90.0 + deg).to_radians().cos(), -(90.0 + deg).to_radians().sin()) * (knob - c).length();
+    let baselines = |r: &Run| r.notes.0.iter().map(|n| n.at).collect::<Vec<P>>();
+    let pivot = pivot.snap(5.0);
+    let before = baselines(&r);
     r.drag(knob, to(40.0), Modifiers::default());
     assert_eq!((r.notes.0[0].angle, r.notes.0[1].angle), (45.0, 45.0));
+    // As a group, about the middle of the frame around them.
+    for (b, now) in before.iter().zip(baselines(&r)) {
+        assert!(now.dist(text_frames::turned(*b, pivot, 45.0)) < 0.01, "{b:?} -> {now:?}");
+    }
     // With Alt: whole degrees.
     r.mode.active = vec![0];
     let (_, (_, knob, pivot), _) = r.mode.handles(&v).unwrap();
