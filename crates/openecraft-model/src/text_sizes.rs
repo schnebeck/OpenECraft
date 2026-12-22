@@ -158,6 +158,7 @@ fn symbol(s: &mut SymbolInst, f: &mut dyn FnMut(&mut f32)) {
     s.pin_text.iter_mut().chain(s.contact_text.iter_mut()).for_each(|t| f(&mut t.size));
     // 0: the usual height, nothing to scale.
     s.tag_text.iter_mut().filter(|t| t.size > 0.0).for_each(|t| f(&mut t.size));
+    s.user_defined.texts.values_mut().filter_map(|t| t.size.as_mut()).for_each(f);
 }
 
 fn wire(w: &mut Wire, f: &mut dyn FnMut(&mut f32)) {

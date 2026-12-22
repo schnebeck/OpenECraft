@@ -618,7 +618,7 @@ como el de los demás símbolos.
 
 *Edición › Modo de texto* (Mayús + T) muestra cada texto de los símbolos y conexiones
 seleccionados en un marco discontinuo: el bloque de identificación, las propiedades colocadas, las designaciones de
-los puntos de conexión, los textos de los puntos de interrupción, la imagen de contactos,
+los puntos de conexión, los textos de los puntos de interrupción, la imagen de contactos, los textos que el propio símbolo escribe de su aparato (número e identificador de regleta de un borne, designación; solo lo que se cambia queda definido por el usuario en este símbolo, el resto sigue al símbolo),
 las etiquetas colocadas de las conexiones (número, color, sección, núcleo, cable) y los
 textos de los núcleos. Un campo sin valor también tiene marco y muestra su nombre en gris encima;
 un clic en él escribe su valor en el sitio, un doble clic lo hace en cualquier campo con un

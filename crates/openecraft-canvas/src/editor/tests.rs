@@ -3686,3 +3686,24 @@ fn select_all_in_text_mode_moves_every_text_by_the_first_one_of_the_object_selec
     ready(&mut ed, &ctx, &mut prj);
     assert_eq!((ed.text_active.len(), ed.text_lead), (0, None));
 }
+
+#[test]
+fn text_mode_drags_the_number_of_one_terminal_onto_the_grid() {
+    let mut prj = Project::default();
+    for (id, x, label) in [(7, 100.0, "1"), (8, 180.0, "2")] {
+        prj.pages[0].symbols.push(SymbolInst { id, sym: "term".into(), pos: p(x, 100.0), tag: "-X1".into(), label: label.into(), pins: vec!["1".into(), "2".into()], ..Default::default() });
+    }
+    prj.fix_next_id();
+    let ctx = egui::Context::default();
+    let mut ed = Editor { selection: BTreeSet::from([7]), ..Default::default() };
+    ed.set_text_mode(true);
+    ready(&mut ed, &ctx, &mut prj);
+    let number = |ed: &Editor| ed.text_fields.iter().find(|f| matches!(f.key, FieldKey::Symbol(_)) && f.text == "1").cloned().expect("the number of the terminal");
+    let was = number(&ed);
+    let grab = was.bounds.center();
+    drag(&mut ed, &ctx, &mut prj, 0, grab, grab + p(11.0, -9.0));
+    ready(&mut ed, &ctx, &mut prj);
+    let now = number(&ed);
+    assert!(now.baseline.dist(now.baseline.snap(4.0)) < 0.01 && now.baseline.dist(was.baseline) > 5.0, "{:?} -> {:?}", was.baseline, now.baseline);
+    assert!(!prj.pages[0].symbols[0].user_defined.is_empty() && prj.pages[0].symbols[1].user_defined.is_empty());
+}

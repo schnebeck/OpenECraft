@@ -238,7 +238,7 @@ fn every_field_of_a_symbol_or_wire_has_a_name_for_the_command_line() {
     for f in &f {
         assert_eq!(FieldKey::parse(&f.key.id()), Some(f.key), "{:?}", f.key);
     }
-    for k in [FieldKey::Intr(IntrText::Label), FieldKey::Intr(IntrText::Xref), FieldKey::ContactImage, FieldKey::OnlyPin, FieldKey::Core(CoreText::Core), FieldKey::Core(CoreText::Cable)] {
+    for k in [FieldKey::Intr(IntrText::Label), FieldKey::Intr(IntrText::Xref), FieldKey::ContactImage, FieldKey::Symbol(1), FieldKey::OnlyPin, FieldKey::Core(CoreText::Core), FieldKey::Core(CoreText::Cable)] {
         assert_eq!(FieldKey::parse(&k.id()), Some(k));
     }
     assert_eq!(FieldKey::parse(" prop: 2 "), Some(FieldKey::Prop(2)));
@@ -314,4 +314,130 @@ fn the_baseline_of_every_kind_of_field_is_the_one_its_text_is_drawn_on() {
         set_format(&mut prj, 0, id, key, &Format { angle: Some(90.0), size: Some(4.0), anchor: Some(Anchor::Center), ..Format::default() });
     }
     check(&prj, &kinds);
+}
+
+/// Two terminals side by side, far enough apart that each shows its strip tag.
+fn terminals() -> Project {
+    let mut prj = Project::default();
+    for (id, x, label) in [(7, 60.0, "71"), (8, 140.0, "72")] {
+        prj.pages[0].symbols.push(SymbolInst { id, sym: "term".into(), pos: p(x, 100.0), tag: "-X1".into(), label: label.into(), pins: vec!["1".into(), "2".into()], ..Default::default() });
+    }
+    prj.fix_next_id();
+    prj
+}
+
+/// The field of the graphics of `owner` that shows `text`.
+fn graphic(prj: &Project, owner: u64, text: &str) -> TextField {
+    let all = page_fields(prj, 0, None);
+    all.iter().find(|f| f.owner == owner && matches!(f.key, FieldKey::Symbol(_)) && f.text == text).cloned().unwrap_or_else(|| panic!("{text} of {owner} in {:?}", all.iter().map(|f| (f.owner, f.key, &f.text)).collect::<Vec<_>>()))
+}
+
+#[test]
+fn a_text_of_the_symbol_graphics_is_moved_at_one_placed_symbol_only() {
+    let mut prj = terminals();
+    let before = serde_json::to_string(&prj.pages[0].symbols).unwrap();
+    assert!(!before.contains("user_defined"), "nothing is written where nothing is set");
+    let (one, two) = (graphic(&prj, 7, "71"), graphic(&prj, 8, "72"));
+    move_by(&mut prj, 0, 7, one.key, p(8.0, -4.0));
+    let now = graphic(&prj, 7, "71");
+    assert!((now.baseline - one.baseline).dist(p(8.0, -4.0)) < 1e-3, "{:?} -> {:?}", one.baseline, now.baseline);
+    assert_eq!(graphic(&prj, 8, "72"), two, "the other terminal keeps the place its symbol gives");
+    // Drawn there, once, by every export.
+    let drawn: Vec<_> = drawn_baselines(&prj).into_iter().filter(|(t, _)| t == "71").collect();
+    assert_eq!(drawn.len(), 1, "{drawn:?}");
+    assert!(drawn[0].1 .0.dist(now.baseline) < 1e-3, "{drawn:?}");
+    // It still shows what the device says, and is kept with the project.
+    prj.pages[0].symbols[0].label = "712".into();
+    let mut back = prj.clone();
+    back.pages[0].symbols = serde_json::from_str(&serde_json::to_string(&prj.pages[0].symbols).unwrap()).unwrap();
+    assert_eq!(graphic(&back, 7, "712").baseline, now.baseline);
+    // Reset takes it out again.
+    back.pages[0].symbols[0].label = "71".into();
+    assert!(reset(&mut back, 0, 7, one.key));
+    assert_eq!(serde_json::to_string(&back.pages[0].symbols).unwrap(), before);
+}
+
+#[test]
+fn only_the_settings_changed_at_the_placed_symbol_are_user_defined() {
+    let mut prj = terminals();
+    let key = graphic(&prj, 7, "71").key;
+    let snap = Snapshot::take(&prj, 0, &BTreeSet::from([7]));
+    let usual = format_of(&prj, 0, 7, key);
+    assert!(set_format(&mut prj, 0, 7, key, &Format { size: Some(5.0), ..Format::default() }));
+    let texts = &prj.pages[0].symbols[0].user_defined.texts;
+    assert_eq!(texts.get("LABEL"), Some(&TextSettings { size: Some(5.0), ..Default::default() }), "{texts:?}");
+    assert_eq!(format_of(&prj, 0, 7, key), Format { size: Some(5.0), ..usual });
+    assert!(snap.changed(&prj, 0, 7, key) && snap.discard(&mut prj, 0, 7, key));
+    assert!(prj.pages[0].symbols[0].user_defined.is_empty());
+}
+
+#[test]
+fn a_text_of_the_symbol_graphics_moves_along_the_page_and_turns_with_its_symbol() {
+    for (rot, mirror) in [(0, false), (1, false), (2, true), (3, true)] {
+        let mut prj = terminals();
+        (prj.pages[0].symbols[0].rot, prj.pages[0].symbols[0].mirror) = (rot, mirror);
+        let was = graphic(&prj, 7, "71");
+        move_by(&mut prj, 0, 7, was.key, p(8.0, -4.0));
+        let now = graphic(&prj, 7, "71");
+        assert!((now.baseline - was.baseline).dist(p(8.0, -4.0)) < 1e-3, "{rot} {mirror}: {:?} -> {:?}", was.baseline, now.baseline);
+        let drawn = drawn_baselines(&prj);
+        assert!(drawn.iter().any(|(t, (q, a))| t == "71" && q.dist(now.baseline) < 1e-3 && *a == now.angle), "{rot} {mirror}: {drawn:?}");
+    }
+}
+
+/// Moved or not, every text of the graphics of every shipped symbol is framed where it is drawn.
+#[test]
+fn every_text_of_the_graphics_of_the_shipped_symbols_is_found_where_it_is_drawn() {
+    let mut checked = 0;
+    for def in crate::symbols::library().iter().filter(|d| d.prims.iter().any(|q| matches!(q, crate::symbols::Prim::Field { .. }))) {
+        for rot in 0..4 {
+            let mut prj = Project::default();
+            prj.pages[0].symbols.push(SymbolInst { id: 7, sym: def.key.to_string(), pos: p(200.0, 140.0), rot, tag: "-X1".into(), label: "L77".into(), function_text: "Pump".into(), ..Default::default() });
+            prj.fix_next_id();
+            for moved in [false, true] {
+                let found: Vec<TextField> = page_fields(&prj, 0, None).into_iter().filter(|f| matches!(f.key, FieldKey::Symbol(_))).collect();
+                let drawn = drawn_baselines(&prj);
+                for f in found.iter().filter(|f| !f.empty) {
+                    let first = f.text.lines().next().unwrap_or_default();
+                    assert!(drawn.iter().any(|(t, (q, _))| t == first && q.dist(f.baseline) < 0.01), "{} turned {rot}, moved {moved}: {first} at {:?} not in {drawn:?}", def.key, f.baseline);
+                    checked += 1;
+                }
+                for f in &found {
+                    move_by(&mut prj, 0, 7, f.key, p(12.0, 8.0));
+                }
+            }
+        }
+    }
+    assert!(checked > 100, "{checked}");
+}
+
+/// Taken back by hand to what the symbol gives, a text is not user defined any more once the work
+/// on it ends: setting by setting, and without a trace once the last one is back.
+#[test]
+fn a_text_taken_back_to_what_its_symbol_gives_is_not_user_defined_any_more() {
+    for (rot, mirror) in [(0, false), (1, false), (2, true)] {
+        let mut prj = terminals();
+        (prj.pages[0].symbols[0].rot, prj.pages[0].symbols[0].mirror) = (rot, mirror);
+        let before = prj.pages[0].symbols.clone();
+        let owners = BTreeSet::from([7]);
+        let key = graphic(&prj, 7, "71").key;
+        let usual = format_of(&prj, 0, 7, key);
+        // Taken hold of and let go where it is.
+        move_by(&mut prj, 0, 7, key, P::default());
+        assert!(!prj.pages[0].symbols[0].user_defined.is_empty() && has_given(&prj, &owners), "kept while it is worked on");
+        drop_given(&mut prj, &owners);
+        assert_eq!(prj.pages[0].symbols, before);
+        move_by(&mut prj, 0, 7, key, p(8.0, -4.0));
+        set_format(&mut prj, 0, 7, key, &Format { size: Some(5.0), angle: Some(30.0), bold: Some(true), ..Format::default() });
+        assert!(!has_given(&prj, &owners));
+        move_by(&mut prj, 0, 7, key, p(-8.0, 4.0));
+        let drawn = drawn_baselines(&prj);
+        drop_given(&mut prj, &owners);
+        assert_eq!(drawn_baselines(&prj), drawn, "nothing is drawn differently");
+        let set = prj.pages[0].symbols[0].user_defined.texts["LABEL"].clone();
+        assert_eq!(set, TextSettings { size: Some(5.0), angle: Some(30.0), bold: Some(true), ..Default::default() }, "the place is as given again, the rest stays");
+        set_format(&mut prj, 0, 7, key, &Format { size: usual.size, angle: usual.angle, bold: usual.bold, ..Format::default() });
+        drop_given(&mut prj, &owners);
+        assert_eq!(prj.pages[0].symbols, before, "{rot} {mirror}");
+    }
 }

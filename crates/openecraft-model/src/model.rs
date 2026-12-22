@@ -1768,6 +1768,9 @@ pub struct SymbolInst {
     /// italic); None: as the page writes it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tag_text: Option<TagText>,
+    /// What is set at this placed symbol in place of what its symbol gives.
+    #[serde(skip_serializing_if = "UserDefined::is_empty")]
+    pub user_defined: UserDefined,
     /// Function definition; empty = the symbol's built-in one.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub function_def: String,
@@ -1995,6 +1998,7 @@ impl Default for SymbolInst {
             pin_text: None,
             contact_text: None,
             tag_text: None,
+            user_defined: UserDefined::default(),
             function_def: String::new(),
             function: 0,
             auxiliary: false,

@@ -163,3 +163,51 @@ fn objects_pasted_and_deleted_by_the_key_go_in_one_step() {
     assert_eq!(left.len(), all.len() * 2, "the objects of before and of the first paste stay");
     assert_eq!(app.session.history.rev, rev + 1, "one undo step");
 }
+
+/// Moves the number of the terminal `id` on the page shown by `d`, as one undo step.
+fn move_number(app: &mut App, id: u64, d: openecraft_core::geom::P) {
+    let page = app.session.page;
+    let key = text_fields::page_fields(&app.session.prj, page, Some(&BTreeSet::from([id]))).into_iter().find(|f| f.text == "71").expect("the number").key;
+    app.session
+        .edit_typed(Origin::Editor, "", |prj| {
+            let mut copy = openecraft_core::engine::CopyOnWrite::new(prj);
+            text_fields::move_by(copy.write(), page, id, key, d);
+            Ok(copy.ops())
+        })
+        .unwrap();
+}
+
+#[test]
+fn leaving_text_mode_drops_what_is_as_the_symbol_gives_it_without_a_step_of_its_own() {
+    use openecraft_core::geom::p;
+    let mut prj = openecraft_core::sample::demo_project();
+    let id = prj.pages[1].symbols.iter().map(|s| s.id).max().unwrap() + 100_000;
+    prj.pages[1].symbols.push(openecraft_core::model::SymbolInst { id, sym: "term".into(), pos: p(200.0, 240.0), tag: "-X71".into(), label: "71".into(), pins: vec!["1".into(), "2".into()], ..Default::default() });
+    prj.fix_next_id();
+    let (ctx, mut app) = app(prj);
+    let set = |app: &App| !app.session.prj.pages[1].symbols.iter().find(|s| s.id == id).unwrap().user_defined.is_empty();
+    app.editor.selection = BTreeSet::from([id]);
+    app.editor.set_text_mode(true);
+    frame(&mut app, &ctx, vec![]);
+    move_number(&mut app, id, p(8.0, 4.0));
+    let moved = app.session.prj.clone();
+    move_number(&mut app, id, p(-8.0, -4.0));
+    frame(&mut app, &ctx, vec![]);
+    assert!(set(&app), "kept while text mode is on");
+
+    // Left with a step to redo, nothing is touched: the step stays.
+    app.session.undo();
+    app.editor.set_text_mode(false);
+    frame(&mut app, &ctx, vec![]);
+    assert!(app.session.history.can_redo());
+    app.session.redo();
+    assert!(set(&app));
+
+    frame(&mut app, &ctx, vec![]);
+    assert!(!set(&app), "dropped once text mode is left");
+    let left = app.session.prj.clone();
+    app.session.undo();
+    assert_eq!(app.session.prj, moved, "one undo takes the last move back too");
+    app.session.redo();
+    assert_eq!(app.session.prj, left);
+}

@@ -38,6 +38,9 @@ pub enum FieldKey {
     Intr(IntrText),
     /// The contact image of a coil or another main function.
     ContactImage,
+    /// A text the graphics of the symbol write from its device, like the number of a terminal
+    /// (index in [`render::symbol_fields::symbol_fields`]).
+    Symbol(usize),
     /// A placed label of a wire (index in [`Wire::labels`]).
     Label(usize),
     /// A cable core text of a wire.
@@ -182,6 +185,16 @@ fn symbol_fields(prj: &Project, idx: &Index, page_i: usize, s: &SymbolInst, def:
         let base = baseline_of(s.pos + place.offset, &render::interruption_text_style(def, t, place));
         out.push(field(s.id, FieldKey::Intr(t), name.to_string(), String::new(), rect_corners(r), false, base));
     }
+    for (i, f) in render::symbol_fields::symbol_fields(prj, page_i, def, s).into_iter().enumerate() {
+        let corners = render::readability::drawn_frame(|d| {
+            for (k, line) in f.text.lines().enumerate() {
+                let down = crate::text::rotate(p(0.0, k as f32 * f.style.size * crate::text::LINE), f.style.angle);
+                d.styled_text(f.pos + down, line, &f.style, render::Ink::Text);
+            }
+        });
+        let name = symbol::field_name(f.kind);
+        out.push(field(s.id, FieldKey::Symbol(i), name, f.text, corners.unwrap_or_else(|| render::readability::empty_frame(f.pos, &f.style)), corners.is_none(), baseline_of(f.pos, &f.style)));
+    }
     if let Some(c) = render::contact_image(prj, idx, page_i, def, s) {
         let base = render::contact_image_baseline(prj, s, &c).unwrap_or((c.origin, 0.0));
         out.push(field(s.id, FieldKey::ContactImage, tr("Contact image").to_string(), String::new(), rect_corners(c.bounds()), false, base));
@@ -216,6 +229,8 @@ pub fn origin(prj: &Project, idx: &Index, page_i: usize, owner: u64, key: FieldK
         FieldKey::OnlyPin => offset(pin(0).map(|l| l.pos - s.pos - s.pin_text.as_ref().map_or_else(P::default, |a| a.offset)).unwrap_or_default()),
         FieldKey::Intr(t) => offset(def.as_deref().map(|d| intr_place(d, s, t).offset).unwrap_or_default()),
         FieldKey::ContactImage => offset(def.as_deref().and_then(|d| render::contact_image(prj, idx, page_i, d, s)).map(|c| c.origin - s.pos).unwrap_or_default()),
+        // In the orientation of the symbol, as it is kept.
+        FieldKey::Symbol(i) => offset(def.as_deref().and_then(|d| symbol_field(prj, page_i, d, s, i)).map(|f| (f.pos - s.pos).untransform(s.rot, s.mirror)).unwrap_or_default()),
         FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel | FieldKey::Element => Origin::default(),
     }
 }
@@ -224,6 +239,62 @@ pub fn origin(prj: &Project, idx: &Index, page_i: usize, owner: u64, key: FieldK
 fn pin_place(prj: &Project, idx: &Index, page_i: usize, def: &SymbolDef, s: &SymbolInst, i: usize) -> Option<render::PinLabelPlace> {
     let head = render::stack_head(def, s, i);
     render::pin_label_places(prj, idx, page_i, def, s).into_iter().find(|l| l.pin == head)
+}
+
+/// Text `i` of the graphics of a placed symbol, as it is drawn.
+fn symbol_field(prj: &Project, page_i: usize, def: &SymbolDef, s: &SymbolInst, i: usize) -> Option<render::symbol_fields::SymbolField> {
+    render::symbol_fields::symbol_fields(prj, page_i, def, s).into_iter().nth(i)
+}
+
+/// Changes what is set at the placed symbol `owner` for text `i` of its graphics: every change
+/// of it goes through here. Nothing left set: the symbol gives it all again. A setting that is as the
+/// symbol gives it stays until [`drop_given`].
+pub fn edit_symbol_field(prj: &mut Project, page_i: usize, owner: u64, i: usize, edit: impl FnOnce(&mut TextSettings)) {
+    let Some(s) = prj.pages[page_i].symbols.iter().find(|s| s.id == owner) else { return };
+    let Some(field) = prj.symbol(&s.sym).and_then(|d| symbol_field(prj, page_i, &d, s, i)) else { return };
+    let Some(s) = prj.pages[page_i].symbols.iter_mut().find(|s| s.id == owner) else { return };
+    let mut t = s.user_defined.texts.remove(&field.key).unwrap_or_default();
+    edit(&mut t);
+    if t != TextSettings::default() {
+        s.user_defined.texts.insert(field.key, t);
+    }
+}
+
+/// The user defined settings of the symbols `owners` without those that are as the symbol gives
+/// them anyway: the index of the page, the symbol and what stays, for each that has some to drop.
+fn without_given(prj: &Project, owners: &BTreeSet<u64>) -> Vec<(usize, u64, UserDefined)> {
+    let mut out = Vec::new();
+    for (page_i, page) in prj.pages.iter().enumerate().filter(|(_, pg)| pg.is_editable()) {
+        for s in page.symbols.iter().filter(|s| owners.contains(&s.id) && !s.user_defined.is_empty()) {
+            let Some(def) = prj.symbol(&s.sym) else { continue };
+            let mut kept = s.user_defined.clone();
+            for f in render::symbol_fields::symbol_fields(prj, page_i, &def, s) {
+                if let Some(t) = kept.texts.get_mut(&f.key) {
+                    f.drop_given(s, t);
+                }
+            }
+            kept.texts.retain(|_, t| *t != TextSettings::default());
+            if kept != s.user_defined {
+                out.push((page_i, s.id, kept));
+            }
+        }
+    }
+    out
+}
+
+/// Whether [`drop_given`] has something to drop.
+pub fn has_given(prj: &Project, owners: &BTreeSet<u64>) -> bool {
+    !without_given(prj, owners).is_empty()
+}
+
+/// Ends the work on the texts of the symbols `owners`: what is set there as the symbol gives it
+/// anyway is not user defined any more. Nothing is drawn differently.
+pub fn drop_given(prj: &mut Project, owners: &BTreeSet<u64>) {
+    for (page_i, id, kept) in without_given(prj, owners) {
+        if let Some(s) = prj.pages[page_i].symbols.iter_mut().find(|s| s.id == id) {
+            s.user_defined = kept;
+        }
+    }
 }
 
 /// Current place of the name or the cross reference of an interruption point.
@@ -252,6 +323,11 @@ pub fn place(prj: &mut Project, idx: &Index, page_i: usize, owner: u64, key: Fie
             }
         }
         FieldKey::Prop(i) => edit_prop(prj, page_i, owner, i, |pp| pp.offset = to),
+        FieldKey::Symbol(i) => {
+            let Some(s) = prj.pages[page_i].symbols.iter().find(|s| s.id == owner) else { return };
+            let to = from.offset + delta.untransform(s.rot, s.mirror);
+            edit_symbol_field(prj, page_i, owner, i, |t| t.offset = Some(to));
+        }
         _ => {
             let Some(s) = prj.pages[page_i].symbols.iter_mut().find(|s| s.id == owner) else { return };
             match key {
@@ -271,7 +347,7 @@ pub fn place(prj: &mut Project, idx: &Index, page_i: usize, owner: u64, key: Fie
                         }
                     }
                 }
-                FieldKey::Prop(_) | FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel | FieldKey::Element => {}
+                FieldKey::Prop(_) | FieldKey::Symbol(_) | FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel | FieldKey::Element => {}
             }
         }
     }
@@ -346,6 +422,15 @@ pub fn format_of(prj: &Project, page_i: usize, owner: u64, key: FieldKey) -> For
                 width: Some(t.width),
             }
         }
+        FieldKey::Symbol(i) => prj.symbol(&s.sym).and_then(|d| symbol_field(prj, page_i, &d, s, i)).map_or_else(Format::default, |f| Format {
+            size: Some(f.style.size),
+            bold: Some(f.style.bold),
+            italic: Some(f.style.italic),
+            anchor: Some(f.style.h),
+            angle: Some(f.style.angle),
+            layer: None,
+            width: None,
+        }),
         FieldKey::Core(_) | FieldKey::Label(_) | FieldKey::ItemLabel | FieldKey::Element => Format::default(),
     }
 }
@@ -427,6 +512,13 @@ pub fn set_format(prj: &mut Project, page_i: usize, owner: u64, key: FieldKey, f
             t.angle = f.angle.map_or(t.angle, normal_angle);
             t.width = f.width.map_or(t.width, |v| v.max(0.0));
         }),
+        FieldKey::Symbol(i) => edit_symbol_field(prj, page_i, owner, i, |t| {
+            t.size = f.size.map(|v| v.max(0.5)).or(t.size);
+            t.anchor = f.anchor.or(t.anchor);
+            t.angle = f.angle.map(normal_angle).or(t.angle);
+            t.bold = f.bold.or(t.bold);
+            t.italic = f.italic.or(t.italic);
+        }),
         FieldKey::Core(_) | FieldKey::ItemLabel | FieldKey::Element => return false,
     }
     format_of(prj, page_i, owner, key) != before
@@ -471,6 +563,7 @@ pub fn reset(prj: &mut Project, page_i: usize, owner: u64, key: FieldKey) -> boo
                 edit_prop(prj, page_i, owner, i, |pp| *pp = e);
             }
         }
+        FieldKey::Symbol(i) => edit_symbol_field(prj, page_i, owner, i, |t| *t = TextSettings::default()),
         _ => {
             let Some(s) = prj.pages[page_i].symbols.iter_mut().find(|s| s.id == owner) else { return false };
             match key {
@@ -480,7 +573,7 @@ pub fn reset(prj: &mut Project, page_i: usize, owner: u64, key: FieldKey) -> boo
                 FieldKey::OnlyPin => s.pin_label = None,
                 FieldKey::Intr(IntrText::Label) => s.label_place = None,
                 FieldKey::Intr(IntrText::Xref) => s.xref_place = None,
-                FieldKey::Prop(_) | FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel | FieldKey::Element => {}
+                FieldKey::Prop(_) | FieldKey::Symbol(_) | FieldKey::Label(_) | FieldKey::Core(_) | FieldKey::ItemLabel | FieldKey::Element => {}
             }
         }
     }
@@ -614,6 +707,8 @@ pub struct Snapshot {
     page: usize,
     symbols: Vec<SymbolInst>,
     wires: Vec<Wire>,
+    /// The names of the texts of the graphics of each symbol.
+    symbol_keys: Vec<(u64, Vec<String>)>,
     /// The texts of the fields that take one.
     values: Vec<(u64, FieldKey, String)>,
 }
@@ -637,6 +732,8 @@ impl Snapshot {
             for i in 0..s.props.len() {
                 self.values.push((s.id, FieldKey::Prop(i), value_of(prj, page_i, s.id, FieldKey::Prop(i))));
             }
+            let keys = prj.symbol(&s.sym).map(|d| render::symbol_fields::symbol_fields(prj, page_i, &d, s).into_iter().map(|f| f.key).collect());
+            self.symbol_keys.push((s.id, keys.unwrap_or_default()));
             self.symbols.push(s.clone());
         }
         for w in page.wires.iter().filter(|w| owners.contains(&w.id) && !kept.contains(&w.id)) {
@@ -663,6 +760,7 @@ impl Snapshot {
             FieldKey::Intr(IntrText::Label) => Kept::Intr(s.label_place),
             FieldKey::Intr(IntrText::Xref) => Kept::Intr(s.xref_place),
             FieldKey::ContactImage => Kept::Contact(s.contact_image_offset, s.contact_text.clone()),
+            FieldKey::Symbol(i) => Kept::Symbol(self.symbol_keys.iter().find(|(o, _)| *o == owner).and_then(|(_, keys)| keys.get(i)).and_then(|k| s.user_defined.texts.get(k)).cloned().unwrap_or_default()),
             _ => return None,
         })
     }
@@ -705,6 +803,7 @@ impl Snapshot {
                     edit_prop(prj, page_i, owner, key_index(key), |x| *x = pp);
                 }
             }
+            Kept::Symbol(t) => edit_symbol_field(prj, page_i, owner, key_index(key), |x| *x = t),
             other => {
                 let Some(s) = prj.pages[page_i].symbols.iter_mut().find(|s| s.id == owner) else { return false };
                 match (other, key) {
@@ -727,7 +826,7 @@ impl Snapshot {
 
 fn key_index(key: FieldKey) -> usize {
     match key {
-        FieldKey::Prop(i) | FieldKey::Pin(i) | FieldKey::Label(i) => i,
+        FieldKey::Prop(i) | FieldKey::Pin(i) | FieldKey::Symbol(i) | FieldKey::Label(i) => i,
         _ => 0,
     }
 }
@@ -736,6 +835,7 @@ fn key_index(key: FieldKey) -> usize {
 #[derive(Clone, Debug, PartialEq)]
 enum Kept {
     Tag(Option<P>, Option<TagText>),
+    Symbol(TextSettings),
     Prop(Option<PlacedProp>, Option<String>),
     Pin(PinPlacement, Option<ArrangedText>),
     OnlyPin(Option<PinLabel>, Option<ArrangedText>),
@@ -747,7 +847,7 @@ enum Kept {
 
 impl FieldKey {
     /// The name of the field for the command line and agents: `tag`, `prop:<i>`, `pin:<i>`,
-    /// `only_pin`, `name`, `cross_reference`, `contact_image`, `label:<i>`, `core`, `cable`.
+    /// `only_pin`, `name`, `cross_reference`, `contact_image`, `symbol:<i>`, `label:<i>`, `core`, `cable`.
     pub fn id(self) -> String {
         match self {
             FieldKey::Tag => "tag".into(),
@@ -757,6 +857,7 @@ impl FieldKey {
             FieldKey::Intr(IntrText::Label) => "name".into(),
             FieldKey::Intr(IntrText::Xref) => "cross_reference".into(),
             FieldKey::ContactImage => "contact_image".into(),
+            FieldKey::Symbol(i) => format!("symbol:{i}"),
             FieldKey::Label(i) => format!("label:{i}"),
             FieldKey::Core(CoreText::Core) => "core".into(),
             FieldKey::Core(CoreText::Cable) => "cable".into(),
@@ -779,6 +880,7 @@ impl FieldKey {
             ("name", None) => FieldKey::Intr(IntrText::Label),
             ("cross_reference", None) => FieldKey::Intr(IntrText::Xref),
             ("contact_image", None) => FieldKey::ContactImage,
+            ("symbol", Some(i)) => FieldKey::Symbol(i),
             ("label", Some(i)) => FieldKey::Label(i),
             ("core", None) => FieldKey::Core(CoreText::Core),
             ("cable", None) => FieldKey::Core(CoreText::Cable),

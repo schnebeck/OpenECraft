@@ -555,7 +555,7 @@ placement* (*Display* in the properties) like that of the other symbols.
 *Edit › Text mode* (Shift + T) shows every text of the selected symbols and wires in a
 dashed frame: the tag block, the placed
 properties, the connection point designations, the texts of interruption points, the
-contact image, the placed wire labels (number, colour, cross-section, core, cable) and the
+contact image, the texts the symbol itself writes from its device (number and strip tag of a terminal, label; only what is changed is kept as user defined at this symbol, the rest follows the symbol), the placed wire labels (number, colour, cross-section, core, cable) and the
 cable core texts. A field without a value is framed too and shows its name in grey above it; a
 click into it types its value in place, a double-click does so for any field that holds
 a value of its own. A click gives a field a handle: drag it and the baseline of its first line lands on the grid of the page (Alt: freely; for a text at an angle the grid is turned with it, so that texts at the same angle line up),

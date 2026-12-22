@@ -49,7 +49,10 @@ pub(super) fn draw_label(d: &mut dyn Draw, (at, anchor, size): (P, Anchor, f32),
         return;
     }
     let ink = if ink == Ink::Line { Ink::Text } else { ink };
-    with_field(d, &field_name(FieldKind::Label), |d| d.text(at, &s.label, size, anchor, VAnchor::Middle, ink));
+    with_field(d, &field_name(FieldKind::Label), |d| match s.user_defined.texts.get(&symbol_fields::key(FieldKind::Label, 0)) {
+        Some(set) => symbol_fields::draw(d, symbol_fields::user_defined(s, set, at, TextStyle::plain(size, anchor, VAnchor::Middle)), &s.label, ink),
+        None => d.text(at, &s.label, size, anchor, VAnchor::Middle, ink),
+    });
 }
 
 #[cfg(test)]

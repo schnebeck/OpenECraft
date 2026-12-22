@@ -827,6 +827,8 @@ pub struct Editor {
     first_selected: Option<u64>,
     /// The symbols and wires whose fields text mode shows: those selected when it began.
     text_owners: BTreeSet<u64>,
+    /// Every object whose texts were shown since text mode began ([`Editor::texts_left`]).
+    text_seen: BTreeSet<u64>,
     /// The fields of text mode as they were when it began, for Discard.
     text_snapshot: Option<text_fields::Snapshot>,
     /// The text fields of the page drawn last in text mode.
@@ -977,6 +979,7 @@ impl Default for Editor {
             text_lead: None,
             first_selected: None,
             text_owners: BTreeSet::new(),
+            text_seen: BTreeSet::new(),
             text_snapshot: None,
             text_fields: Vec::new(),
             wire_labels: Vec::new(),

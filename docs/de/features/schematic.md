@@ -627,7 +627,7 @@ Eigenschaften) eingestellt.
 
 *Bearbeiten › Textmodus* (Umschalt + T) zeigt jeden Text der gewählten Symbole und
 Verbindungen in einem gestrichelten Rahmen: den Kennzeichenblock, die platzierten Eigenschaften, die Anschlussbezeichnungen,
-die Texte von Unterbrechungspunkten, den Kontaktspiegel, die platzierten
+die Texte von Unterbrechungspunkten, den Kontaktspiegel, die Texte, die das Symbol selbst aus seinem Betriebsmittel schreibt (Nummer und Leistenkennzeichen einer Klemme, Bezeichnung; nur was geändert wird, bleibt benutzerdefiniert an diesem Symbol, der Rest folgt dem Symbol), die platzierten
 Verbindungsbeschriftungen (Nummer, Farbe, Querschnitt, Ader, Kabel) und die Adertexte. Ein
 Feld ohne Wert hat ebenfalls einen Rahmen und zeigt seinen Namen in Grau darüber; ein Klick hinein
 schreibt seinen Wert an Ort und Stelle, ein Doppelklick tut das bei jedem Feld mit einem

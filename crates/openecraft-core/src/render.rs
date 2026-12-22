@@ -86,6 +86,7 @@ mod pin_labels;
 mod potential;
 pub mod bar_drawing;
 pub mod readability;
+pub mod symbol_fields;
 mod report_graphics;
 pub mod revision_marks;
 
@@ -749,6 +750,12 @@ pub fn cable_def_text_bounds(prj: &Project, page: &Page, cd: &CableDef) -> Vec<R
     }).collect()
 }
 
+/// The symbol with the tag `tag` and the texts of its function, as its fields show them.
+fn with_function_texts(prj: &Project, s: &SymbolInst, tag: String) -> SymbolInst {
+    let f = prj.function_of(s);
+    SymbolInst { tag, label: f.label.clone(), function_text: f.function_text.clone(), ..s.clone() }
+}
+
 /// A symbol of a page with its fields, references (`xrefs`) and annotations.
 #[allow(clippy::too_many_arguments)]
 fn draw_page_symbol(d: &mut dyn Draw, prj: &Project, idx: &Index, page_i: usize, structured: bool, export: bool, xrefs: bool, def: &SymbolDef, s: &SymbolInst, ink: Ink) {
@@ -766,8 +773,7 @@ fn draw_page_symbol(d: &mut dyn Draw, prj: &Project, idx: &Index, page_i: usize,
     let picture = |source| part_picture::of(prj, s, source);
     d.begin_symbol(def, s);
     if tag != s.tag || s.is_placement() {
-        let f = prj.function_of(s);
-        draw_symbol_resolved(d, def, &SymbolInst { tag, label: f.label.clone(), function_text: f.function_text.clone(), ..s.clone() }, ink, (&property, &reference_lines, Some(&picture), Some(&prj.structures.notation)));
+        draw_symbol_resolved(d, def, &with_function_texts(prj, s, tag), ink, (&property, &reference_lines, Some(&picture), Some(&prj.structures.notation)));
     } else {
         draw_symbol_resolved(d, def, s, ink, (&property, &reference_lines, Some(&picture), Some(&prj.structures.notation)));
     }
@@ -880,6 +886,7 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
     let own = |color: &Option<[u8; 3]>, base: Ink| if matches!(ink, Ink::Line | Ink::Frame) { color.map(Ink::Color).unwrap_or(base) } else { base };
     let bounds = std::cell::OnceCell::new();
     let graphics = || *bounds.get_or_init(|| crate::symbols::bounds_of(prims, std::iter::empty()));
+    let mut seen: Vec<String> = Vec::new();
     for prim in prims {
         match prim {
             Prim::PropertyBlock(block) => draw_property_block(d, block, s, ink, property, refs, notation),
@@ -920,6 +927,14 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
                 d.graphic(false);
             }
             Prim::Field { kind, pos, size, anchor, angle } => {
+                // Nothing is counted for the many symbols without a setting of their own.
+                let set = if s.user_defined.texts.is_empty() {
+                    None
+                } else {
+                    let before = seen.iter().filter(|k| **k == field_name(*kind)).count();
+                    seen.push(field_name(*kind));
+                    s.user_defined.texts.get(&symbol_fields::key(*kind, before))
+                };
                 let name = match kind {
                     FieldKind::Tag | FieldKind::TagName | FieldKind::Product(_) => field_text(s, *kind, notation),
                     _ => String::new(),
@@ -935,7 +950,10 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
                 };
                 if !t.is_empty() {
                     with_field(d, &field_name(*kind), |d| {
-                        if *kind == FieldKind::FunctionText {
+                        if let Some(set) = set {
+                            let (at, style) = symbol_fields::from_symbol(s, *kind, *pos, *size, *anchor, *angle, &graphics);
+                            symbol_fields::draw(d, symbol_fields::user_defined(s, set, at, style), t, text_ink);
+                        } else if *kind == FieldKind::FunctionText {
                             draw_symbol_text(d, s, *pos, t, &TextStyle::plain(*size, *anchor, VAnchor::Middle), *angle, text_ink, &graphics);
                         } else if let Some(angle) = angle {
                             let mut style = TextStyle::plain(*size, *anchor, VAnchor::Middle);
@@ -1609,7 +1627,7 @@ fn tag_field_boxes(def: &SymbolDef, s: &SymbolInst) -> Vec<R> {
     def.prims
         .iter()
         .filter_map(|prim| match prim {
-            Prim::Field { kind: FieldKind::Tag, pos, size, anchor, angle: None } => {
+            Prim::Field { kind: FieldKind::Tag, pos, size, anchor, angle: None } if !s.user_defined.texts.contains_key("TAG") => {
                 Some(pin_labels::text_box(s.pos + pos.transform(s.rot, s.mirror), &s.tag, *size, rotated_anchor(*anchor, s, *pos, &|| def.bounds), VAnchor::Middle))
             }
             _ => None,

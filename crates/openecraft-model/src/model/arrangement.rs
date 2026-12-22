@@ -322,6 +322,45 @@ impl TagText {
     }
 }
 
+/// What the user set at one placed object in place of what its definition gives: only the
+/// settings that were changed, so that everything else keeps following the definition. A
+/// setting that is there is user defined; resetting it takes it out.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UserDefined {
+    /// The texts the graphics of the symbol write from its device, by the name of the field
+    /// (`LABEL`, `TAG`, …; a second one of a kind: `LABEL#2`).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub texts: std::collections::BTreeMap<String, TextSettings>,
+}
+
+impl UserDefined {
+    pub fn is_empty(&self) -> bool {
+        self.texts.is_empty()
+    }
+}
+
+/// The settings of a text that are user defined; None: as the definition gives it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TextSettings {
+    /// Anchor point relative to the object, in the orientation of its symbol.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<P>,
+    /// Text height in mm.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<crate::symbols::Anchor>,
+    /// Degrees, counter-clockwise on the page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub angle: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bold: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub italic: Option<bool>,
+}
+
 impl ArrangedText {
     /// The text height: the entry's, else `usual`.
     pub fn height(&self, usual: f32) -> f32 {

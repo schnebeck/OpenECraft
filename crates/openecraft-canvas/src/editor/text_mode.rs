@@ -45,6 +45,18 @@ impl Editor {
         }
     }
 
+    /// The objects whose texts were shown in a text mode that has ended, for
+    /// [`text_fields::drop_given`]; none while it is on.
+    pub fn texts_left(&self) -> &BTreeSet<u64> {
+        static NONE: BTreeSet<u64> = BTreeSet::new();
+        if self.text_mode { &NONE } else { &self.text_seen }
+    }
+
+    /// The work on the texts of [`Self::texts_left`] is ended.
+    pub fn end_texts_left(&mut self) {
+        self.text_seen.clear();
+    }
+
     /// The text fields shown in text mode: those of the symbols and wires selected when it began.
     pub(super) fn update_text_fields(&mut self, prj: &Project, idx: &Index, an: &Analysis, page_i: usize) {
         if self.tool != Tool::Select {
@@ -52,6 +64,7 @@ impl Editor {
             return;
         }
         let owners = self.text_owners.clone();
+        self.text_seen.extend(&owners);
         // The fields as they are when text mode begins and when an object joins it.
         match &mut self.text_snapshot {
             Some(snap) => snap.add(prj, page_i, &owners),

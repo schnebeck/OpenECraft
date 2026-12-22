@@ -15,15 +15,21 @@ use openecraft_i18n::tr;
 pub fn name(prim: &Prim) -> String {
     match prim {
         Prim::Text { .. } => tr("Text"),
-        Prim::Field { kind, .. } => match kind {
-            FieldKind::Tag => tr("Device tag"),
-            FieldKind::TagName => tr("Device name only"),
-            FieldKind::Product(_) => tr("Product designation levels"),
-            FieldKind::Label => tr("Label"),
-            FieldKind::FunctionText => tr("Function text"),
-            FieldKind::Pin(_) => tr("Connection point"),
-        },
+        Prim::Field { kind, .. } => return field_name(*kind),
         _ => tr("Attribute block"),
+    }
+    .to_string()
+}
+
+/// The name of a text the graphics write from the device, in the language of the user.
+pub fn field_name(kind: FieldKind) -> String {
+    match kind {
+        FieldKind::Tag => tr("Device tag"),
+        FieldKind::TagName => tr("Device name only"),
+        FieldKind::Product(_) => tr("Product designation levels"),
+        FieldKind::Label => tr("Label"),
+        FieldKind::FunctionText => tr("Function text"),
+        FieldKind::Pin(_) => tr("Connection point"),
     }
     .to_string()
 }

@@ -626,7 +626,7 @@ des autres symboles.
 *Édition › Mode texte* (Maj + T) affiche chaque texte des symboles et fils sélectionnés
 dans un cadre en tirets : le bloc de
 repère, les propriétés placées, les désignations des points de connexion, les textes des
-points d'interruption, l'image de contacts, les étiquettes placées des fils (numéro,
+points d'interruption, l'image de contacts, les textes que le symbole écrit lui-même d'après son appareil (numéro et repère de bornier d'une borne, désignation ; seul ce qui est modifié est conservé comme défini par l'utilisateur à ce symbole, le reste suit le symbole), les étiquettes placées des fils (numéro,
 couleur, section, âme, câble) et les textes des âmes. Un champ sans valeur a aussi un cadre
 et affiche son nom en gris au-dessus ; un clic dedans saisit sa valeur sur place, un double-clic le
 fait pour tout champ qui a une valeur propre. Un clic donne une poignée à un champ : faites-le
