@@ -820,6 +820,11 @@ pub struct Editor {
     pub text_mode: bool,
     /// The text fields with a handle in text mode.
     text_active: Vec<PropHandle>,
+    /// The text whose baseline goes on the grid when the texts taken together by Select all move:
+    /// the first one of the object selected first. Kept while it is one of several with a handle.
+    text_lead: Option<PropHandle>,
+    /// The object of the selection that was selected first (none known after a frame selection).
+    first_selected: Option<u64>,
     /// The symbols and wires whose fields text mode shows: those selected when it began.
     text_owners: BTreeSet<u64>,
     /// The fields of text mode as they were when it began, for Discard.
@@ -969,6 +974,8 @@ impl Default for Editor {
             text_frame: None,
             text_mode: false,
             text_active: Vec::new(),
+            text_lead: None,
+            first_selected: None,
             text_owners: BTreeSet::new(),
             text_snapshot: None,
             text_fields: Vec::new(),
@@ -1714,6 +1721,7 @@ impl Editor {
         let dark = ui.visuals().dark_mode;
         let pal = Palette::new(dark);
         self.coords.inches = openecraft_core::us::inches(prj);
+        self.track_first_selected();
         let (resp, painter) = ui.allocate_painter(ui.available_size(), Sense::click_and_drag());
         take_keys(ui, &resp);
         let rect = resp.rect;
@@ -2493,6 +2501,8 @@ impl Editor {
         if self.text_mode {
             if esc && self.text_frame.is_none() {
                 self.set_text_mode(false);
+            } else if all {
+                self.select_all_texts();
             }
             return;
         }

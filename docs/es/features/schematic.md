@@ -629,7 +629,7 @@ altura del texto, negrita y cursiva, la alineación, el ángulo, la capa y el an
 cuadro, en la medida en que el texto los tenga, y *Restablecer* lo devuelve a su posición
 automática. Ctrl + clic en otro símbolo o conexión muestra también sus textos. Ctrl + clic o un marco da un asa a varios campos, que se mueven y se formatean
 juntos; las flechas los mueven para que la línea base de la primera línea caiga en la
-siguiente línea de la rejilla, Alt + flecha en 0,1 mm; Tab y Mayús + Tab pasan el asa al texto siguiente y al anterior en orden de
+siguiente línea de la rejilla, Alt + flecha en 0,1 mm; Ctrl + A da un asa a todos los textos mostrados que tienen un valor y, se agarre donde se agarre el grupo, el primer texto del objeto seleccionado primero es el que cae en la rejilla; Tab y Mayús + Tab pasan el asa al texto siguiente y al anterior en orden de
 lectura. Mientras se arrastran textos, una línea fina lleva de cada uno a su símbolo o
 conexión: una etiqueta colocada de una conexión va al centro de la conexión recta de su
 conexión más cercana al punto donde se suelta, también a otra conexión de la misma conexión.

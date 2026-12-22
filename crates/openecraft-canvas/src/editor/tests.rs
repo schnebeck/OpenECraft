@@ -3629,3 +3629,60 @@ fn a_text_stands_on_the_baseline_of_the_exports() {
         }
     }
 }
+
+#[test]
+fn select_all_in_text_mode_moves_every_text_by_the_first_one_of_the_object_selected_first() {
+    let ctrl = Modifiers { ctrl: true, command: true, ..Default::default() };
+    let press = |key: Key, modifiers: Modifiers| Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers };
+    let mut prj = Project::default();
+    for (id, at, offset) in [(7, p(100.0, 100.0), p(-13.3, -9.7)), (8, p(160.0, 120.0), p(-11.1, -7.2))] {
+        prj.pages[0].symbols.push(SymbolInst { tag_offset: Some(offset), ..coil(id, at, &format!("-K{id}")) });
+    }
+    prj.fix_next_id();
+    let ctx = egui::Context::default();
+    // The lower one first, which comes last in reading order.
+    let mut ed = Editor { selection: BTreeSet::from([8]), ..Default::default() };
+    ready(&mut ed, &ctx, &mut prj);
+    ed.set_text_mode(true);
+    ready(&mut ed, &ctx, &mut prj);
+    let tag = field(&ed, 8, FieldKey::Tag).bounds.center();
+    click_with(&mut ed, &ctx, &mut prj, tag, Modifiers::default());
+    pause(&mut ed, &ctx, &mut prj);
+    click_with(&mut ed, &ctx, &mut prj, p(100.0, 100.0), ctrl);
+    pause(&mut ed, &ctx, &mut prj);
+    assert_eq!(ed.text_owners, BTreeSet::from([7, 8]));
+    frame_with(&mut ed, &ctx, &mut prj, 0, vec![press(Key::A, ctrl)], ctrl);
+    ready(&mut ed, &ctx, &mut prj);
+    let shown: BTreeSet<_> = ed.text_fields.iter().filter(|f| !f.empty).map(|f| (f.owner, format!("{:?}", f.key))).collect();
+    assert_eq!(ed.text_active.iter().map(|h| (h.0, format!("{:?}", h.1))).collect::<BTreeSet<_>>(), shown, "every text with a value");
+    let lead = ed.text_lead.expect("a text that leads");
+    let first = ed.text_fields.iter().find(|f| f.owner == 8 && !f.empty).unwrap();
+    assert_eq!(lead, PropHandle(8, first.key), "the first text of the object selected first");
+
+    // Taken hold of at a text of the other object.
+    let places = |ed: &Editor| ed.text_active.iter().map(|h| (*h, field(ed, h.0, h.1).baseline)).collect::<Vec<_>>();
+    let all_moved_with_lead = |ed: &Editor, before: &[(PropHandle, P)]| {
+        let at = field(ed, lead.0, lead.1).baseline;
+        assert!(at.dist(at.snap(4.0)) < 0.01, "{at:?} on the grid");
+        let by = at - before.iter().find(|b| b.0 == lead).unwrap().1;
+        assert!(by.len() > 1.0, "{by:?}");
+        for (h, b) in before {
+            let now = field(ed, h.0, h.1).baseline;
+            assert!((now - *b).dist(by) < 0.05, "{h:?}: {b:?} -> {now:?}, not by {by:?}");
+        }
+    };
+    let before = places(&ed);
+    let grab = field(&ed, 7, FieldKey::Tag).bounds.center();
+    drag(&mut ed, &ctx, &mut prj, 0, grab, grab + p(9.0, -13.0));
+    ready(&mut ed, &ctx, &mut prj);
+    all_moved_with_lead(&ed, &before);
+    // The arrow keys go by the same text.
+    let before = places(&ed);
+    frame(&mut ed, &ctx, &mut prj, 0, vec![press(Key::ArrowRight, Modifiers::default())]);
+    ready(&mut ed, &ctx, &mut prj);
+    all_moved_with_lead(&ed, &before);
+    // A click beside every object ends the group.
+    click_with(&mut ed, &ctx, &mut prj, p(250.0, 200.0), Modifiers::default());
+    ready(&mut ed, &ctx, &mut prj);
+    assert_eq!((ed.text_active.len(), ed.text_lead), (0, None));
+}

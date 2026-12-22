@@ -6,7 +6,8 @@
 //! its turning handle (steps of 15°, of 1° with Alt, as the handle of a symbol), its box made wider or narrower by its side
 //! grips (the text wraps at it), and formatted in the bar below it; Ctrl-click or a frame
 //! gives several fields a handle, which move together and turn as a group, Ctrl-click on another symbol or wire
-//! shows its fields too; the arrow keys move them so that the
+//! shows its fields too and Ctrl+A gives every one shown a handle, the first text of the object
+//! selected first going on the grid for all of them; the arrow keys move them so that the
 //! baseline of their first line lands on the next grid line (Alt: by 0.1 mm). A click into an empty field, or a
 //! double-click on a field, types its text in place. Tab and Shift+Tab move the handle to the
 //! next and the previous field in reading order. Esc or the command ends the mode, as does
@@ -71,6 +72,35 @@ impl Editor {
         self.text_fields = text_fields::fields(prj, idx, (&an.netlist, &an.open), page_i, &owners, &cores);
         let fields = &self.text_fields;
         self.text_active.retain(|h| fields.iter().any(|f| f.owner == h.0 && f.key == h.1));
+        self.text_lead = self.text_reference();
+    }
+
+    /// Keeps which object of the selection was selected first: the one that was selected alone.
+    pub(super) fn track_first_selected(&mut self) {
+        self.first_selected = match self.selection.len() {
+            1 => self.selection.first().copied(),
+            _ => self.first_selected.filter(|id| self.selection.contains(id)),
+        };
+    }
+
+    /// Select all in text mode: every text shown that has a value gets a handle, so that they
+    /// move, turn and are formatted together. The first text of the object selected first, else
+    /// the first in reading order, is the one that goes on the grid.
+    pub fn select_all_texts(&mut self) {
+        let mut all: Vec<PropHandle> = self.text_fields.iter().filter(|f| !f.empty).map(|f| PropHandle(f.owner, f.key)).collect();
+        if all.is_empty() {
+            return;
+        }
+        let lead = all.remove(all.iter().position(|h| Some(h.0) == self.first_selected).unwrap_or(0));
+        // The handles show on the last one.
+        all.push(lead);
+        self.text_active = all;
+        self.text_lead = Some(lead);
+    }
+
+    /// The text that goes on the grid for all with a handle, after [`Self::select_all_texts`].
+    fn text_reference(&self) -> Option<PropHandle> {
+        self.text_lead.filter(|h| self.text_active.len() > 1 && self.text_active.contains(h))
     }
 
     fn field_of(&self, h: PropHandle) -> Option<&TextField> {
@@ -197,6 +227,7 @@ impl Editor {
                 let moving: Vec<_> = self.text_active.iter().map(|h| (*h, text_fields::origin(prj, idx, page_i, h.0, h.1, &self.core_labels))).collect();
                 // Set down by hand a text may stand a little differently (a tag block is then
                 // left-aligned): where it stands is measured with it set down in its place.
+                let h = self.text_reference().unwrap_or(h);
                 if let Some((_, from)) = moving.iter().find(|m| m.0 == h) {
                     text_fields::place(prj.write_page(page_i), idx, page_i, h.0, h.1, *from, P::default());
                 }
@@ -450,10 +481,10 @@ impl Editor {
 
 impl Editor {
     /// The arrow keys in text mode: the fields with a handle move together so that the baseline
-    /// of the first line of the first of them lands on the next grid line in that direction;
+    /// of the first line of the first of them (after Select all: of its [`Self::text_reference`]) lands on the next grid line in that direction;
     /// with Alt by 0.1 mm without the grid. Every key press is an edit of its own.
     pub(super) fn text_arrows(&mut self, ui: &egui::Ui, prj: &mut CopyOnWrite<'_>, idx: &Index, page_i: usize) {
-        let Some(first) = self.text_active.first().and_then(|h| self.field_of(*h)) else { return };
+        let Some(first) = self.text_reference().or(self.text_active.first().copied()).and_then(|h| self.field_of(h)) else { return };
         let delta = text_frames::arrow_delta(ui, (first.baseline, first.angle), self.grid);
         if delta == P::default() {
             return;

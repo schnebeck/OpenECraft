@@ -1,0 +1,1 @@
+- **All texts at once in text mode:** *Select all* (Ctrl + A) gives every text of the symbols and wires shown a handle, so that they move, turn and are formatted together; the first text of the object selected first is the one that lands on the grid, wherever the group is taken hold of.

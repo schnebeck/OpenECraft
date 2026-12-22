@@ -566,7 +566,7 @@ width, as far as the text keeps them, and *Reset* takes it back to its automatic
 A click on another symbol or wire shows its texts instead, a click beside every object none;
 Ctrl + click on another symbol or wire shows its texts too. Ctrl + click or a frame gives several fields a handle, which then move and are formatted
 together; the arrow keys move them so that the baseline of the first line lands on the next
-grid line, Alt + arrow by 0.1 mm; Tab and Shift + Tab move the handle to the next and the previous text in
+grid line, Alt + arrow by 0.1 mm; Ctrl + A gives every text shown that has a value a handle, and wherever the group is taken hold of, the first text of the object selected first is the one that lands on the grid; Tab and Shift + Tab move the handle to the next and the previous text in
 reading order. While texts are dragged a thin line leads from each to its symbol or
 wire: a placed wire label goes to the middle of the straight wire of its connection
 nearest to where it is dropped, also to another wire of the same connection. Text mode is
