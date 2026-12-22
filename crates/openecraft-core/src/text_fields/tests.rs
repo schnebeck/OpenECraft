@@ -441,3 +441,48 @@ fn a_text_taken_back_to_what_its_symbol_gives_is_not_user_defined_any_more() {
         assert_eq!(prj.pages[0].symbols, before, "{rot} {mirror}");
     }
 }
+
+#[test]
+fn the_settings_of_the_texts_of_one_symbol_are_copied_to_the_others_of_its_kind() {
+    let mut prj = terminals();
+    let other = SymbolInst { id: 9, sym: "lamp".into(), pos: p(220.0, 100.0), tag: "-P1".into(), ..Default::default() };
+    prj.pages[0].symbols.push(other.clone());
+    prj.fix_next_id();
+    let key = graphic(&prj, 7, "71").key;
+    move_by(&mut prj, 0, 7, key, p(8.0, -4.0));
+    set_format(&mut prj, 0, 7, key, &Format { size: Some(5.0), ..Format::default() });
+    move_by(&mut prj, 0, 7, FieldKey::Tag, p(-12.0, 6.0));
+    // What is set at the other one is replaced.
+    set_format(&mut prj, 0, 8, key, &Format { bold: Some(true), ..Format::default() });
+    assert_eq!(copy_settings(&mut prj, 0, 7, &BTreeSet::from([7, 8, 9])), 1, "the lamp is something else");
+    let [a, b, c] = prj.pages[0].symbols.as_slice() else { panic!() };
+    assert_eq!((&a.user_defined, a.tag_offset, &a.tag_text), (&b.user_defined, b.tag_offset, &b.tag_text));
+    assert_eq!((b.label.as_str(), b.tag.as_str(), b.pos), ("72", "-X1", p(140.0, 100.0)), "what it is stays");
+    assert_eq!(*c, other);
+    let at = |prj: &Project, id, t| graphic(prj, id, t).baseline - prj.pages[0].symbols.iter().find(|s| s.id == id).unwrap().pos;
+    assert!(at(&prj, 7, "71").dist(at(&prj, 8, "72")) < 1e-3);
+    // A symbol without a setting of its own takes the others back to the default.
+    let plain = terminals();
+    prj.pages[0].symbols[0] = plain.pages[0].symbols[0].clone();
+    copy_settings(&mut prj, 0, 7, &BTreeSet::from([8]));
+    assert_eq!(prj.pages[0].symbols[1], plain.pages[0].symbols[1]);
+}
+
+#[test]
+fn copied_places_go_along_with_the_orientation_of_the_symbol() {
+    for (rot, mirror) in [(1, false), (2, false), (3, true), (0, true)] {
+        let mut prj = terminals();
+        // Lamps, whose tag is a block of its own; the same texts, so that their middles can be compared.
+        prj.pages[0].symbols.iter_mut().for_each(|s| (s.sym, s.label) = ("lamp".into(), String::new()));
+        (prj.pages[0].symbols[1].rot, prj.pages[0].symbols[1].mirror) = (rot, mirror);
+        move_by(&mut prj, 0, 7, FieldKey::Tag, p(-12.0, 6.0));
+        copy_settings(&mut prj, 0, 7, &BTreeSet::from([8]));
+        let middle = |id: u64| {
+            let s = prj.pages[0].symbols.iter().find(|s| s.id == id).unwrap();
+            let f = page_fields(&prj, 0, Some(&BTreeSet::from([id]))).into_iter().find(|f| f.key == FieldKey::Tag).unwrap();
+            (f.bounds.center() - s.pos).untransform(s.rot, s.mirror)
+        };
+        assert!(middle(7).dist(middle(8)) < 0.05, "{rot} {mirror}: {:?} {:?}", middle(7), middle(8));
+        assert_eq!(prj.pages[0].symbols[1].tag_text, prj.pages[0].symbols[0].tag_text, "read as before");
+    }
+}

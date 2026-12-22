@@ -53,7 +53,7 @@ pub const EPLAN_SYMBOLS: Param = optional("symbols", Kind::Str, tr_const!("Symbo
 pub const EPLAN_REFRESH: Param = optional("refresh", Kind::Bool, tr_const!("Without symbols: also read the project's definitions again, replacing them"));
 
 mod texts;
-use texts::{format_text, list_text_fields, move_text, reset_text};
+use texts::{copy_text_settings, format_text, list_text_fields, move_text, reset_text};
 
 const TEXT_OWNER: Param = param("id", Kind::Int, tr_const!("Id of the symbol or wire the text belongs to"));
 const TEXT_FIELD: Param = param("field", Kind::Str, tr_const!("Text field as list_text_fields names it: tag, prop:<n>, pin:<n>, only_pin, name, cross_reference, contact_image, symbol:<n>, label:<n>, core or cable"));
@@ -827,6 +827,12 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         help: tr_const!("Takes a text of a symbol or wire back to its automatic place and settings"),
         params: &[PAGE, TEXT_OWNER, TEXT_FIELD],
         run: |c, a| on_its_page!(c, a, reset_text),
+    },
+    CtxSpec {
+        name: "copy_text_settings",
+        help: tr_const!("Gives symbols of the same kind the places and settings of all texts of one symbol, as Apply to selection in text mode does"),
+        params: &[PAGE, param("id", Kind::Int, tr_const!("Id of the symbol whose texts are the example")), param("ids", Kind::Ids, tr_const!("Ids of the symbols that take its settings"))],
+        run: |c, a| on_its_page!(c, a, copy_text_settings),
     },
     CtxSpec {
         name: "preview_cable_definition",

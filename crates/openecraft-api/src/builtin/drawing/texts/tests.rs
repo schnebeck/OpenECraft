@@ -54,3 +54,18 @@ fn unknown_fields_and_settings_are_refused() {
     refused(&p, &prj, "format_text", json!({"page": page, "id": k1, "field": "tag", "align": "middle"}));
     refused(&p, &prj, "format_text", json!({"page": page, "id": k1, "field": "tag", "layer": "No such layer"}));
 }
+
+#[test]
+fn the_settings_of_the_texts_of_a_symbol_are_copied_as_one_step() {
+    let (p, mut prj, page, k1) = k1();
+    let page_id = prj.pages[0].id;
+    let mut twin = prj.pages[0].symbols.iter().find(|s| s.id == k1).unwrap().clone();
+    (twin.id, twin.pos.x) = (900_001, twin.pos.x + 80.0);
+    prj.pages[0].symbols.push(twin);
+    prj.fix_next_id();
+    let formatted = step(&p, &prj, "format_text", json!({"page": page, "id": k1, "field": "tag", "size": 5}), true, &[page_id]);
+    let copied = step(&p, &formatted, "copy_text_settings", json!({"page": page, "id": k1, "ids": [900_001]}), true, &[page_id]);
+    let size = |id| field(&read(&p, &copied, "list_text_fields", json!({"page": page, "id": id})).unwrap(), id, "tag")["format"]["size"].as_f64();
+    assert_eq!(size(900_001), Some(5.0));
+    assert!(refused(&p, &prj, "copy_text_settings", json!({"page": page, "id": k1, "ids": [999_999]})).contains("999999"));
+}

@@ -638,7 +638,7 @@ Kasten um. Die Leiste darunter stellt Texthöhe, fett und kursiv, Ausrichtung, W
 Ebene und Kastenbreite ein, soweit der Text sie hat, und *Zurücksetzen* bringt ihn an
 seinen automatischen Platz zurück. Strg + Klick auf ein weiteres Symbol oder eine weitere Verbindung zeigt auch deren Texte. Strg + Klick oder ein Rahmen gibt mehreren Feldern einen
 Griff, die dann zusammen verschoben und formatiert werden; die Pfeiltasten verschieben sie so,
-dass die Grundlinie der ersten Zeile auf der nächsten Rasterlinie liegt, Alt + Pfeil um 0,1 mm; Strg + A gibt allen gezeigten Texten mit einem Wert einen Griff, und wo man die Gruppe auch anfasst, rastet der erste Text des zuerst gewählten Objekts auf das Raster; Tab und Umschalt + Tab geben den
+dass die Grundlinie der ersten Zeile auf der nächsten Rasterlinie liegt, Alt + Pfeil um 0,1 mm; Strg + A gibt allen gezeigten Texten mit einem Wert einen Griff, und wo man die Gruppe auch anfasst, rastet der erste Text des zuerst gewählten Objekts auf das Raster; *Auf Auswahl übertragen* in der Leiste gibt jedem ausgewählten Objekt mit demselben Symbol die Plätze und Einstellungen aller Texte des zuerst gewählten Objekts; Tab und Umschalt + Tab geben den
 Griff dem nächsten und dem vorigen Text in Leserichtung. Während Texte gezogen werden, führt
 eine dünne Linie von jedem zu seinem Symbol oder seiner Verbindung: eine platzierte
 Verbindungsbeschriftung kommt an die Mitte der geraden Verbindung ihrer Verbindung, die dem

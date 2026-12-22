@@ -10,7 +10,7 @@ use egui::{pos2, vec2, Align2, FontId, Key, Painter, Pos2, Rect, Shape, Stroke};
 use openecraft_core::geom::{p, P};
 use openecraft_core::symbols::Anchor;
 use openecraft_core::text_fields::{Format, TextField};
-use openecraft_i18n::tr;
+use openecraft_i18n::{tr, tr_fmt};
 
 /// Length of the stem of the turning handle, screen pixels.
 pub const TURN_HANDLE: f32 = 24.0;
@@ -140,6 +140,8 @@ pub struct BarOut {
     pub reset: bool,
     /// Discard was pressed.
     pub discard: bool,
+    /// Apply to selection was pressed.
+    pub transfer: bool,
     /// The settings that were changed (the others None).
     pub changed: Option<Format>,
 }
@@ -147,10 +149,12 @@ pub struct BarOut {
 /// The format bar at `at` (screen): the name of the first field with a handle (and how many
 /// more have one), height, bold, italic, alignment, angle, layer (`layers`) and box width as
 /// far as `before` has them, Discard (`changed`: a field with a handle was changed since text
-/// mode began) and, with `resets` (the fields have an automatic place), Reset.
-pub fn format_bar(ctx: &egui::Context, at: Pos2, name: &str, more: usize, before: &Format, layers: &[String], (changed, resets): (bool, bool)) -> BarOut {
+/// mode began), with `resets` (the fields have an automatic place) Reset, and with a
+/// `template` (the name of the object the others selected can take their settings from) Apply
+/// to selection.
+pub fn format_bar(ctx: &egui::Context, at: Pos2, name: &str, more: usize, before: &Format, layers: &[String], (changed, resets, template): (bool, bool, Option<&str>)) -> BarOut {
     let mut f = before.clone();
-    let (mut reset, mut discard) = (false, false);
+    let (mut reset, mut discard, mut transfer) = (false, false, false);
     egui::Area::new(egui::Id::unique("text_mode_format_bar")).order(egui::Order::Foreground).fixed_pos(at).show(ctx, |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -189,6 +193,9 @@ pub fn format_bar(ctx: &egui::Context, at: Pos2, name: &str, more: usize, before
                 }
                 discard = ui.add_enabled(changed, egui::Button::new(tr("Discard"))).on_hover_text(tr("Discard the changes made since text mode began")).on_disabled_hover_text(tr("Discard the changes made since text mode began")).clicked();
                 reset = resets && ui.button(tr("Reset")).on_hover_text(tr("Back to the automatic place and settings")).clicked();
+                if let Some(name) = template {
+                    transfer = ui.button(tr("Apply to selection")).on_hover_text(tr_fmt!("Gives every selected object with the same symbol the places and settings of all texts of {}, the object selected first", name)).clicked();
+                }
             });
         });
     });
@@ -201,7 +208,7 @@ pub fn format_bar(ctx: &egui::Context, at: Pos2, name: &str, more: usize, before
         layer: f.layer.clone().filter(|_| f.layer != before.layer),
         width: f.width.filter(|_| f.width != before.width),
     });
-    BarOut { reset, discard, changed }
+    BarOut { reset, discard, transfer, changed }
 }
 
 /// The settings of several fields as the format bar shows them: each one of the first field

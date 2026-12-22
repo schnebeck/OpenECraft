@@ -1,0 +1,1 @@
+- **Apply to selection in text mode:** the format bar gives every selected object with the same symbol the places and settings of all texts of the object selected first; places go along with a turned symbol, objects with another symbol stay as they are. A symbol with nothing set takes the others back to their defaults. Command line and MCP: `copy_text_settings`.

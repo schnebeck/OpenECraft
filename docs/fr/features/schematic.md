@@ -636,7 +636,7 @@ texte, gras et italique, l'alignement, l'angle, le calque et la largeur du cadre
 autant que le texte les ait, et *Réinitialiser* le remet à sa place automatique. Ctrl + clic sur un autre symbole ou fil montre aussi ses textes. Ctrl + clic
 ou un cadre donne une poignée à plusieurs champs, qui sont alors déplacés et mis en forme
 ensemble ; les flèches les déplacent pour que la ligne de base de la première ligne tombe
-sur la ligne de grille suivante, Alt + flèche de 0,1 mm ; Ctrl + A donne une poignée à tous les textes affichés qui ont une valeur, et où que l'on saisisse le groupe, c'est le premier texte de l'objet sélectionné en premier qui tombe sur la grille ; Tab et Maj + Tab passent la poignée au texte suivant et au précédent dans l'ordre
+sur la ligne de grille suivante, Alt + flèche de 0,1 mm ; Ctrl + A donne une poignée à tous les textes affichés qui ont une valeur, et où que l'on saisisse le groupe, c'est le premier texte de l'objet sélectionné en premier qui tombe sur la grille ; *Appliquer à la sélection* dans la barre donne à chaque objet sélectionné du même symbole les emplacements et réglages de tous les textes de l'objet sélectionné en premier ; Tab et Maj + Tab passent la poignée au texte suivant et au précédent dans l'ordre
 de lecture. Pendant le glissement, une ligne fine relie chaque texte à son symbole ou à son
 fil : une étiquette placée d'un fil va au milieu du fil droit de sa connexion le plus proche
 de l'endroit où elle est déposée, aussi sur un autre fil de la même connexion. Un clic sur

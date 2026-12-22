@@ -3707,3 +3707,26 @@ fn text_mode_drags_the_number_of_one_terminal_onto_the_grid() {
     assert!(now.baseline.dist(now.baseline.snap(4.0)) < 0.01 && now.baseline.dist(was.baseline) > 5.0, "{:?} -> {:?}", was.baseline, now.baseline);
     assert!(!prj.pages[0].symbols[0].user_defined.is_empty() && prj.pages[0].symbols[1].user_defined.is_empty());
 }
+
+#[test]
+fn text_mode_applies_the_texts_of_the_object_selected_first_to_the_selection() {
+    let mut prj = Project::default();
+    for (id, x, sym) in [(6, 60.0, "lamp"), (7, 100.0, "term"), (8, 180.0, "term")] {
+        prj.pages[0].symbols.push(SymbolInst { id, sym: sym.into(), pos: p(x, 100.0), tag: "-X1".into(), label: format!("{id}"), pins: vec!["1".into(), "2".into()], ..Default::default() });
+    }
+    prj.fix_next_id();
+    let ctx = egui::Context::default();
+    let mut ed = Editor { selection: BTreeSet::from([8]), ..Default::default() };
+    ed.set_text_mode(true);
+    ready(&mut ed, &ctx, &mut prj);
+    assert_eq!(ed.text_template(&prj, 0), None, "nothing to apply it to");
+    ed.selection.extend([6, 7]);
+    ed.text_owners.extend([6, 7]);
+    ready(&mut ed, &ctx, &mut prj);
+    // The one selected first, wherever the handle is.
+    ed.text_active = vec![PropHandle(7, FieldKey::Tag)];
+    assert_eq!(ed.text_template(&prj, 0), Some((8, "-X1:8".to_string())));
+    // Selected together: the one whose text has the handle.
+    ed.first_selected = None;
+    assert_eq!(ed.text_template(&prj, 0), Some((7, "-X1:7".to_string())));
+}

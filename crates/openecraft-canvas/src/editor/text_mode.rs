@@ -372,17 +372,19 @@ impl Editor {
     /// The format bar below the fields with a handle: height, style, alignment, angle, layer
     /// and box width, as far as the form the project keeps a field in has them, and Reset,
     /// which takes the fields back to their automatic places. A change applies to every field
-    /// with a handle.
-    pub(super) fn format_bar(&mut self, ui: &egui::Ui, prj: &mut CopyOnWrite<'_>, page_i: usize, rect: Rect) {
-        let Some(first) = self.text_active.last().copied() else { return };
-        let Some(field) = self.field_of(first).cloned() else { return };
+    /// with a handle. Apply to selection gives the other objects shown the settings of the one
+    /// selected first; returns a message where some of them are something else.
+    pub(super) fn format_bar(&mut self, ui: &egui::Ui, prj: &mut CopyOnWrite<'_>, page_i: usize, rect: Rect) -> Option<String> {
+        let first = self.text_active.last().copied()?;
+        let field = self.field_of(first).cloned()?;
+        let template = self.text_template(prj, page_i);
         // The handle clicked last first: its values are shown where it has the setting.
         let before = text_frames::merged(self.text_active.iter().rev().map(|h| text_fields::format_of(prj, page_i, h.0, h.1)));
         let layers: Vec<String> = prj.layers.iter().map(|l| l.name.clone()).collect();
         let corners = self.text_fields.iter().flat_map(|f| f.corners).map(|q| self.w2s(rect, q)).collect::<Vec<_>>();
         let at = text_frames::bar_place(corners.iter().copied(), rect);
         let changed = self.text_snapshot.as_ref().is_some_and(|snap| self.text_active.iter().any(|h| snap.changed(prj, page_i, h.0, h.1)));
-        let bar = text_frames::format_bar(ui.ctx(), at, &field.name, self.text_active.len() - 1, &before, &layers, (changed, true));
+        let bar = text_frames::format_bar(ui.ctx(), at, &field.name, self.text_active.len() - 1, &before, &layers, (changed, true, template.as_ref().map(|t| t.1.as_str())));
         let handles = self.text_active.clone();
         if bar.discard {
             if let Some(snap) = self.text_snapshot.clone() {
@@ -391,14 +393,21 @@ impl Editor {
                     snap.discard(prj, page_i, h.0, h.1);
                 }
             }
-            return;
+            return None;
         }
         if bar.reset {
             let prj = prj.write_page(page_i);
             for h in handles {
                 text_fields::reset(prj, page_i, h.0, h.1);
             }
-            return;
+            return None;
+        }
+        if let Some((from, _)) = template.filter(|_| bar.transfer) {
+            return match text_fields::copy_settings(prj.write_page(page_i), page_i, from, &self.text_owners) {
+                0 => None,
+                1 => Some(tr("1 selected object is not of the same symbol and stays as it is").to_string()),
+                n => Some(tr_fmt!("{} selected objects are not of the same symbol and stay as they are", n)),
+            };
         }
         if let Some(changed) = bar.changed {
             let prj = prj.write_page(page_i);
@@ -406,6 +415,26 @@ impl Editor {
                 text_fields::set_format(prj, page_i, h.0, h.1, &changed);
             }
         }
+        None
+    }
+
+    /// The symbol the others shown can take the settings of their texts from, with its name: the
+    /// one selected first, else the one of the field with a handle clicked last. None where no
+    /// other of the same symbol is shown.
+    pub(super) fn text_template(&self, prj: &Project, page_i: usize) -> Option<(u64, String)> {
+        let symbols = &prj.pages[page_i].symbols;
+        let id = self.first_selected.filter(|id| self.text_owners.contains(id)).or(self.text_active.last().map(|h| h.0))?;
+        let s = symbols.iter().find(|s| s.id == id)?;
+        let def = prj.symbol(&s.sym)?;
+        symbols.iter().any(|o| o.id != id && o.sym == s.sym && self.text_owners.contains(&o.id)).then(|| {
+            let name = match (s.tag.is_empty(), s.label.is_empty()) {
+                (false, false) => format!("{}:{}", s.tag, s.label),
+                (false, true) => s.tag.clone(),
+                (true, false) => s.label.clone(),
+                (true, true) => tr(def.name).to_string(),
+            };
+            (id, name)
+        })
     }
 }
 

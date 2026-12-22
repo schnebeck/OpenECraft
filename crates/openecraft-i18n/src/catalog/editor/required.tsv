@@ -75,6 +75,7 @@
 1 project on the server	1 Projekt auf dem Server	1 projet sur le serveur	1 proyecto en el servidor
 1 rail	1 Tragschiene	1 rail	1 carril
 1 reference drawing lost the link to its file: link it again.	1 Referenzzeichnung hat die Verknüpfung mit ihrer Datei verloren: Verknüpfen Sie sie erneut.	1 dessin de référence a perdu le lien vers son fichier : liez-le à nouveau.	1 dibujo de referencia perdió el vínculo con su archivo: vincúlelo de nuevo.
+1 selected object is not of the same symbol and stays as it is	1 ausgewähltes Objekt hat ein anderes Symbol und bleibt unverändert	1 objet sélectionné n'a pas le même symbole et reste inchangé	1 objeto seleccionado no tiene el mismo símbolo y queda como está
 1 symbol of the plugins added to the project library	1 Symbol der Plugins zur Projektbibliothek hinzugefügt	1 symbole des plugins ajouté à la bibliothèque du projet	1 símbolo de los plugins añadido a la biblioteca del proyecto
 1 text changed	1 Text geändert	1 texte modifié	1 texto cambiado
 1 warning	1 Warnung	1 avertissement	1 advertencia
@@ -358,6 +359,7 @@ Apply designations	Bezeichnungen übernehmen	Appliquer les désignations	Aplicar
 Apply settings of {} to all schemes	Einstellungen von {} auf alle Schemas anwenden	Appliquer les réglages de {} à tous les schémas	Aplicar los ajustes de {} a todos los esquemas
 Apply structure	Struktur übernehmen	Appliquer la structure	Aplicar estructura
 Apply template	Vorlage anwenden	Appliquer le modèle	Aplicar plantilla
+Apply to selection	Auf Auswahl übertragen	Appliquer à la sélection	Aplicar a la selección
 Apply to the connection	Auf die Verbindung anwenden	Appliquer à la liaison	Aplicar a la conexión
 Apply to {} projects	Auf {} Projekte anwenden	Appliquer à {} projets	Aplicar a {} proyectos
 Approval workflow	Genehmigungsablauf	Circuit d'approbation	Flujo de aprobación
@@ -1575,6 +1577,7 @@ German zones (DIN 18015-3)	Deutsche Zonen (DIN 18015-3)	Zones allemandes (DIN 18
 Getting started	Erste Schritte	Premiers pas	Primeros pasos
 Give new ID	Neue ID vergeben	Donner un nouvel ID	Dar nuevo ID
 Give the distance of the two points above	Den Abstand der beiden Punkte oben angeben	Indiquez la distance des deux points ci-dessus	Indique la distancia entre los dos puntos de arriba
+Gives every selected object with the same symbol the places and settings of all texts of {}, the object selected first	Gibt jedem ausgewählten Objekt mit demselben Symbol die Plätze und Einstellungen aller Texte von {}, dem zuerst ausgewählten Objekt	Donne à chaque objet sélectionné du même symbole les emplacements et réglages de tous les textes de {}, l'objet sélectionné en premier	Da a cada objeto seleccionado con el mismo símbolo los lugares y ajustes de todos los textos de {}, el objeto seleccionado primero
 Gives the devices whose letters do not fit the code of their class (all their functions); a tag that is taken gets the next number	Gibt den Betriebsmitteln, deren Buchstaben nicht passen, den Code ihrer Klasse (alle ihre Funktionen); ein vergebenes Kennzeichen erhält die nächste Nummer	Donne aux appareils dont les lettres ne conviennent pas le code de leur classe (toutes leurs fonctions) ; un repère déjà pris reçoit le numéro suivant	Da a los dispositivos cuyas letras no encajan el código de su clase (todas sus funciones); un identificador ya ocupado recibe el número siguiente
 Gives the project folder a new project ID, e.g. a folder copied by hand that is to be a project of its own	Gibt dem Projektordner eine neue Projekt-ID, z. B. einem von Hand kopierten Ordner, der ein eigenes Projekt werden soll	Donne un nouvel ID de projet au dossier de projet, p. ex. à un dossier copié à la main qui doit devenir un projet à part entière	Da a la carpeta del proyecto un nuevo ID de proyecto, p. ej. a una carpeta copiada a mano que ha de ser un proyecto propio
 Gives the windows of the room picked a common blind, lowers or raises their blinds or takes them away; the daylight at a moment is calculated with them	Gibt den Fenstern des gewählten Raums einen üblichen Sonnenschutz, lässt ihn herunter, zieht ihn hoch oder entfernt ihn; das Tageslicht zu einem Zeitpunkt wird mit ihm berechnet	Donne aux fenêtres de la salle choisie un store courant, descend ou relève leurs stores ou les enlève ; la lumière du jour à un moment est calculée avec eux	Da a las ventanas de la sala elegida una persiana habitual, baja o sube sus persianas o las quita; la luz diurna en un momento se calcula con ellas
@@ -4880,6 +4883,7 @@ x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm	x {} mm, z {} mm
 {} routes frozen	{} Verlegungen eingefroren	{} tracés figés	{} recorridos congelados
 {} rows of tables of {} × {} = {}, {}	{} Reihen von Modultischen mit {} × {} = {}, {}	{} rangées de tables de {} × {} = {}, {}	{} filas de mesas de {} × {} = {}, {}
 {} segments created, {} devices added, {} updated	{} Segmente angelegt, {} Geräte hinzugefügt, {} geändert	{} segments créés, {} appareils ajoutés, {} modifiés	{} segmentos creados, {} equipos añadidos, {} actualizados
+{} selected objects are not of the same symbol and stay as they are	{} ausgewählte Objekte haben ein anderes Symbol und bleiben unverändert	{} objets sélectionnés n'ont pas le même symbole et restent inchangés	{} objetos seleccionados no tienen el mismo símbolo y quedan como están
 {} stations, {} bus systems, {} cards assigned, {} addresses changed, {} connections, {} cables	{} Stationen, {} Bussysteme, {} Karten zugeordnet, {} Adressen geändert, {} Verbindungen, {} Kabel	{} stations, {} systèmes de bus, {} cartes affectées, {} adresses modifiées, {} liaisons, {} câbles	{} estaciones, {} sistemas de bus, {} tarjetas asignadas, {} direcciones cambiadas, {} conexiones, {} cables
 {} stay because a revision shows them	{} bleiben, weil eine Revision sie zeigt	{} restent car une révision les montre	{} se quedan porque una revisión los muestra
 {} stopped with an error: {}	{} mit einem Fehler abgebrochen: {}	{} interrompu par une erreur : {}	{} se detuvo con un error: {}

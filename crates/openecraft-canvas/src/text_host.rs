@@ -466,7 +466,7 @@ impl TextMode {
         let corners: Vec<Pos2> = self.fields.iter().flat_map(|f| f.corners).map(|q| (v.to_screen)(q)).collect();
         let at = text_frames::bar_place(corners.iter().copied(), rect);
         let changed = self.active.iter().any(|id| self.changed(host, *id));
-        let bar = text_frames::format_bar(ui.ctx(), at, &name, self.active.len() - 1, &before, &host.layers(), (changed, host.resets()));
+        let bar = text_frames::format_bar(ui.ctx(), at, &name, self.active.len() - 1, &before, &host.layers(), (changed, host.resets(), None));
         for id in self.active.clone() {
             if bar.discard {
                 self.discard(host, id);

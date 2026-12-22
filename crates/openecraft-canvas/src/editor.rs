@@ -2217,7 +2217,9 @@ impl Editor {
         };
         // Drawn last: over the page, and the pointer reaches it before the canvas.
         if editable && self.text_mode && self.text_frame.is_none() && matches!(self.drag, Drag::None | Drag::FieldTurn { .. } | Drag::FieldWidth { .. }) {
-            self.format_bar(ui, prj, page_i, rect);
+            if let Some(m) = self.format_bar(ui, prj, page_i, rect) {
+                out.message = Some(m);
+            }
         }
         if editable {
             if let Some(m) = self.text_frame_ui(ui, prj, page_i, rect) {

@@ -132,5 +132,17 @@ pub(super) fn reset_text(prj: &mut Project, a: &Args) -> Result<Value, String> {
     Ok(json!({ "reset": reset, "field": field_json(prj, i, &now) }))
 }
 
+pub(super) fn copy_text_settings(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let i = editable(prj, a.req("page"))?;
+    let from = a.int("id").unwrap_or_default() as u64;
+    let to: BTreeSet<u64> = a.ids("ids").into_iter().filter(|id| *id != from).collect();
+    if let Some(id) = std::iter::once(&from).chain(&to).find(|id| !prj.pages[i].symbols.iter().any(|s| s.id == **id)) {
+        return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No symbol or wire with id {} on this page", id)));
+    }
+    let left = text_fields::copy_settings(prj, i, from, &to);
+    text_fields::drop_given(prj, &to);
+    Ok(json!({ "changed": to.len() - left, "other_symbol": left }))
+}
+
 #[cfg(test)]
 mod tests;

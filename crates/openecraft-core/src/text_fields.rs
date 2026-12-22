@@ -186,12 +186,7 @@ fn symbol_fields(prj: &Project, idx: &Index, page_i: usize, s: &SymbolInst, def:
         out.push(field(s.id, FieldKey::Intr(t), name.to_string(), String::new(), rect_corners(r), false, base));
     }
     for (i, f) in render::symbol_fields::symbol_fields(prj, page_i, def, s).into_iter().enumerate() {
-        let corners = render::readability::drawn_frame(|d| {
-            for (k, line) in f.text.lines().enumerate() {
-                let down = crate::text::rotate(p(0.0, k as f32 * f.style.size * crate::text::LINE), f.style.angle);
-                d.styled_text(f.pos + down, line, &f.style, render::Ink::Text);
-            }
-        });
+        let corners = render::readability::drawn_frame(|d| render::symbol_fields::draw(d, (f.pos, f.style), &f.text, render::Ink::Text));
         let name = symbol::field_name(f.kind);
         out.push(field(s.id, FieldKey::Symbol(i), name, f.text, corners.unwrap_or_else(|| render::readability::empty_frame(f.pos, &f.style)), corners.is_none(), baseline_of(f.pos, &f.style)));
     }
@@ -295,6 +290,45 @@ pub fn drop_given(prj: &mut Project, owners: &BTreeSet<u64>) {
             s.user_defined = kept;
         }
     }
+}
+
+/// Gives the symbols `to` the settings of the texts of the symbol `from` on page `page_i`: places,
+/// heights, style, alignment, angles and box widths, those that are not set included, so that they
+/// look alike; what the texts say stays. Only the symbols of the same symbol definition take them.
+/// Places go along with the orientation of the symbol, angles stay those of the page. Returns how
+/// many objects of `to` were left as they are because they are something else.
+pub fn copy_settings(prj: &mut Project, page_i: usize, from: u64, to: &BTreeSet<u64>) -> usize {
+    let others = to.iter().filter(|id| **id != from).count();
+    let Some(src) = prj.pages[page_i].symbols.iter().find(|s| s.id == from).cloned() else { return others };
+    // The middle of each text, relative to the symbol: a place kept on the page is turned by it, so
+    // that the text comes to lie on the same side of a turned symbol without being turned itself.
+    let middles: Vec<(FieldKey, P)> = page_fields(prj, page_i, Some(&BTreeSet::from([from]))).into_iter().map(|f| (f.key, f.bounds.center() - src.pos)).collect();
+    let mut taken = 0;
+    for s in prj.pages[page_i].symbols.iter_mut().filter(|s| s.id != from && to.contains(&s.id) && s.sym == src.sym) {
+        let (rot, mirror) = (s.rot, s.mirror);
+        let place = |key: FieldKey, at: P| match middles.iter().find(|(k, _)| *k == key) {
+            Some((_, m)) if (rot, mirror) != (src.rot, src.mirror) => at + (m.untransform(src.rot, src.mirror).transform(rot, mirror) - *m),
+            _ => at,
+        };
+        let placed = |key: FieldKey, t: Option<TextPlace>| t.map(|t| TextPlace { offset: place(key, t.offset), ..t });
+        s.user_defined.texts = src.user_defined.texts.clone();
+        s.tag_offset = src.tag_offset.map(|o| place(FieldKey::Tag, o));
+        s.tag_text = src.tag_text.clone();
+        s.pin_placements = src.pin_placements.clone();
+        s.pin_label = src.pin_label.map(|l| PinLabel { offset: place(FieldKey::OnlyPin, l.offset), ..l });
+        s.pin_text = src.pin_text.clone();
+        s.label_place = placed(FieldKey::Intr(IntrText::Label), src.label_place);
+        s.xref_place = placed(FieldKey::Intr(IntrText::Xref), src.xref_place);
+        s.contact_image_offset = src.contact_image_offset.map(|o| place(FieldKey::ContactImage, o));
+        s.contact_text = src.contact_text.clone();
+        for (i, pp) in src.props.iter().enumerate() {
+            if let Some(x) = s.props.iter_mut().find(|x| x.key == pp.key) {
+                *x = PlacedProp { offset: place(FieldKey::Prop(i), pp.offset), ..pp.clone() };
+            }
+        }
+        taken += 1;
+    }
+    others - taken
 }
 
 /// Current place of the name or the cross reference of an interruption point.
