@@ -166,7 +166,6 @@ Edit catalogs	Editare cataloage
 Edit directory {}	Editare serviciu de director {}
 Edit group {}	Editare grupă {}
 Edit part {}	Editare articol {}
-Edit parts	Editare articole
 Edit user {}	Editare utilizator {}
 Electrical engineering - special items	Electrotehnică - componente speciale
 Electrically-operated mechanical devices	Dispozitive mecanice acționate electric
@@ -201,7 +200,6 @@ Field distribution device	Distribuitor de câmp
 Files and history ({} files)	Fișiere și istoric ({} fișiere)
 Files larger than {} MB are not stored: {}	Fișierele mai mari de {} MB nu sunt stocate: {}
 Filter fan	Ventilator cu filtru
-Filter projects…	Filtrare proiecte…
 Filter sessions…	Filtrare sesiuni…
 Filters	Filtre
 Fixed displacement pumps	Pompe cu debit constant
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Nicio atribuire: se aplică rolurile uti
 No grants: users have the rights of their role	Nicio atribuire: utilizatorii au drepturile rolului lor
 No groups	Nicio grupă
 No open sessions	Nicio sesiune deschisă
-No projects found	Nu s-au găsit proiecte
 No settings file for the level {}	Niciun fișier de setări pentru nivelul {}
 No users	Niciun utilizator
 Nobody works on a project	Nimeni nu lucrează la un proiect
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Repetați parola
 Replace the roles and grants with those of the file?	Înlocuiți rolurile și atribuirile cu cele din fișier?
 Replaced by {}	Înlocuit de {}
+Required accessories: {}	Accesorii obligatorii: {}
 Resistors	Rezistoare
 Restore from a file	Restaurare dintr-un fișier
 Return flushing filters, all-autom.	Filtre cu spălare inversă, complet automate
@@ -672,7 +670,6 @@ you	tu
 {} has no checksum in SHA256SUMS	{} nu are sumă de control în SHA256SUMS
 {} parts in {} catalogs, revision {}	{} articole în {} cataloage, revizia {}
 {} parts, {} catalogs, {}	{} articole, {} cataloage, {}
-{} projects	{} proiecte
 {} – save to upload it	{} – salvați pentru a-l încărca
 {}: a logo has at most 512 kB	{}: un logo are cel mult 512 kB
 {}: the catalog is no longer open	{}: catalogul nu mai este deschis

@@ -36,6 +36,7 @@ pub mod indexes;
 pub mod library;
 pub mod merge;
 pub mod part_file;
+pub mod schema;
 pub mod sections;
 pub mod snapshots;
 pub mod stamps;

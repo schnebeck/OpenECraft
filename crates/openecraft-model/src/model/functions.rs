@@ -24,6 +24,10 @@ pub struct FunctionDef {
     pub pins: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub description: String,
+    /// Item number given in the project (roadmap 3.7); empty: none, a built-in definition's is
+    /// derived (`crate::functions::number`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub number: String,
     /// Default property values of objects with this definition.
     #[serde(skip_serializing_if = "Values::is_empty")]
     pub defaults: Values,

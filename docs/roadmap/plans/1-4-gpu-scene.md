@@ -5,6 +5,13 @@ Roadmap item [1.4](../phase-1-speed.md#1-4) (retained GPU scene with instanced s
 Cited code is `master` at `d7ec8a225` and the egui crates of
 `Cargo.lock`, read and not run. **Assumption** marks what was not verified in code. Revised after the review of #614.
 
+**Status.** PR 1 merged (#624). PR 2 (scene recorder) built: `crates/openecraft-canvas/src/scene2d.rs`. The hook
+`object` of [1](#1-scene-per-page-chunks-per-object) is the existing `Draw::item` with `begin_symbol` / `end_symbol`
+(already called before each item of `draw_sheet`); new is `Draw::detail(Option<f32>)`, called by `ref_drawing.rs`
+per item and forwarded by `Clip`, `Scaled` (scaled) and `PlotDraw` with `item` and the symbol hooks. Circles are
+expanded by the twin as egui tessellates them without its prepared discs (the coverage of the fragment shader's
+distance); texts and pictures are drawn by the painter in both pictures until PR 3.
+
 ## Goal and done-when
 
 A page is drawn by the graphics card from data that stays on it between frames. Panning and zooming send a few

@@ -62,6 +62,13 @@ connection plans (`create_planning_object`; an object goes into a segment or int
 container of it, never into a function). Each has a level of detail (`set_planning_level`,
 0 for the roughest); the check `preplanning` reports a level above the setting
 `project.max_planning_level` (3 without a value).
+A planning object can be made from a segment definition (`create_planning_object` with
+`definition`), a library item with the kind of object, default values and nested children;
+the built-in definitions, one per kind, are keyed by the kind (`segment`, `function`, …).
+After a refinement, `refinement_diff` lists the planning values (description, part) changed
+since the transfer; a value changed by hand in the device is a conflict.
+`apply_refinement_update` sets the others in one step and keeps the conflicts. A device that
+is gone is reported by the check `preplanning` and not generated again.
 
 ## Single-line / multi-line engineering
 

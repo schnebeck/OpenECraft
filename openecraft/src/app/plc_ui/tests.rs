@@ -1,4 +1,3 @@
-use openecraft_core::plc_hw::HardwareExt;
 use super::*;
 // uses of the module
 use openecraft_i18n::tr;
@@ -25,8 +24,8 @@ fn the_pane_writes_one_undo_step_per_action() {
     // An action before that commit: the typing becomes a step of its own first.
     app.plc_action(&ctx, Action::AddStation);
     assert_eq!(app.session.prj.plc.stations[1].name, "PLC2");
-    app.plc_ui.new_a = PortRef::new("PLC1", "X1 P1");
-    app.plc_ui.new_b = PortRef::new("PLC2", "X1 P1");
+    app.plc_ui.new_a = PortRef::named("PLC1", "X1 P1");
+    app.plc_ui.new_b = PortRef::named("PLC2", "X1 P1");
     app.plc_action(&ctx, Action::Connect);
     let connected = app.session.prj.plc.clone();
     assert_eq!(connected.connections.len(), 1);
@@ -98,20 +97,22 @@ fn configured() -> (egui::Context, App) {
 #[test]
 fn stations_named_with_a_colon_connect() {
     let (ctx, mut app) = configured();
-    app.plc_step("set_station", |hw, cards| hw.rename_station(cards, "PLC1", "S7:main"));
+    let id = app.session.prj.plc.station_id("PLC1");
+    app.plc_action(&ctx, Action::Rename("PLC1".into(), "S7:main".into()));
     app.plc_action(&ctx, Action::AddStation);
-    app.plc_ui.new_a = PortRef::new("S7:main", "X1 P1");
-    app.plc_ui.new_b = PortRef::new("PLC1", "X1 P1");
+    app.plc_ui.new_a = PortRef::named("S7:main", "X1 P1");
+    app.plc_ui.new_b = PortRef::named("PLC1", "X1 P1");
     app.plc_action(&ctx, Action::Connect);
     assert_eq!(app.session.prj.plc.connections.len(), 1);
-    assert_eq!(app.session.prj.plc.connections[0].a, PortRef::new("S7:main", "X1 P1"));
-    assert!(app.session.prj.plc_cards.values().all(|c| c.station == "S7:main"), "the cards moved with the rename");
+    assert_eq!(app.session.prj.plc.connections[0].a, PortRef::new(id, "X1 P1"));
+    assert_ne!(app.session.prj.plc.station_id("PLC1"), id, "the new station has an ID of its own");
+    assert!(app.session.prj.plc_cards.values().all(|c| c.station == id), "the cards stay on the renamed station");
 }
 
 #[test]
 fn the_scheme_of_a_station_named_with_spaces_changes_that_station() {
     let (ctx, mut app) = configured();
-    app.plc_step("set_station", |hw, cards| hw.rename_station(cards, "PLC1", "PLC_1 "));
+    app.plc_action(&ctx, Action::Rename("PLC1".into(), "PLC_1 ".into()));
     app.plc_action(&ctx, Action::Scheme(0, Scheme::Iec));
     let stations = &app.session.prj.plc.stations;
     assert_eq!(stations.len(), 1, "no new station");
@@ -133,13 +134,13 @@ fn the_pane_edits_the_hardware_with_the_plugin_switched_off() {
     app.plugins.set_enabled("plc", false);
     app.plc_action(&ctx, Action::AddStation);
     app.plc_action(&ctx, Action::AddNetwork);
-    app.plc_ui.new_a = PortRef::new("PLC1", "X1 P1");
-    app.plc_ui.new_b = PortRef::new("PLC2", "X1 P1");
+    app.plc_ui.new_a = PortRef::named("PLC1", "X1 P1");
+    app.plc_ui.new_b = PortRef::named("PLC2", "X1 P1");
     app.plc_action(&ctx, Action::Connect);
     app.plc_action(&ctx, Action::Rename("PLC2".into(), "ET1".into()));
     let hw = app.session.prj.plc.clone();
     assert_eq!((hw.stations.len(), hw.networks.len(), hw.connections.len()), (2, networks + 1, 1));
-    assert_eq!(hw.connections[0].b.station, "ET1");
+    assert_eq!(hw.connections[0].b.station, hw.station_id("ET1"));
     // What changes more than the hardware needs the plugin: the pane says so.
     app.plc_action(&ctx, Action::Scheme(0, Scheme::Iec));
     assert_eq!(app.session.prj.plc, hw);
@@ -160,7 +161,7 @@ fn with_cards() -> (egui::Context, App, String) {
     let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
     app.replace_project(openecraft_core::sample::demo_project(), None);
     app.plc_action(&ctx, Action::Auto);
-    let card = app.session.prj.plc_cards.iter().find(|(_, c)| !c.station.is_empty()).map(|(tag, _)| tag.clone()).expect("a card in a station");
+    let card = app.session.prj.plc_cards.iter().find(|(_, c)| c.station != 0).map(|(tag, _)| tag.clone()).expect("a card in a station");
     (ctx, app, card)
 }
 
@@ -217,12 +218,12 @@ fn a_card_taken_out_of_its_station_is_one_step_and_keeps_its_other_settings() {
     app.session.commit(true);
     let before = app.session.prj.plc_cards[&card].clone();
     let mut data = before.clone();
-    data.station.clear();
+    data.station = 0;
     app.plc_action(&ctx, Action::Card(card.clone(), data));
     app.session.commit(true);
     let after = &app.session.prj.plc_cards[&card];
-    assert!(after.station.is_empty());
-    assert_eq!((after.start_byte, after.rack.as_str(), after.slot.as_str()), (before.start_byte, before.rack.as_str(), before.slot.as_str()));
+    assert_eq!(after.station, 0);
+    assert_eq!((after.start_byte, after.rack, after.slot.as_str()), (before.start_byte, before.rack, before.slot.as_str()));
     app.session.undo();
     assert_eq!(app.session.prj.plc_cards[&card], before);
 }
@@ -234,7 +235,7 @@ fn a_card_setting_that_readdresses_nothing_changes_only_the_cards() {
     let before = project(&app.session);
     let mut data = app.session.prj.plc_cards[&card].clone();
     data.description.push('x');
-    data.rack = "3".into();
+    data.rack_number = "3".into();
     app.plc_action(&ctx, Action::Card(card.clone(), data.clone()));
     app.session.commit(true);
     assert_eq!(app.session.prj.plc_cards[&card], data);
@@ -250,14 +251,15 @@ fn a_card_put_into_a_rockwell_station_with_a_new_slot_is_readdressed_as_set_card
     // A second station with Rockwell addresses, as a step of its own.
     let mut hw = app.session.prj.plc.clone();
     let mut station = hw.stations[0].clone();
+    station.id = app.session.prj.peek_id().0;
     station.name = "RW".into();
-    station.tag.clear();
+    station.tag.set("");
     station.scheme = Scheme::Rockwell;
     hw.stations.push(station);
     app.plc_open_edit(hw);
     app.session.commit(true);
     let mut data = app.session.prj.plc_cards[&card].clone();
-    data.station = "RW".into();
+    data.station = app.session.prj.plc.station_id("RW");
     data.slot = "7".into();
     let mut expected = project(&app.session);
     openecraft_core::plc::set_card(&mut expected, &card, data.clone());

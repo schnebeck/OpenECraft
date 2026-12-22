@@ -261,7 +261,7 @@ pub static TABS: &[Tab] = &[
         groups: &[
             g("symbols", tr_const!("Symbols"), &[L(C::SymbolEditor), S(C::EditSymbol), S(C::ReplaceSymbol), S(C::CopySymbolToProject), S(C::ImportSymbols)]),
             g("forms", tr_const!("Forms"), &[L(C::Forms), S(C::ImportPageTemplates)]),
-            g("library", tr_const!("Library"), &[L(C::LibraryItems), S(C::SyncLibrary)]),
+            g("library", tr_const!("Library"), &[L(C::LibraryItems), S(C::SyncLibrary), S(C::CheckLibraryFiles)]),
             g("macros", tr_const!("Macros"), &[L(C::Macros), S(C::ImportMacros)]),
             g("parts", tr_const!("Parts"), &[L(C::PartsManagement), S(C::DataPortal), S(C::ImportParts), S(C::PartsFolders)]),
             g("properties", tr_const!("Properties"), &[L(C::PropertyDatabase), S(C::EditFormat)]),

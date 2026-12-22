@@ -50,7 +50,11 @@ fn tool_and_parameter_names_are_unique_snake_case() {
     // a script as one step of the session's undo history, like `batch`. 133: `project_history`
     // reads the history segments of a project folder on disk; 134:
     // `export_symbol_file` writes a shipped symbol file into a folder of the source code (roadmap 3.32).
-    assert!(all().count() <= 134, "the project commands are plugin commands: {}", all().count());
+    // 135: `generate_from_specification_file` reads a specification sheet on disk (roadmap 6.9);
+    // 136: `file_schemas` writes the schemas of the files of a project into a folder (roadmap 3.21).
+    // 137: `apply_library_files` reads the library files of a project folder on disk (roadmap 3.5);
+    // 138: `open_shared_project` asks the project server for a project and the rights on it (roadmap 4.11).
+    assert!(all().count() <= 138, "the project commands are plugin commands: {}", all().count());
 }
 
 #[test]
@@ -311,4 +315,23 @@ fn the_skill_names_only_commands_that_exist() {
         }
     }
     assert!(named > 20, "{named}");
+}
+
+/// The schemas of the skill (`skill/schemas/`, roadmap 3.21 PR 2) are those `file_schemas` writes:
+/// one per kind of file, learnt from the demo and the example projects. After a change of the
+/// files or the examples: `cargo run -p openecraft-cli -- file_schemas --path skill/schemas`.
+#[test]
+fn the_skill_has_the_schema_of_every_kind_of_file() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../skill/schemas");
+    let generated = super::files::schemas(&openecraft_core::model::Project::default()).unwrap();
+    let mut committed: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    committed.sort();
+    let mut named: Vec<String> = generated.keys().map(|kind| format!("{kind}.schema.json")).collect();
+    named.sort();
+    assert_eq!(committed, named, "skill/schemas/ holds one file per kind of file: run file_schemas --path skill/schemas");
+    for (kind, text) in &generated {
+        let file = std::fs::read_to_string(dir.join(format!("{kind}.schema.json"))).unwrap().replace("\r\n", "\n");
+        assert!(&file == text, "skill/schemas/{kind}.schema.json differs from the generated one: run file_schemas --path skill/schemas");
+    }
+    assert!(generated["page"].contains("\"properties\""), "the pages of the examples are learnt");
 }

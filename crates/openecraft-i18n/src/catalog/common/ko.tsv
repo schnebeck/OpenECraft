@@ -40,6 +40,7 @@ Area	영역
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	모든 웹사이트와 마찬가지로, 이 페이지를 제공하는 서버는 응답하기 위해 사용자 기기의 IP 주소를 받습니다.
 Aspect	측면
 At rest	초기 상태
+Author	작성자
 Automatic	자동
 Automation	자동화
 Aux	보조
@@ -84,6 +85,7 @@ Change	변경
 Changing the data or the results afterwards takes the signature away.	나중에 데이터나 결과를 변경하면 서명이 취소됩니다.
 Channel	채널
 Characteristic	특성
+Check	검사
 Check settings	검사 설정
 Check {} failed: {}	검사 {} 실패: {}
 Checking the project	프로젝트 검사 중
@@ -173,7 +175,7 @@ Description (page macros: default the page description)	설명(페이지 매크�
 Designation	명칭
 Device	장치
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	모듈이 속한 장치(태양광 발전기); 그 부품이 자재 명세서에서 모듈을 셉니다
-Device connection box three-phase	3상 기기 연결 박스
+Device box	장치 박스
 Device connection point	장치 연결 지점
 Device description	장치 설명
 Device tag	장치 태그
@@ -220,6 +222,7 @@ Equipotential bonding	등전위 본딩
 Error	오류
 Errors	오류
 Escape route	피난 경로
+Export	내보내기
 Export as CSV…	CSV로 내보내기…
 Export as JSON…	JSON으로 내보내기…
 Export failed: {}	내보내기 실패: {}
@@ -238,6 +241,7 @@ Filter	필터
 Filter circuits…	회로 필터…
 Filter connections…	연결 필터…
 Filter devices…	장치 필터…
+Filter projects…	프로젝트 필터…
 First fault current Id (A)	1선 지락 전류 Id (A)
 Fit	맞춤
 Fits	호환 대상
@@ -263,6 +267,7 @@ Functional safety	기능 안전
 Functions	기능
 Fuse	퓨즈
 General	일반
+Generate	생성
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	스트링이 연결되는 접속함 (장치), 거기서 각 인버터로 직류 간선이 갑니다; 비어 있음: 없음
 Gives up a subproject: its pages are unlocked again	하위 프로젝트를 포기합니다. 해당 페이지의 잠금이 다시 해제됩니다
 Gland plate	글랜드 플레이트
@@ -311,6 +316,7 @@ Insulation test voltage (V)	절연 시험 전압 (V)
 Integration	통합
 Internal (bottom)	내부(아래)
 Interruption point	중단점
+Invalid item number: {}	잘못된 항목 번호: {}
 Invalid segment name: {}	잘못된 세그먼트 이름: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	이 이름들의 소유자와 제휴하지 않았으며 그들의 승인이나 후원을 받지 않았습니다.
 Italic	기울임꼴
@@ -319,8 +325,6 @@ Its MPP tracker (input), from 1	해당 MPP 트래커 (입력), 1부터
 Job	작업
 Join the Discord server	Discord 서버 참여
 Jumper	점퍼
-Junction box with terminals	단자가 있는 정션 박스
-Junction box with terminals three-phase	단자가 있는 3상 정션 박스
 Key	키
 Key of the setting, e.g. project.warn_moved or warn_moved	설정의 키(예: project.warn_moved 또는 warn_moved)
 Kind	종류
@@ -391,6 +395,8 @@ Material	재질
 Measured at the origin	인입점에서 측정
 Median {} %	중앙값 {} %
 Medium	매체
+Message	메시지
+Messages	메시지
 Metal carriers meeting at a node are connected	노드에서 만나는 금속 케이블 지지대는 서로 연결됨
 Metre	미터
 Millimetre	밀리미터
@@ -458,6 +464,7 @@ No parts found	부품을 찾을 수 없습니다
 No planned device {}	계획된 장치 {}이(가) 없습니다
 No plug {}	플러그 {} 없음
 No project is open: use open_project or new_project first	열린 프로젝트가 없습니다. 먼저 open_project 또는 new_project를 사용하세요
+No projects found	프로젝트를 찾을 수 없음
 No protection {}	보호 {} 없음
 No protective measure of its own	자체 보호 조치 없음
 No report block named {}	이름이 {}인 보고서 블록 없음
@@ -509,6 +516,7 @@ Number of down conductors (0: as many as the class needs for the walls)	인하 �
 Number the sections 1, 2, 3 … on every level first	먼저 각 수준의 구역에 1, 2, 3 … 번호 매기기
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	구조 및 식별 문자별로 회로도 순서(페이지, 열, 위에서 아래)에 따라 장치 태그에 번호를 매깁니다
 OK	OK
+Object	개체
 Off	끄기
 On	켜기
 Only rows containing this text	이 텍스트가 포함된 행만
@@ -612,6 +620,7 @@ Press	프레스
 Previous page	이전 페이지
 Price	가격
 Price unit	가격 단위
+Printing failed: {}	인쇄 실패: {}
 Privacy	개인정보 보호
 Problem	문제
 Problems	문제
@@ -668,6 +677,7 @@ Reject	거부
 Relative humidity	상대 습도
 Relay	릴레이
 Relay, time relay, counter	릴레이, 타이머 릴레이, 카운터
+Release	릴리스
 Released	릴리스됨
 Released pages cannot be moved	릴리스된 페이지는 이동할 수 없습니다
 Remark	비고
@@ -880,6 +890,7 @@ Unknown face: {}	알 수 없는 면: {}
 Unknown field: {}	알 수 없는 필드: {}
 Unknown format: {}	알 수 없는 형식: {}
 Unknown function definition: {}	알 수 없는 기능 정의: {}
+Unknown kind of library item: {}	알 수 없는 라이브러리 항목 종류: {}
 Unknown kind of library item: {} (kinds: {})	알 수 없는 라이브러리 항목 종류: {} (종류: {})
 Unknown language: {}	알 수 없는 언어: {}
 Unknown macro box	알 수 없는 매크로 박스
@@ -979,6 +990,7 @@ yes	예
 {} mm	{} mm
 {} must not be negative	{}은(는) 음수일 수 없습니다
 {} parts	부품 {}개
+{} projects	프로젝트 {}개
 {} symbols	심볼 {}개
 {} users	사용자 {}개
 {} wires	전선 {}개

@@ -163,6 +163,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	Nome do importador (padrão: escolhido pela extensão)
 Name of the knowledge vault (default Vault)	Nome do vault (padrão Vault)
 Name of the pane	Nome do painel
+Name of the project on the project server	Nome do projeto no servidor de projetos
 Name of the scheme to choose; none = the letters of the symbols, unchecked	Nome do esquema a escolher; none = as letras dos símbolos, sem verificação
 Name of the template (default: its template name, otherwise the project name)	Nome do modelo (padrão: seu nome de modelo, caso contrário o nome do projeto)
 Name of the workspace	Nome do espaço de trabalho
@@ -173,6 +174,7 @@ No grant of {} found	Nenhuma concessão de {} encontrada
 No importer named {} (importers: {})	Nenhum importador chamado {} (importadores: {})
 No importer reads {} (importers: {})	Nenhum importador lê {} (importadores: {})
 No profile named {}	Nenhum perfil com o nome {}
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	Nenhum servidor de projetos escolhido: indique-o com --project-server ou OPENECRAFT_PROJECT_SERVER
 No role {} defined	Nenhuma função {} definida
 No simulation is running: simulation_step starts one	Nenhuma simulação em andamento: simulation_step inicia uma
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	Nenhuma pasta de modelos: informe --templates <pasta> ou defina OPENECRAFT_TEMPLATES
@@ -194,6 +196,7 @@ Open it with upgrade and save it, or convert it with convert_project	Abra-o com 
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	Abrir o próprio modelo para alterá-lo: espaços reservados, parâmetros e condições de página são mantidos (save_project_template o salva)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	Abre um arquivo de projeto ou arquivo compactado (um de formato de arquivo antigo só é salvo com upgrade)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Abre um arquivo de projeto ou arquivo compactado do vault; vault_upload sem destino faz check-in de uma nova versão dele
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	Abre um projeto do servidor de projetos (--project-server, OPENECRAFT_PROJECT_SERVER) com os direitos que o servidor concede sobre ele; as alterações não são enviadas de volta, save_project com um caminho grava uma cópia
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Abre o arquivo de projeto de outro programa, p. ex. do Elektroplanung (.epr), como um novo projeto; ele não tem arquivo até que save_project receba um caminho
 Order: Number, Manufacturer, Description, Price or Modified	Ordem: Number, Manufacturer, Description, Price ou Modified
 Output file	Arquivo de saída
@@ -302,10 +305,12 @@ Text to search for	Texto a pesquisar
 The catalog needs a name	O catálogo precisa de um nome
 The open project has unsaved changes: save it first or pass discard	O projeto aberto tem alterações não salvas: salve-o primeiro ou informe discard
 The part number must not be empty	O número da peça não pode ficar vazio
+The parts are meant for the shared parts of OpenECraft: each needs its licence	As peças destinam-se às peças compartilhadas do OpenECraft: cada uma precisa da sua licença
 The parts server has no form library yet	O servidor de peças ainda não tem biblioteca de formulários
 The project has no file yet: pass a path	O projeto ainda não tem arquivo: informe um caminho
 The project has no title blocks, report schemes or plot frames of its own	O projeto não tem selos, esquemas de relatório ou molduras próprios
 The project is not a project folder or split project	O projeto não é uma pasta de projeto nem um projeto dividido
+The project server has no project {} for this user	O servidor de projetos não tem nenhum projeto {} para este usuário
 The repository is shallow, so the objects that were pushed cannot be told: fetch its history first (git fetch --unshallow)	O repositório é raso, então os objetos enviados não podem ser identificados: busque primeiro o histórico (git fetch --unshallow)
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	O estado da simulação em andamento: dispositivos com tensão, corrente e potência, potenciais e as mudanças de estado até o momento
 The table a pane of a plugin shows of the open project (the panes: plugins)	A tabela que um painel de um plug-in mostra do projeto aberto (os painéis: plugins)
@@ -320,6 +325,7 @@ Unknown format {}: give oec, oecp or oecz	Formato {} desconhecido: informe oec, 
 Unknown letter code scheme: {}	Esquema de códigos de letras desconhecido: {}
 Unknown pane: {}	Painel desconhecido: {}
 Unknown plugin: {}	Plug-in desconhecido: {}
+Unknown role: {}	Função desconhecida: {}
 Unknown structure template: {}	Modelo de estrutura desconhecido: {}
 Unknown template {}: give a built-in one ({}) or a project file	Modelo desconhecido {}: informe um integrado ({}) ou um arquivo de projeto
 Unknown {}: {} (possible: {})	{} desconhecido: {} (possíveis: {})
@@ -362,6 +368,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user ou group
 user, workstation or company	user, workstation ou company
 wire {} on page {}	fio {} na página {}
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} é um projeto compartilhado: a linha de comando não envia alterações ao servidor de projetos, nada foi alterado. Altere-o no editor
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} é um arquivo compactado e permanece inalterado: salve o projeto como arquivo de projeto (save_project --path <file>.oec) ou converta o arquivo (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} é um arquivo compactado: informe um caminho para salvar o projeto como arquivo de projeto
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{} está no formato de arquivo antigo {} e não é gravado: converta-o primeiro para o formato {} com convert_project (o original é mantido ao lado)

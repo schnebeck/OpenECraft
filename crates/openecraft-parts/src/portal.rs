@@ -964,7 +964,8 @@ pub fn lifecycle_from_key(key: &str) -> Option<Lifecycle> {
 /// What a submission proposes; approved by an administrator of the server.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SubmissionKind {
-    /// A new part, which states the licence or source of its data ([`Part::licence`]).
+    /// A new part; on a server of the shared parts it states the licence or source of its data
+    /// ([`Part::licence`]).
     #[default]
     NewPart,
     /// The removal of an existing part (e.g. for licence reasons).
@@ -997,7 +998,7 @@ pub struct Submission {
     /// Why a part should be removed.
     pub reason: String,
     /// The submitter confirms that the data may be passed on under the stated licence
-    /// (new parts).
+    /// (new parts on a server of the shared parts, [`crate::api::ServerInfo::shared_parts`]).
     pub licence_confirmed: bool,
     /// The user who submitted.
     pub user: String,

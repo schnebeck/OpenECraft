@@ -9,7 +9,7 @@ use crate::issue::{Issue, Severity};
 use crate::macros::MacroLibrary;
 use crate::model::Project;
 use crate::structure::Dt;
-pub use crate::model::preplanning::{PlannedDevice, PlanningKind, Preplanning, Segment, SegmentTemplate};
+pub use crate::model::preplanning::{DefinitionChild, PlannedDevice, PlanningKind, Preplanning, Segment, SegmentDefinition, SegmentTemplate};
 use openecraft_i18n::tr;
 use std::collections::{BTreeMap, HashSet};
 
@@ -148,6 +148,8 @@ pub enum State {
     Engineered,
     /// In the schematic with another part than planned.
     PartDiffers,
+    /// Refined into a device that is gone: not made again.
+    Gone,
 }
 
 impl State {
@@ -156,6 +158,7 @@ impl State {
             State::Planned => tr("Planned"),
             State::Engineered => tr("Engineered"),
             State::PartDiffers => tr("Part differs"),
+            State::Gone => tr("Device gone"),
         }
     }
 }
@@ -166,9 +169,15 @@ pub fn refined_tag<'a>(prj: &'a Project, d: &PlannedDevice) -> Option<&'a str> {
     (d.refined != 0).then(|| prj.names.tag_of(d.refined)).flatten()
 }
 
+/// Whether the device a planned device was refined into is gone.
+pub fn gone(prj: &Project, d: &PlannedDevice) -> bool {
+    d.refined != 0 && refined_tag(prj, d).is_none()
+}
+
 pub fn state(prj: &Project, idx: &Index, tag: &str, d: &PlannedDevice) -> State {
     let tag = match refined_tag(prj, d) {
         Some(t) => t,
+        None if d.refined != 0 => return State::Gone,
         None if idx.devices.contains_key(tag) => tag,
         None => return State::Planned,
     };
@@ -210,17 +219,22 @@ pub fn apply_template(prj: &mut Project, seg: u64, template: &str) -> Result<usi
     let mut n = 0;
     for d in t.devices {
         if !s.devices.iter().any(|x| x.tag == d.tag) {
-            s.devices.push(PlannedDevice { id: 0, refined: 0, parent: 0, ..d });
+            s.devices.push(unlinked(d));
             n += 1;
         }
     }
     Ok(n)
 }
 
+/// A copy of a planned device for a template: no id, no container, no `refines` link.
+fn unlinked(d: PlannedDevice) -> PlannedDevice {
+    PlannedDevice { id: 0, refined: 0, parent: 0, transfer: 0, macro_key: String::new(), hash: Default::default(), ..d }
+}
+
 /// Saves the devices of a segment as a template (replacing one of the same name).
 pub fn save_template(prj: &mut Project, seg: u64, name: &str) -> Result<(), String> {
     let s = segment(prj, seg).ok_or_else(|| tr("Unknown segment").to_string())?;
-    let devices = s.devices.iter().map(|d| PlannedDevice { id: 0, refined: 0, parent: 0, ..d.clone() }).collect();
+    let devices = s.devices.iter().cloned().map(unlinked).collect();
     let t = SegmentTemplate { name: name.trim().to_string(), description: s.description.clone(), devices };
     prj.preplanning.templates.retain(|x| x.name != t.name);
     prj.preplanning.templates.push(t);
@@ -240,7 +254,8 @@ pub fn generate(prj: &mut Project, seg: u64, lib: &MacroLibrary) -> (Vec<String>
         let Some(segm) = segment(prj, s) else { continue };
         for (i, d) in segm.devices.iter().enumerate().filter(|(_, d)| !d.macro_name.is_empty()) {
             let tag = full_tag(prj, s, d);
-            if !idx.devices.contains_key(&tag) && refined_tag(prj, d).is_none() {
+            // A refined device that is gone is reported by the check, not made again.
+            if !idx.devices.contains_key(&tag) && d.refined == 0 {
                 todo.push((s, i, d.clone(), tag));
             }
         }
@@ -280,22 +295,23 @@ pub fn generate(prj: &mut Project, seg: u64, lib: &MacroLibrary) -> (Vec<String>
             pg.description = if d.description.is_empty() { tag.clone() } else { d.description.clone() };
         }
         pages.push(pg.name.clone());
-        made.push((s, i, tag));
+        made.push((s, i, tag, d.macro_name));
     }
     if !made.is_empty() {
         prj.sync_device_ids();
-        for (s, i, tag) in made {
-            refine(prj, s, i, &tag);
+        for (s, i, tag, macro_key) in made {
+            refine(prj, s, i, &tag, &macro_key);
         }
     }
     (pages, missing)
 }
 
 /// Refines the planned device `i` of segment `seg` into the device `tag` (roadmap 2.28): the
-/// planned device keeps its id and records the device's id (`refined`); the device takes the
-/// planned description and part where it has none. Returns false when there is no such
+/// planned device keeps its id and records the device's id (`refined`), the transfer, the page
+/// macro `macro_key` the device was made from and the hashes of the planning values; the device
+/// takes the planned description and part where it has none. Returns false when there is no such
 /// device.
-pub fn refine(prj: &mut Project, seg: u64, i: usize, tag: &str) -> bool {
+pub fn refine(prj: &mut Project, seg: u64, i: usize, tag: &str, macro_key: &str) -> bool {
     let Some(device) = prj.device_id(tag) else { return false };
     let has_id = segment(prj, seg).and_then(|s| s.devices.get(i)).map(|d| d.id != 0);
     let id = match has_id {
@@ -308,6 +324,9 @@ pub fn refine(prj: &mut Project, seg: u64, i: usize, tag: &str) -> bool {
         d.id = id;
     }
     d.refined = device;
+    d.transfer += 1;
+    d.macro_key = macro_key.to_string();
+    d.hash = TRANSFERRED.iter().map(|p| (p.to_string(), hash(planned_value(d, p)))).collect();
     let (description, part) = (d.description.clone(), d.part.clone());
     let new_row = prj.devices.get(tag).is_none();
     let data = prj.devices.entry(tag.to_string()).or_default();
@@ -321,6 +340,119 @@ pub fn refine(prj: &mut Project, seg: u64, i: usize, tag: &str) -> bool {
         prj.adopt_device_ids();
     }
     true
+}
+
+/// The planning values a refinement transfers to its device.
+pub const TRANSFERRED: [&str; 2] = ["description", "part"];
+
+/// FNV-1a hash of a value (stable across versions and platforms).
+fn hash(text: &str) -> u32 {
+    text.bytes().fold(0x811c_9dc5u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193))
+}
+
+fn planned_value<'a>(d: &'a PlannedDevice, property: &str) -> &'a str {
+    match property {
+        "description" => &d.description,
+        _ => &d.part,
+    }
+}
+
+/// The value of a transferred property of the device `tag`: its description, or its first part.
+fn device_value(prj: &Project, tag: &str, property: &str) -> String {
+    let Some(data) = prj.devices.get(tag) else { return String::new() };
+    match property {
+        "description" => data.description.clone(),
+        _ => data.parts.first().map(|p| p.number.clone()).unwrap_or_else(|| data.part.clone()),
+    }
+}
+
+fn set_device_value(prj: &mut Project, tag: &str, property: &str, value: &str) {
+    let new_row = prj.devices.get(tag).is_none();
+    let data = prj.devices.entry(tag.to_string()).or_default();
+    match property {
+        "description" => data.description = value.to_string(),
+        // A part cleared in the planning leaves no part reference without a number.
+        _ if value.is_empty() => {
+            if data.parts.is_empty() {
+                data.part.clear();
+            } else {
+                data.parts.remove(0);
+            }
+        }
+        _ => match data.parts.first_mut() {
+            Some(p) => p.number = value.to_string(),
+            None if data.part.is_empty() => data.parts.push(crate::model::PartRef { number: value.to_string(), ..Default::default() }),
+            None => data.part = value.to_string(),
+        },
+    }
+    if new_row {
+        prj.adopt_device_ids();
+    }
+}
+
+/// What [`refinement_diff`] proposes for the device of a refined planned device.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Proposal {
+    /// Set `property` of the device from `from` to the planned value `to`. `conflict`: the device's
+    /// value was changed by hand since the last transfer; [`apply_refinement_update`] keeps it.
+    Set { property: &'static str, from: String, to: String, conflict: bool },
+    /// The device it was refined into is gone: reported, not made again.
+    Gone,
+}
+
+/// The update the planned device `i` of segment `seg` proposes for its device (roadmap 2.28, the
+/// query `refinement_diff`): a planning value changed since the last transfer is set where the
+/// device still has the value of that transfer, and is a conflict where the device's value was
+/// changed by hand. Writes nothing; empty for a planned device that is not refined.
+pub fn refinement_diff(prj: &Project, seg: u64, i: usize) -> Vec<Proposal> {
+    let Some(d) = segment(prj, seg).and_then(|s| s.devices.get(i)) else { return Vec::new() };
+    if d.refined == 0 {
+        return Vec::new();
+    }
+    let Some(tag) = refined_tag(prj, d) else { return vec![Proposal::Gone] };
+    let mut out = Vec::new();
+    for property in TRANSFERRED {
+        let (planned, base) = (planned_value(d, property), d.hash.get(property).copied());
+        let now = device_value(prj, tag, property);
+        if base == Some(hash(planned)) || now == planned {
+            continue;
+        }
+        // A link without the hash of this value (refined before 2.28 PR 3) cannot tell a value changed by hand.
+        let conflict = base != Some(hash(&now));
+        out.push(Proposal::Set { property, from: now, to: planned.to_string(), conflict });
+    }
+    out
+}
+
+/// Applies what [`refinement_diff`] proposes for the planned device `i` of segment `seg`, except
+/// the conflicts, which are kept and stay proposed; the transfer counts one more and its hashes
+/// take the values set. Returns the number of values set and of conflicts kept.
+pub fn apply_refinement_update(prj: &mut Project, seg: u64, i: usize) -> Result<(usize, usize), String> {
+    let proposals = refinement_diff(prj, seg, i);
+    if proposals.contains(&Proposal::Gone) {
+        return Err(tr("The device it was refined into is gone").into());
+    }
+    let d = segment(prj, seg).and_then(|s| s.devices.get(i)).ok_or_else(|| tr("Unknown segment").to_string())?;
+    let Some(tag) = refined_tag(prj, d).map(str::to_string) else { return Ok((0, 0)) };
+    let (mut set, mut kept) = (0, 0);
+    for p in proposals {
+        let Proposal::Set { property, to, conflict, .. } = p else { continue };
+        if conflict {
+            kept += 1;
+            continue;
+        }
+        set_device_value(prj, &tag, property, &to);
+        if let Some(d) = segment_mut(prj, seg).and_then(|s| s.devices.get_mut(i)) {
+            d.hash.insert(property.to_string(), hash(&to));
+        }
+        set += 1;
+    }
+    if set > 0 {
+        if let Some(d) = segment_mut(prj, seg).and_then(|s| s.devices.get_mut(i)) {
+            d.transfer += 1;
+        }
+    }
+    Ok((set, kept))
 }
 
 /// The name of a kind of planning object, translated.
@@ -390,6 +522,96 @@ pub fn container_id(prj: &mut Project, seg: u64, tag: &str) -> Result<u64, Strin
     let id = prj.new_id();
     if let Some(d) = segment_mut(prj, seg).and_then(|s| s.devices.iter_mut().find(|d| d.tag == tag)) {
         d.id = id;
+    }
+    Ok(id)
+}
+
+/// The built-in segment definitions, one per kind of planning object, keyed by the kind: what the
+/// objects of a project made without a definition are.
+pub fn builtin_definitions() -> Vec<SegmentDefinition> {
+    PlanningKind::ALL.into_iter().map(|kind| SegmentDefinition { key: kind.key().into(), name: kind_title(kind).into(), kind, ..Default::default() }).collect()
+}
+
+/// The segment definitions of the project: its own, then the built-in ones whose key it does not use.
+pub fn definitions(prj: &Project) -> Vec<SegmentDefinition> {
+    let own = &prj.preplanning.definitions;
+    own.iter().cloned().chain(builtin_definitions().into_iter().filter(|b| !own.iter().any(|d| d.key == b.key))).collect()
+}
+
+pub fn definition(prj: &Project, key: &str) -> Option<SegmentDefinition> {
+    let key = key.trim();
+    prj.preplanning.definitions.iter().find(|d| d.key == key).cloned().or_else(|| builtin_definitions().into_iter().find(|d| d.key == key))
+}
+
+/// Creates a planning object from the segment definition `key` (roadmap 2.28) as
+/// [`create_object`] does, with the definition's default values, and the nested children of the
+/// definition below it: in a segment, or in a container. An empty `name` takes the definition's
+/// name; children counted more than once are numbered (`-M1`, `-M2`). Returns the new id.
+pub fn create_from_definition(prj: &mut Project, key: &str, seg: u64, container: u64, name: &str, level: u32) -> Result<u64, String> {
+    create_defined(prj, key, seg, container, name, level, 0)
+}
+
+fn create_defined(prj: &mut Project, key: &str, seg: u64, container: u64, name: &str, level: u32, depth: usize) -> Result<u64, String> {
+    if depth > 8 {
+        return Err(openecraft_i18n::tr_fmt!("Segment definition {} nests too deep", key));
+    }
+    let def = definition(prj, key).ok_or_else(|| openecraft_i18n::tr_fmt!("No segment definition {}", key))?;
+    let name = if name.trim().is_empty() { def.name.as_str() } else { name };
+    let id = create_object(prj, def.kind, seg, container, name, level)?;
+    let (in_seg, in_container) = if def.kind == PlanningKind::Segment { (id, 0) } else { (seg, id) };
+    if def.kind == PlanningKind::Segment {
+        let s = segment_mut(prj, id).ok_or_else(|| tr("Unknown segment").to_string())?;
+        s.definition = def.key.clone();
+        for (key, field) in [("description", &mut s.description), ("function", &mut s.function), ("location", &mut s.location)] {
+            if let Some(v) = def.properties.get(key) {
+                *field = v.trim().trim_start_matches(['=', '+']).to_string();
+            }
+        }
+    } else {
+        let d = segment_mut(prj, seg).and_then(|s| s.devices.iter_mut().find(|d| d.id == id)).ok_or_else(|| tr("Unknown segment").to_string())?;
+        d.definition = def.key.clone();
+        for (key, field) in [("kind", &mut d.kind), ("description", &mut d.description), ("voltage", &mut d.voltage), ("part", &mut d.part), ("macro", &mut d.macro_name)] {
+            if let Some(v) = def.properties.get(key) {
+                *field = v.trim().to_string();
+            }
+        }
+        if let Some(p) = def.properties.get("power").and_then(|p| p.trim().replace(',', ".").parse::<f32>().ok()).filter(|p| p.is_finite() && *p >= 0.0) {
+            d.power = p;
+        }
+    }
+    for child in &def.children {
+        let n = child.count.max(1);
+        let made_as = definition(prj, &child.key).ok_or_else(|| openecraft_i18n::tr_fmt!("No segment definition {}", child.key))?;
+        let taken = |prj: &Project, name: &str| match made_as.kind {
+            PlanningKind::Segment => prj.preplanning.segments.iter().any(|s| s.parent == in_seg && s.name == name),
+            _ => segment(prj, in_seg).is_some_and(|s| s.devices.iter().any(|d| d.tag == name)),
+        };
+        let mut next = 1;
+        for _ in 0..n {
+            // Tags are unique in a segment: a name taken gets the next free number.
+            let name = if n == 1 && !taken(prj, &made_as.name) {
+                made_as.name.clone()
+            } else {
+                loop {
+                    let name = format!("{}{next}", made_as.name);
+                    next += 1;
+                    if !taken(prj, &name) {
+                        break name;
+                    }
+                }
+            };
+            let made = create_defined(prj, &child.key, in_seg, in_container, &name, level, depth + 1)?;
+            if !child.sort_key.is_empty() {
+                match segment_mut(prj, made) {
+                    Some(s) => s.sort_key = child.sort_key.clone(),
+                    None => {
+                        if let Some(d) = segment_mut(prj, in_seg).and_then(|s| s.devices.iter_mut().find(|d| d.id == made)) {
+                            d.sort_key = child.sort_key.clone();
+                        }
+                    }
+                }
+            }
+        }
     }
     Ok(id)
 }
@@ -468,7 +690,7 @@ pub fn import_rows(prj: &mut Project, rows: &[Vec<String>]) -> Result<(usize, us
         match s.devices.iter_mut().find(|x| x.tag == tag) {
             Some(x) => {
                 // The columns the exchange does not hold are kept.
-                let d = PlannedDevice { id: x.id, refined: x.refined, object: x.object, parent: x.parent, level: x.level, sort_key: x.sort_key.clone(), ..d };
+                let d = PlannedDevice { tag: d.tag, kind: d.kind, description: d.description, power: d.power, voltage: d.voltage, part: d.part, macro_name: d.macro_name, ..x.clone() };
                 if *x != d {
                     *x = d;
                     updated += 1;
@@ -489,6 +711,9 @@ pub fn issues(prj: &Project, idx: &Index, max_level: usize) -> Vec<Issue> {
     let mut out = Vec::new();
     let mut seen: BTreeMap<String, String> = BTreeMap::new();
     for row in rows(prj, idx) {
+        if row.state == State::Gone {
+            out.push(crate::issue!(Severity::Warning, None, "{}: the device it was refined into is gone; it is not made again", row.tag));
+        }
         if row.state == State::PartDiffers {
             out.push(crate::issue!(Severity::Warning, None, "{}: planned with part {}, the schematic uses another part", row.tag, row.device.part));
         }

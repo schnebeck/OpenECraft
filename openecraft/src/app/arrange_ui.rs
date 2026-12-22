@@ -117,7 +117,7 @@ impl App {
         let base = self.page_id().and_then(|page| self.editor.coords.base_text(page));
         window.open(&mut open).resizable(false).show(ctx, |ui| {
             ui.label(tr("x y from the base point · @dx dy or @length<angle from the last point · !x y on the page (always mm, also in grid units; degrees counter-clockwise) · Enter on the empty field ends the shape"));
-            let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(220.0).hint_text(tr("x y")));
+            let r = ui.add(openecraft_ui::ui_kit::text_field(ui, &mut text, 220.0).hint_text(tr("x y")));
             if focus {
                 r.request_focus();
             }

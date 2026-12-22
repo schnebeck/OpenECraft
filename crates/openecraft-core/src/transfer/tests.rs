@@ -507,21 +507,21 @@ fn a_plc_card_joins_no_other_station_of_the_same_name() {
     use crate::model::plc_hw::Station;
     let (mut src, pages) = across_pages();
     src.pages[0].symbols[0].tag = "-A2".into();
-    src.plc.stations.push(Station { name: "S1".into(), address: "192.168.0.10".into(), ..Default::default() });
-    src.plc_cards.insert("-A2".into(), PlcCard { station: "S1".into(), slot: "3".into(), ..Default::default() });
+    src.plc.stations.push(Station { id: 5, name: "S1".into(), address: "192.168.0.10".into(), ..Default::default() });
+    src.plc_cards.insert("-A2".into(), PlcCard { station: 5, slot: "3".into(), ..Default::default() });
     // Another S1 in the target: the source's comes along under a free name.
     let mut to = Project::new_default();
-    to.plc.stations.push(Station { name: "S1".into(), address: "10.0.0.1".into(), ..Default::default() });
+    to.plc.stations.push(Station { id: 5, name: "S1".into(), address: "10.0.0.1".into(), ..Default::default() });
     let r = copy_pages(&src, &pages[..1], &mut to, 1).unwrap();
     let card = to.plc_cards.values().next().unwrap();
-    assert_eq!(card.station, "S1 2");
+    assert_eq!(to.plc.station_name(card.station), "S1 2", "never the target's station of the source's ID");
     assert_eq!(to.plc.stations.iter().map(|s| (s.name.as_str(), s.address.as_str())).collect::<Vec<_>>(), [("S1", "10.0.0.1"), ("S1 2", "192.168.0.10")]);
     assert!(r.renamed.contains(&("S1".to_string(), "S1 2".to_string())));
     // The same station in the target: the card joins it.
     let mut to = Project::new_default();
     to.plc.stations.push(src.plc.stations[0].clone());
     copy_pages(&src, &pages[..1], &mut to, 1).unwrap();
-    assert_eq!(to.plc_cards.values().next().unwrap().station, "S1");
+    assert_eq!(to.plc.station_name(to.plc_cards.values().next().unwrap().station), "S1");
     assert_eq!(to.plc.stations.len(), 1);
 }
 
@@ -606,18 +606,37 @@ fn copied_objects_follow_the_option_rules_of_pages() {
 }
 
 #[test]
+fn copied_objects_put_their_cards_on_the_racks_of_the_copied_station() {
+    use crate::model::plc_hw::{Rack, Station};
+    let (mut src, pages) = across_pages();
+    src.pages[0].symbols[0].tag = "-A2".into();
+    let racks = vec![Rack { id: 9, number: "1".into(), slots: 8, ..Default::default() }];
+    src.plc.stations.push(Station { id: 5, name: "S1".into(), racks, ..Default::default() });
+    src.plc_cards.insert("-A2".into(), PlcCard { station: 5, rack: 9, slot: "3".into(), ..Default::default() });
+    let sel: BTreeSet<u64> = [src.pages[0].symbols[0].id].into();
+    let mut to = Project::new_default();
+    let onto = to.pages[0].id;
+    copy_objects(&src, pages[0], &sel, &mut to, onto, None).unwrap();
+    let st = to.plc.station("S1").unwrap();
+    assert!(st.racks.iter().all(|r| r.id != 0), "the copied racks have IDs of the target");
+    assert_eq!(st.racks.iter().map(|r| (r.number.as_str(), r.slots)).collect::<Vec<_>>(), [("1", 8)]);
+    let card = &to.plc_cards["-A2"];
+    assert_eq!((card.rack, card.rack_number.as_str()), (st.racks[0].id, ""), "the card is on the copied rack");
+}
+
+#[test]
 fn copied_objects_follow_the_station_rules_of_pages_and_report_their_new_tags() {
     use crate::model::plc_hw::Station;
     let (mut src, pages) = across_pages();
     src.pages[0].symbols[0].tag = "-A2".into();
-    src.plc.stations.push(Station { name: "S1".into(), address: "192.168.0.10".into(), ..Default::default() });
-    src.plc_cards.insert("-A2".into(), PlcCard { station: "S1".into(), slot: "3".into(), ..Default::default() });
+    src.plc.stations.push(Station { id: 5, name: "S1".into(), address: "192.168.0.10".into(), ..Default::default() });
+    src.plc_cards.insert("-A2".into(), PlcCard { station: 5, slot: "3".into(), ..Default::default() });
     let sel: BTreeSet<u64> = [src.pages[0].symbols[0].id].into();
     let mut to = Project::new_default();
-    to.plc.stations.push(Station { name: "S1".into(), address: "10.0.0.1".into(), ..Default::default() });
+    to.plc.stations.push(Station { id: 5, name: "S1".into(), address: "10.0.0.1".into(), ..Default::default() });
     let onto = to.pages[0].id;
     let r = copy_objects(&src, pages[0], &sel, &mut to, onto, None).unwrap();
-    assert_eq!(to.plc_cards["-A2"].station, "S1 2");
+    assert_eq!(to.plc.station_name(to.plc_cards["-A2"].station), "S1 2");
     assert_eq!(to.plc.stations.iter().map(|s| (s.name.as_str(), s.address.as_str())).collect::<Vec<_>>(), [("S1", "10.0.0.1"), ("S1 2", "192.168.0.10")]);
     assert!(r.renamed.contains(&("S1".to_string(), "S1 2".to_string())));
 
@@ -667,19 +686,19 @@ fn a_copied_station_brings_its_bus_system_and_controller_and_no_head_of_the_targ
     let (mut src, pages) = across_pages();
     src.pages[0].symbols[0].tag = "-A2".into();
     src.plc.networks.push(BusSystem { id: 7, name: "PN1".into(), subnet: "192.168.0.0".into(), ..Default::default() });
-    src.plc.stations.push(Station { name: "CPU1".into(), bus: 7, address: "192.168.0.1".into(), ..Default::default() });
-    src.plc.stations.push(Station { name: "ET1".into(), bus: 7, controller: "CPU1".into(), tag: "-A9".into(), address: "192.168.0.20".into(), ..Default::default() });
-    src.plc_cards.insert("-A2".into(), PlcCard { station: "ET1".into(), ..Default::default() });
+    src.plc.stations.push(Station { id: 3, name: "CPU1".into(), bus: 7, address: "192.168.0.1".into(), ..Default::default() });
+    src.plc.stations.push(Station { id: 4, name: "ET1".into(), bus: 7, controller: 3, tag: "-A9".into(), address: "192.168.0.20".into(), ..Default::default() });
+    src.plc_cards.insert("-A2".into(), PlcCard { station: 4, ..Default::default() });
     // The target has another CPU1 and a device -A9 of its own.
     let mut to = Project::new_default();
-    to.plc.stations.push(Station { name: "CPU1".into(), address: "10.0.0.1".into(), ..Default::default() });
+    to.plc.stations.push(Station { id: 4, name: "CPU1".into(), address: "10.0.0.1".into(), ..Default::default() });
     to.devices.insert("-A9".into(), DeviceData { description: "The target's own".into(), ..Default::default() });
     let r = copy_pages(&src, &pages[..1], &mut to, 1).unwrap();
     assert_eq!(r.networks, ["PN1"]);
     assert!(to.plc.network("PN1").is_some());
     let et = to.plc.stations.iter().find(|s| s.name == "ET1").unwrap();
     assert_eq!(to.plc.bus_name(et.bus), "PN1", "the station refers to the copy of its bus system");
-    assert_eq!(et.controller, "CPU1 2", "the controller came along under a free name");
+    assert_eq!(to.plc.station_name(et.controller), "CPU1 2", "the controller came along under a free name");
     assert_eq!(et.tag, "", "the target's -A9 is no head of it");
     assert_eq!(to.plc.stations.iter().find(|s| s.name == "CPU1 2").unwrap().address, "192.168.0.1");
     assert!(r.definitions() >= 1);
@@ -691,17 +710,17 @@ fn cards_of_one_station_copied_one_after_the_other_join_one_station() {
     let (mut src, pages) = across_pages();
     src.pages[0].symbols[0].tag = "-A2".into();
     src.pages[1].symbols[0].tag = "-A3".into();
-    src.plc.stations.push(Station { name: "PLC".into(), address: "192.168.0.10".into(), ..Default::default() });
+    src.plc.stations.push(Station { id: 5, name: "PLC".into(), address: "192.168.0.10".into(), ..Default::default() });
     for tag in ["-A2", "-A3"] {
-        src.plc_cards.insert(tag.into(), PlcCard { station: "PLC".into(), ..Default::default() });
+        src.plc_cards.insert(tag.into(), PlcCard { station: 5, ..Default::default() });
     }
     let mut to = Project::new_default();
-    to.plc.stations.push(Station { name: "PLC".into(), address: "10.0.0.1".into(), ..Default::default() });
+    to.plc.stations.push(Station { id: 5, name: "PLC".into(), address: "10.0.0.1".into(), ..Default::default() });
     copy_pages(&src, &pages[..1], &mut to, 1).unwrap();
     let r = copy_pages(&src, &pages[1..], &mut to, 2).unwrap();
     assert_eq!(to.plc.stations.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["PLC", "PLC 2"]);
-    assert_eq!(to.plc_cards["-A2"].station, "PLC 2");
-    assert_eq!(to.plc_cards["-A3"].station, "PLC 2");
+    assert_eq!(to.plc.station_name(to.plc_cards["-A2"].station), "PLC 2");
+    assert_eq!(to.plc.station_name(to.plc_cards["-A3"].station), "PLC 2");
     assert!(r.renamed.contains(&("PLC".to_string(), "PLC 2".to_string())));
 }
 

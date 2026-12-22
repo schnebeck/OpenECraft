@@ -32,13 +32,13 @@ pub fn name(prim: &Prim) -> String {
 fn shown(prim: &Prim, preview: &SymbolInst) -> Option<String> {
     Some(match prim {
         Prim::Text { text, .. } => text.clone(),
-        Prim::Field { kind, .. } => render::field_text(preview, *kind),
+        Prim::Field { kind, .. } => render::field_text(preview, *kind, None),
         Prim::PropertyBlock(b) => b
             .rows
             .iter()
             .map(|r| match r {
                 BlockRow::Property(key) => preview.values.get(key).cloned().unwrap_or_default(),
-                BlockRow::Field(kind) => render::field_text(preview, *kind),
+                BlockRow::Field(kind) => render::field_text(preview, *kind, None),
                 BlockRow::Text(t) => t.clone(),
             })
             .filter(|t| !t.is_empty())

@@ -60,7 +60,7 @@ pub fn cables_pane(session: &mut Session, parts_db: &PartsDb, ui: &mut egui::Ui)
     }
     let mut bus_links: std::collections::HashMap<String, usize> = Default::default();
     for l in session.prj.plc.connections.iter().filter(|l| !l.cable.is_empty()) {
-        *bus_links.entry(l.cable.clone()).or_default() += 1;
+        *bus_links.entry(l.cable.to_string()).or_default() += 1;
     }
     let structure = structure::page_structure(&session.prj.pages[session.page]);
     let mut cables = session.prj.cables.clone();
@@ -96,7 +96,7 @@ pub fn cables_pane(session: &mut Session, parts_db: &PartsDb, ui: &mut egui::Ui)
                     ui.add_sized([70.0, ui.spacing().interact_size.y], egui::TextEdit::singleline(&mut c.cross_section));
                     ui.add(egui::DragValue::new(&mut c.length).speed(0.5).range(0.0..=100000.0).clamp_existing_to_range(false).suffix(" m"));
                     ui.horizontal(|ui| {
-                        ui.add(egui::TextEdit::singleline(&mut c.part).desired_width(120.0));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut c.part, 120.0));
                         ui.menu_button("…", |ui| {
                             for p in &cable_parts {
                                 if ui.button(format!("{}  {}", p.number, p.description)).clicked() {

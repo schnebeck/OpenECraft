@@ -301,7 +301,6 @@ At the origin	V počátku
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	V místě napájení: Ik3 max {} kA, Ik1 min {} kA
 At the top level	Na nejvyšší úrovni
 Attach an enclosure here	Připojit sem skříň
-Author	Autor
 Auto-connect	Automatické propojení
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Automatické propojení nenašlo žádný volný připojovací bod naproti jeho ramenům: nakreslete k němu chybějící vodiče, nebo ho umístěte do řady s volnými připojovacími body
 Auto-connect selection	Automaticky propojit výběr
@@ -429,7 +428,6 @@ Changes the page order; the name stays	Změní pořadí stránek; název zůstan
 Changes the tag of all functions of this device	Změní označení všech funkcí tohoto přístroje
 Chat with an AI model of your choice that reads the project and changes it with your approval	Chat s modelem AI podle vašeho výběru, který čte projekt a mění ho s vaším souhlasem
 Chats	Chaty
-Check	Kontrola
 Check ({} errors)	Kontrola (chyby: {})
 Check again	Zkontrolovat znovu
 Check all	Zaškrtnout vše
@@ -784,7 +782,6 @@ Deselect	Zrušit výběr
 Designation side	Strana označení
 Designations separated by blanks; empty: those of the symbol	Označení oddělená mezerami; prázdné: označení symbolu
 Destination: each end shows the connection point at the other end	Cíl: každý konec ukazuje přípojný bod na druhém konci
-Device box	Box zařízení
 Device description (GSDML, ESI)	Popis zařízení (GSDML, ESI)
 Device descriptions	Popisy zařízení
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Popisy zařízení PROFINET (GSDML) a EtherCAT (ESI)
@@ -1012,7 +1009,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	Výměn
 Explain the selected items and how they are connected.	Vysvětli vybrané prvky a jak jsou propojeny.
 Explain this message of the project check and how to fix it: {}	Vysvětli tuto zprávu kontroly projektu a jak ji odstranit: {}
 Explain this message of the project check on page {} and how to fix it: {}	Vysvětli tuto zprávu kontroly projektu na stránce {} a jak ji odstranit: {}
-Export	Export
 Export AutomationML…	Exportovat AutomationML…
 Export CSV	Exportovat CSV
 Export CSV…	Exportovat CSV…
@@ -1159,7 +1155,6 @@ Further project settings	Další nastavení projektu
 Gap	Mezera
 Gap between devices	Mezera mezi přístroji
 Gather windows	Shromáždit okna
-Generate	Vytvořit
 Generate all	Vytvořit vše
 Generate pages	Generovat stránky
 Generate pages from page macros by options and rules	Vytvořit stránky z maker stránek podle voleb a pravidel
@@ -1593,8 +1588,6 @@ Measures against common cause failure (at least 65 points)	Opatření proti poru
 Median illuminance outside	Medián venkovní osvětlenosti
 Merge a symbol library file	Sloučit soubor knihovny symbolů
 Merged with the parts already known: {}	Sloučeno s již známými díly: {}
-Message	Zpráva
-Messages	Zprávy
 Messages ({})	Zprávy ({})
 Messages of this session	Zprávy této relace
 Middle	Uprostřed
@@ -1868,7 +1861,6 @@ Number within the section if the target is in the same section	Číslo v oddílu
 Numbering	Číslování
 Numbers removed from {} wires	Čísla odebrána z {} vodičů
 Numeric	Číselný
-Object	Objekt
 Observer	Pozorovatel
 Of the outer diameter, as laid fixed	Vnějšího průměru, pevně uloženo
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	Vnějšího průměru; trubky se ohýbají oblouky o jeden a půl průměru
@@ -1965,7 +1957,7 @@ Opens	Otevírání
 Opens its properties (in the 3D view: turns the view to it)	Otevře jeho vlastnosti (ve 3D zobrazení: natočí pohled k němu)
 Opens the downloaded disk image: drag OpenECraft into Applications	Otevře stažený obraz disku: přetáhněte OpenECraft do složky Aplikace
 Opens the page of the release	Otevře stránku vydání
-Opens the pages for printing in the browser with its print dialog	Otevře stránky k tisku v prohlížeči s jeho dialogem tisku
+Opens the print dialog of the system with the pages; in the browser, the browser's	Otevře dialog tisku systému se stránkami; v prohlížeči dialog prohlížeče
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Otevře soubor projektu jiného programu, například Elektroplanung (.epr), jako nový projekt
 Open…	Otevřít…
 Operate	Ovládat
@@ -2204,7 +2196,6 @@ Print all pages…	Tisknout všechny stránky…
 Print current page…	Tisknout aktuální stránku…
 Printed	Tisknuto
 Printing and export	Tisk a export
-Printing failed: {}	Tisk selhal: {}
 Priority	Priorita
 Production	Výroba
 Production wire list and bill of materials	Výrobní seznam vodičů a kusovník
@@ -2305,7 +2296,6 @@ Region	Oblast
 Rejected and closed ones too	I zamítnuté a uzavřené
 Relative column width	Relativní šířka sloupce
 Relative to the project folder where the file lies in it or beside it	Relativní ke složce projektu, pokud soubor leží v ní nebo vedle ní
-Release	Uvolnit
 Release all	Uvolnit vše
 Release page	Stránka vydání
 Release route	Uvolnit trasu

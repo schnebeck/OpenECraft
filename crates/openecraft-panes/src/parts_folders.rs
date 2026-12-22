@@ -89,18 +89,21 @@ pub fn open(fs: &Fs, dir: &Path) -> PartsDb {
         Some((index, _)) => {
             let mut files: HashMap<String, String> = HashMap::with_capacity(index.files.len());
             let mut summaries = Vec::with_capacity(index.files.len());
-            for (rel, entry) in index.files {
+            for (rel, entry) in index.files.into_iter().flat_map(|(rel, entries)| entries.into_iter().map(move |entry| (rel.clone(), entry))) {
                 if let std::collections::hash_map::Entry::Vacant(slot) = files.entry(entry.number) {
                     summaries.push(entry.summary.part(slot.key()));
                     slot.insert(rel);
                 }
             }
             let (fs, dir, licence) = (fs.clone(), dir.to_path_buf(), parts_folder::licence(&**fs, dir));
-            let loader: Loader = Arc::new(move |number| files.get(number).and_then(|rel| parts_folder::read_part(&*fs, &dir, rel, &licence)));
+            let loader: Loader = Arc::new(move |number| files.get(number).and_then(|rel| parts_folder::read_part(&*fs, &dir, rel, number, &licence)));
             PartsDb::on_demand(summaries, loader)
         }
         None => PartsDb::new(parts_folder::read(&**fs, dir)),
     };
+    // A variant in a file of its own that takes fields from its base becomes a whole one, which the
+    // next save of it puts into the file of the base.
+    db.adopt_all();
     db.sort();
     db
 }
@@ -110,10 +113,11 @@ pub fn open(fs: &Fs, dir: &Path) -> PartsDb {
 /// where it was kept.
 pub fn migrate(fs: &Fs, dir: &Path, db: &PartsDb) -> Result<PartsDb, String> {
     fs.create_dir_all(&dir.join(parts_folder::PARTS)).map_err(|e| e.to_string())?;
-    let parts = db.to_vec();
-    parts_folder::update(&**fs, dir, &parts, &parts, &[])?;
-    let back = open(fs, dir);
     let mut wanted = db.clone();
+    wanted.adopt_all();
+    let parts = wanted.to_vec();
+    parts_folder::update(&**fs, dir, &parts, &parts, &[], &|_| String::new())?;
+    let back = open(fs, dir);
     wanted.sort();
     if back.len() != wanted.len() {
         return Err(format!("{} of {} parts came back from the folder", back.len(), wanted.len()));
@@ -259,7 +263,9 @@ impl Write {
                 *told = Some((why, older.or(base)));
             }
         };
-        match parts_folder::update(&*self.fs, &self.dir, db.summaries(), &changed, &removed) {
+        let bases: HashMap<&str, &str> = self.base.summaries().iter().filter(|p| p.is_variant()).map(|p| (p.number.as_str(), p.variant_of.as_str())).collect();
+        let was = |number: &str| bases.get(number).copied().unwrap_or_default().to_string();
+        match parts_folder::update(&*self.fs, &self.dir, db.summaries(), &changed, &removed, &was) {
             Ok(synced) => {
                 if !synced.skipped.is_empty() {
                     tell(format!("the pictures of these parts are no pictures and were not written: {}", synced.skipped.join(", ")), None);

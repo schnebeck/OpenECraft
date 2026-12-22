@@ -1,0 +1,94 @@
+{
+  "id": "8f84506a7deaaa2a4de8d1c008bb5b0b",
+  "name": "Proximity switch NC (NFPA)",
+  "format": 1,
+  "kind": "symbol",
+  "standard": "nfpa",
+  "key": "nfpa_prox_nc",
+  "item": {
+    "name": "Proximity switch NC (NFPA)",
+    "key": "nfpa_prox_nc",
+    "library": "",
+    "letter": "B",
+    "class": "position_switch",
+    "func": {
+      "Main": {
+        "mirror": false
+      }
+    },
+    "domain": "Electrical",
+    "default_label": "",
+    "auto_number": false,
+    "show_tag": true,
+    "show_pin_labels": true,
+    "prims": [
+      {
+        "Line": {
+          "a": {"x": 0, "y": -4},
+          "b": {"x": 0, "y": -1},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": -2.2, "y": -1},
+          "b": {"x": 2.2, "y": -1},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": -2.2, "y": 1},
+          "b": {"x": 2.2, "y": 1},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": 0, "y": 1},
+          "b": {"x": 0, "y": 4},
+          "dashed": false
+        }
+      },
+      {
+        "Poly": {
+          "pts": [
+            {"x": -6, "y": 0},
+            {"x": -4.5, "y": -1.5},
+            {"x": -3, "y": 0},
+            {"x": -4.5, "y": 1.5}
+          ],
+          "closed": true,
+          "fill": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": -3, "y": 0},
+          "b": {"x": -2.4, "y": 0},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": -2.4, "y": 2.4},
+          "b": {"x": 2.4, "y": -2.4},
+          "dashed": false
+        }
+      }
+    ],
+    "pins": [
+      {
+        "pos": {"x": 0, "y": -4},
+        "label": "11"
+      },
+      {
+        "pos": {"x": 0, "y": 4},
+        "label": "12"
+      }
+    ],
+    "bridges": [],
+    "category": "nfpa",
+    "function_kind": "SensorNc"
+  }
+}

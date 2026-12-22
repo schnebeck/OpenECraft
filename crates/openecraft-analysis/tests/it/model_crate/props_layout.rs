@@ -145,6 +145,13 @@ fn hidden_texts_are_placed_but_not_drawn() {
 }
 
 #[test]
+fn the_size_is_the_height_of_the_capitals() {
+    let big = one(|pp| pp.size = 3.5);
+    assert!(big[0].contains(&format!("font-size=\"{:.2}\"", openecraft_core::text_height::em(3.5, openecraft_core::text_height::ARIAL_CAP))), "{big:?}");
+    assert_ne!(big, vec![PLAIN.to_string()]);
+}
+
+#[test]
 fn the_name_is_shown_in_front_of_the_value() {
     let shown = one(|pp| pp.name = true);
     assert!(shown[0].contains(": Main contactor"), "{shown:?}");

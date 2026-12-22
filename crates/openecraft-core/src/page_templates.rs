@@ -2,7 +2,7 @@
 //! description and content (frame graphics, fixed texts, symbols). Built-in ones
 //! cover the common page types; companies save their own and share them as files.
 
-use openecraft_i18n::{tr, tr_const};
+use openecraft_i18n::{tr, tr_const, tr_fmt};
 use crate::model::{PageKind, Project};
 use crate::ops::{self};
 use crate::structure::Dt;
@@ -99,6 +99,22 @@ pub fn from_page(prj: &Project, page_i: usize, name: &str) -> PageTemplate {
         values: page.values.iter().map(|(k, v)| (k.to_string(), v.to_string())).chain(prj.row_values(page.id)).collect(),
         content: ops::copy_with_data(prj, page_i, &all),
     }
+}
+
+/// A template of the project made from the template `name` (a built-in one or one of a standard
+/// too) under the new name `new_name`, to be changed and saved; `cover::copy_template` gives a
+/// cover sheet its built-in layout as items too. Refused for a name a template has already.
+pub fn copy(prj: &Project, name: &str, new_name: &str) -> Result<PageTemplate, String> {
+    let new_name = new_name.trim();
+    if new_name.is_empty() {
+        return Err(tr("A page template needs a name").into());
+    }
+    if all(prj).iter().any(|t| t.name == new_name || display_name(&t.name) == new_name) {
+        return Err(tr_fmt!("There is a page template {} already", new_name));
+    }
+    let mut t = find(prj, name).ok_or_else(|| tr_fmt!("No page template {}", name))?;
+    t.name = new_name.to_string();
+    Ok(t)
 }
 
 /// Adds a template to the project or replaces the one of the same name; refused for one a

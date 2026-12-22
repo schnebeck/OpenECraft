@@ -275,6 +275,7 @@ pub enum Cmd {
     Forms,
     LibraryItems,
     SyncLibrary,
+    CheckLibraryFiles,
     ReportBlocks,
     ReportDesigner,
     PartsManagement,
@@ -493,6 +494,7 @@ pub fn changes_page(cmd: Cmd) -> bool {
             | Cmd::PathFunctionText
             | Cmd::WireTool
             | Cmd::TextTool
+            | Cmd::TextMode
             | Cmd::ConnDefTool
             | Cmd::CableDefTool
             | Cmd::StructureBoxTool
@@ -655,7 +657,7 @@ pub static ALL: &[Def] = &[
     d(C::ImportMacros, "import_macros", tr_const!("Import macros…"), I::Macro),
     d(C::ImportSymbols, "import_symbols", tr_const!("Import symbol library…"), I::Symbol),
     d(C::ImportPageTemplates, "import_page_templates", tr_const!("Import page templates…"), I::Template),
-    d(C::PrintAll, "print_all", tr_const!("Print all pages…"), I::Print).keys("Ctrl+P").tip(tr_const!("Opens the pages for printing in the browser with its print dialog")),
+    d(C::PrintAll, "print_all", tr_const!("Print all pages…"), I::Print).keys("Ctrl+P").tip(tr_const!("Opens the print dialog of the system with the pages; in the browser, the browser's")),
     d(C::PrintPage, "print_page", tr_const!("Print current page…"), I::Print),
     d(C::ProjectProperties, "project_properties", tr_const!("Project properties…"), I::Info),
     d(C::ProjectMaintenance, "project_maintenance", tr_const!("Project maintenance…"), I::Settings)
@@ -790,7 +792,7 @@ pub static ALL: &[Def] = &[
     d(C::TextMode, "text_mode", tr_const!("Text mode"), I::Text)
         .toggle()
         .keys("Shift+T")
-        .tip(tr_const!("Shows every text of the selected symbols and wires with a frame, empty ones too: drag a text to move it, turn it by its handle, make its box narrower or wider by its side grips and format it in the bar below it; Esc or a click beside the texts ends it")),
+        .tip(tr_const!("Switches text mode on or off: every text of the selected symbol or wire, and then of the one clicked, is shown with a frame, empty ones too; drag a text to move it, turn it by its handle, make its box narrower or wider by its side grips and format it in the bar below it. Text mode stays on until Esc or this command ends it")),
     d(C::AutoConnectSelection, "auto_connect_selection", tr_const!("Auto-connect selection"), I::AutoConnect)
         .tip(tr_const!("Connects free connection points of the selected symbols with facing ones")),
     d(C::JoinCollinear, "join_collinear", tr_const!("Join collinear wires"), I::Join).tip(tr_const!("Joins wire pieces in a line where nothing else connects (current page)")),
@@ -1006,6 +1008,8 @@ pub static ALL: &[Def] = &[
         .tip(tr_const!("The library items of the project with their hashes, changed dates and revisions")),
     d(C::SyncLibrary, "sync_library", tr_const!("Synchronize library…"), I::Compare)
         .tip(tr_const!("Synchronizes the library items of the project from its master library or another project folder by their hashes and histories, with the fields each item changes: newer items are taken, older ones kept (desktop only)")),
+    d(C::CheckLibraryFiles, "check_library_files", tr_const!("Check library files"), I::Check)
+        .tip(tr_const!("Reads every library file of the project folder and applies those another program changed, added or removed as one undo step; the editor also looks every 2 seconds, this check finds every change (desktop only)")),
     d(C::ReportBlocks, "report_blocks", tr_const!("Report blocks"), I::Report).tool(ToolPane::ReportBlocks).tip(tr_const!("Generate report pages per strip, plug, cable or device")),
     d(C::ReportDesigner, "report_designer", tr_const!("Report designer"), I::Table).tool(ToolPane::ReportDesigner).tip(tr_const!("Make reports of your own from formats: the objects, filter, groups, sorts and columns, with a preview")),
     d(C::PartsManagement, "parts_management", tr_const!("Parts management"), I::Parts).tool(ToolPane::Parts),

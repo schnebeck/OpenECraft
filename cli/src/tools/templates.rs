@@ -47,6 +47,13 @@ pub static TOOLS: &[Tool] = &[
         needs_project: false,
         run: delete_project_template,
     },
+    Tool {
+        name: "generate_from_specification_file",
+        help: tr_const!("Replaces the open project with the project the design specification of a file yields (JSON, CSV or an Excel workbook, as generate_from_specification); one step to undo"),
+        params: &[param("path", Kind::Str, tr_const!("The design specification: .json, .csv or .xlsx"))],
+        needs_project: true,
+        run: generate_from_specification_file,
+    },
 ];
 
 fn folder(s: &Session) -> Result<&Path, String> {
@@ -147,6 +154,14 @@ fn save_project_template(s: &mut Session, a: &Args) -> Result<Value, String> {
 fn delete_project_template(s: &mut Session, a: &Args) -> Result<Value, String> {
     let path = templates::remove_from_folder(folder(s)?, a.req("name"))?;
     Ok(json!({ "deleted": path.display().to_string() }))
+}
+
+fn generate_from_specification_file(s: &mut Session, a: &Args) -> Result<Value, String> {
+    let path = a.req("path");
+    let bytes = std::fs::read(path).map_err(|e| tr_fmt!("Cannot read {}: {}", path, openecraft_i18n::io_error(&e)))?;
+    let spec = openecraft_core::design_spec::DesignSpec::from_file(&bytes)?;
+    let args = serde_json::Map::from_iter([("specification".to_string(), json!(spec))]);
+    super::edit_copy(s, "generate_from_specification", |prj| openecraft_api::builtin::templates::generate_from_specification(prj, &Args(&args)))
 }
 
 #[cfg(test)]

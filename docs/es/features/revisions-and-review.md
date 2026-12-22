@@ -28,6 +28,17 @@ comandos y en MCP. Una exportación puede marcar los cambios de otro modo sin ca
 las exportaciones PDF, SVG, HTML, DXF y DWG toman un *Estilo de revisión* y unas *Marcas desde*
 propios (parámetros `style` y `since`; por defecto *Como en el proyecto*).
 
+Las *Marcas de revisión* del mismo panel fijan el aspecto del triángulo con el índice de
+revisión: *Mostrar* lo oculta en todas partes (también donde el estilo de revisión pone uno),
+*Color propio* le da un color propio en lugar del de las marcas del estilo y *Tamaño* su altura
+(3,8 mm si no se cambia, 1,5 a 20 mm); las páginas, el resumen y las exportaciones lo siguen, y
+`set_revision_marking` toma lo mismo como `marker`, `marker_color` y `marker_size`. Cada fila de
+la lista de revisiones tiene *Editar fecha, autor y descripción*, que los corrige también en una
+revisión liberada (su índice y las páginas que guarda se mantienen), y *Eliminar revisión*, que
+quita tanto un borrador como una revisión liberada tras preguntar: las páginas que guardaba una
+liberada se pierden, la revisión del proyecto vuelve a la última liberada que queda y los cambios
+se marcan desde ella. Los comandos son `edit_revision` y `delete_revision`.
+
 Un cambio que modificaría páginas liberadas (renombrar un dispositivo o un cable, un
 identificador de la estructura, una celda de una tabla, un símbolo en una página, los códigos
 de letras) no se rechaza sin más: el editor indica qué páginas están liberadas y ofrece iniciar

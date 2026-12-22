@@ -11,9 +11,14 @@ use super::object::TypedOp;
 use super::op::Op;
 use super::txn::{Origin, Txn};
 
-/// The version of the line format (`v`). A line of a newer version is refused (an error
-/// when read); there is no older version yet.
-pub const VERSION: u32 = 1;
+/// The version of the line format (`v`) this version writes. Version 2 gives a device row op the
+/// id of its device beside the tag (roadmap 2.2b PR 5, `TypedOp::Device`); version 1 has the tag only.
+pub const VERSION: u32 = 2;
+
+/// The newest version of the line format this version reads; a line of a newer one is refused
+/// (an error when read). Version 2 may also name a device by its id where version 1 has its tag
+/// (`object::device_key`).
+pub const READ_VERSION: u32 = 2;
 
 /// One transaction of the journal.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -28,6 +33,10 @@ pub struct Line {
     /// UTC, `2026-12-03T14:05:09.120Z`.
     pub time: String,
     pub front_end: Origin,
+    /// Who made the change: the identity of the editor or `--author` of the command line
+    /// (roadmap 3.15). Left out when empty: lines written before it read, readers before it skip it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub author: String,
     pub command: String,
     pub ops: Vec<LineOp>,
 }
@@ -64,6 +73,7 @@ impl Line {
             session: session.to_string(),
             time: utc_time(time_ms),
             front_end: txn.origin,
+            author: String::new(),
             command: txn.command.clone(),
             ops: txn.ops.iter().map(LineOp::of).collect(),
         }
@@ -90,6 +100,12 @@ impl Line {
             Ok(_) => Err(format!("line {} does not read back as written", self.seq)),
             Err(e) => Err(format!("line {} does not read back: {e}", self.seq)),
         }
+    }
+
+    /// The line naming `author` as who made it.
+    pub fn by(mut self, author: &str) -> Line {
+        self.author = author.to_string();
+        self
     }
 
     /// The day of the line, `YYYY-MM-DD` (UTC).
@@ -136,7 +152,7 @@ pub fn lines(bytes: &[u8]) -> Read {
         let message = match serde_json::from_slice::<Line>(text) {
             Ok(line) => {
                 read.max_seq = read.max_seq.max(line.seq);
-                if line.v <= VERSION {
+                if line.v <= READ_VERSION {
                     read.lines.push(line);
                     continue;
                 }
@@ -145,7 +161,7 @@ pub fn lines(bytes: &[u8]) -> Read {
             Err(e) => match serde_json::from_slice::<Head>(text) {
                 Ok(head) => {
                     read.max_seq = read.max_seq.max(head.seq.unwrap_or(0));
-                    head.v.filter(|v| *v > VERSION).map_or_else(|| e.to_string(), newer)
+                    head.v.filter(|v| *v > READ_VERSION).map_or_else(|| e.to_string(), newer)
                 }
                 Err(_) if is_last && serde_json::from_slice::<IgnoredAny>(text).is_err() => break,
                 Err(_) => e.to_string(),
@@ -171,7 +187,7 @@ struct Head {
 }
 
 fn newer(v: u32) -> String {
-    format!("line format {v} is newer than {VERSION}")
+    format!("line format {v} is newer than {READ_VERSION}")
 }
 
 /// The lines of a segment that are not empty and have their newline: number (from 1), text

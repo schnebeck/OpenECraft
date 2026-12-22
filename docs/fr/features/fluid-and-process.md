@@ -72,6 +72,14 @@ dans un tronçon ou dans l'un de ses conteneurs, jamais dans une fonction). Chac
 niveau de détail (`set_planning_level`, 0 pour le plus grossier) ; la vérification
 `preplanning` signale un niveau au-dessus du réglage `project.max_planning_level` (3 sans
 valeur).
+Un objet de planification peut être créé à partir d'une définition de tronçon
+(`create_planning_object` avec `definition`), un élément de bibliothèque avec le type
+d'objet, des valeurs par défaut et des enfants imbriqués ; les définitions intégrées, une par
+type, ont le type pour clé (`segment`, `function`, …). Après un détaillage,
+`refinement_diff` liste les valeurs de planification (description, article) modifiées depuis le
+transfert ; une valeur modifiée à la main dans l'appareil est un conflit.
+`apply_refinement_update` applique les autres en une étape et conserve les conflits. Un
+appareil disparu est signalé par la vérification `preplanning` et n'est pas regénéré.
 
 ## Ingénierie unifilaire / multifilaire
 

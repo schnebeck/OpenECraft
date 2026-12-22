@@ -190,7 +190,8 @@ pub enum PathKind {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FrozenRoute {
-    pub key: String,
+    /// Key of the route (`crate::routing3d::RoutedItem::key`), bound to its devices or cable by id in memory.
+    pub key: super::device_ref::RouteText,
     pub kind: RouteKind,
     /// Id of the enclosure the points are relative to.
     pub enclosure: u64,
@@ -219,8 +220,8 @@ pub struct FrozenLeg {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct RouteControl {
-    /// Key of the route (`crate::routing3d::RoutedItem::key`).
-    pub key: String,
+    /// Key of the route (`crate::routing3d::RoutedItem::key`), bound to its devices or cable by id in memory.
+    pub key: super::device_ref::RouteText,
     pub points: Vec<ControlPoint>,
 }
 

@@ -52,6 +52,12 @@ const SHAPE_LAYER: Param = optional("layer", Kind::Str, tr_const!("Layer name, a
 pub const EPLAN_SYMBOLS: Param = optional("symbols", Kind::Str, tr_const!("Symbols to read from the project export, separated by commas: library/number/variant, or library/number for all its variants; without it the masters its parts' macros could not map that the project has no definition of"));
 pub const EPLAN_REFRESH: Param = optional("refresh", Kind::Bool, tr_const!("Without symbols: also read the project's definitions again, replacing them"));
 
+mod texts;
+use texts::{format_text, list_text_fields, move_text, reset_text};
+
+const TEXT_OWNER: Param = param("id", Kind::Int, tr_const!("Id of the symbol or wire the text belongs to"));
+const TEXT_FIELD: Param = param("field", Kind::Str, tr_const!("Text field as list_text_fields names it: tag, prop:<n>, pin:<n>, only_pin, name, cross_reference, contact_image, label:<n>, core or cable"));
+
 pub struct Drawing;
 
 impl Plugin for Drawing {
@@ -788,6 +794,41 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|p| align_core_labels(p, a)),
     },
     CtxSpec {
+        name: "list_text_fields",
+        help: tr_const!("Lists the texts of the symbols and wires of a page as text mode shows them, empty ones too: the field name, its text, its area in mm and its settings"),
+        params: &[PAGE, optional("id", Kind::Int, tr_const!("Only the texts of this symbol or wire"))],
+        run: |c, a| list_text_fields(c.project(), a),
+    },
+    CtxSpec {
+        name: "move_text",
+        help: tr_const!("Moves a text of a symbol or wire by an offset in mm, as dragging it in text mode does"),
+        params: &[PAGE, TEXT_OWNER, TEXT_FIELD, optional("dx", Kind::Num, tr_const!("Offset to the right in mm")), optional("dy", Kind::Num, tr_const!("Offset downwards in mm"))],
+        run: |c, a| on_its_page!(c, a, move_text),
+    },
+    CtxSpec {
+        name: "format_text",
+        help: tr_const!("Sets the text height, bold, italic, alignment, angle, layer or box width of a text of a symbol or wire, as far as the text keeps them"),
+        params: &[
+            PAGE,
+            TEXT_OWNER,
+            TEXT_FIELD,
+            optional("size", Kind::Num, tr_const!("Text height in mm, 0.5 to 100")),
+            optional("bold", Kind::Bool, tr_const!("Bold letters")),
+            optional("italic", Kind::Bool, tr_const!("Italic letters")),
+            optional("align", Kind::Str, tr_const!("Alignment: left, center or right")),
+            optional("angle", Kind::Num, tr_const!("Angle in degrees, counter-clockwise")),
+            optional("layer", Kind::Str, tr_const!("Layer name, as listed (empty: the default layer)")),
+            optional("box_width", Kind::Num, tr_const!("Width of the text box in mm, the text wraps at it (0: as wide as the text)")),
+        ],
+        run: |c, a| on_its_page!(c, a, format_text),
+    },
+    CtxSpec {
+        name: "reset_text",
+        help: tr_const!("Takes a text of a symbol or wire back to its automatic place and settings"),
+        params: &[PAGE, TEXT_OWNER, TEXT_FIELD],
+        run: |c, a| on_its_page!(c, a, reset_text),
+    },
+    CtxSpec {
         name: "preview_cable_definition",
         help: tr_const!("Previews crossed wires and free cable cores without changing assignments"),
         params: &[PAGE, param("points", Kind::Points, tr_const!("Start and end point of the line")), optional("cable", Kind::Str, tr_const!("Cable tag, e.g. -W1"))],
@@ -1225,7 +1266,7 @@ fn list_symbols(prj: &Project, a: &Args) -> Result<Value, String> {
 /// it is missing or empty.
 fn entered_tag(prj: &Project, page: usize, pos: P, a: &Args) -> Result<Option<String>, String> {
     let Some(tag) = a.str("tag").filter(|t| !t.trim().is_empty()) else { return Ok(None) };
-    ops::check_tag(tag)?;
+    ops::check_tag_in(&prj.structures.notation, tag)?;
     Ok(Some(openecraft_core::structure::complete_at(&prj.pages[page], pos, tag.trim())))
 }
 
@@ -1616,7 +1657,7 @@ fn update_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
     // A tag typed like in the editor: the structure in effect where the symbol ends up completes it.
     let tag = match a.str("tag") {
         Some(t) => {
-            ops::check_tag(t)?;
+            ops::check_tag_in(&prj.structures.notation, t)?;
             Some(openecraft_core::structure::complete_at(&prj.pages[i], to, t.trim()))
         }
         None => None,

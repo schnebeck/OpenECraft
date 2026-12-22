@@ -238,6 +238,16 @@ fn the_schematic_crosshair_setting_is_stored_with_the_shell() {
 }
 
 #[test]
+fn the_dark_theme_keeps_white_sheets_unless_switched_off() {
+    assert!(ShellState::default().white_sheets);
+    let old: ShellState = serde_json::from_str("{}").unwrap();
+    assert!(old.white_sheets, "stores written before get white sheets too");
+    let shell = ShellState { white_sheets: false, ..Default::default() };
+    let stored: ShellState = serde_json::from_str(&serde_json::to_string(&shell).unwrap()).unwrap();
+    assert!(!stored.white_sheets);
+}
+
+#[test]
 fn catalog_logos_are_shown_unless_switched_off() {
     let shell = ShellState { catalog_logos: false, ..Default::default() };
     let stored: ShellState = serde_json::from_str(&serde_json::to_string(&shell).unwrap()).unwrap();

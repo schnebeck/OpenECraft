@@ -41,7 +41,7 @@ crates/openecraft-model/src/model/ops.rs 2
 crates/openecraft-model/src/model/plc_hw/bindings.rs 4
 crates/openecraft-model/src/parts.rs 3
 crates/openecraft-model/src/placements.rs 21
-crates/openecraft-model/src/properties.rs 15
+crates/openecraft-model/src/properties.rs 17
 crates/openecraft-model/src/schema.rs 2
 crates/openecraft-model/src/structure/tag_fields.rs 1
 crates/openecraft-model/src/symlib.rs 1

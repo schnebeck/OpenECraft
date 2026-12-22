@@ -166,7 +166,6 @@ Edit catalogs	Modifica cataloghi
 Edit directory {}	Modifica il servizio di directory {}
 Edit group {}	Modifica il gruppo {}
 Edit part {}	Modifica l'articolo {}
-Edit parts	Modifica articoli
 Edit user {}	Modifica utente {}
 Electrical engineering - special items	Elettrotecnica - componenti speciali
 Electrically-operated mechanical devices	Dispositivi meccanici ad azionamento elettrico
@@ -201,7 +200,6 @@ Field distribution device	Distributore di campo
 Files and history ({} files)	File e cronologia ({} file)
 Files larger than {} MB are not stored: {}	I file più grandi di {} MB non vengono salvati: {}
 Filter fan	Ventilatore con filtro
-Filter projects…	Filtra progetti…
 Filter sessions…	Filtra sessioni…
 Filters	Filtri
 Fixed displacement pumps	Pompe a cilindrata fissa
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Nessuna assegnazione: valgono i ruoli de
 No grants: users have the rights of their role	Nessuna assegnazione: gli utenti hanno i diritti del loro ruolo
 No groups	Nessun gruppo
 No open sessions	Nessuna sessione aperta
-No projects found	Nessun progetto trovato
 No settings file for the level {}	Nessun file di impostazioni per il livello {}
 No users	Nessun utente
 Nobody works on a project	Nessuno lavora a un progetto
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Ripeti password
 Replace the roles and grants with those of the file?	Sostituire i ruoli e le assegnazioni con quelli del file?
 Replaced by {}	Sostituito da {}
+Required accessories: {}	Accessori obbligatori: {}
 Resistors	Resistori
 Restore from a file	Ripristina da un file
 Return flushing filters, all-autom.	Filtri autopulenti, completamente automatici
@@ -672,7 +670,6 @@ you	tu
 {} has no checksum in SHA256SUMS	{} non ha un checksum in SHA256SUMS
 {} parts in {} catalogs, revision {}	{} articoli in {} cataloghi, revisione {}
 {} parts, {} catalogs, {}	{} articoli, {} cataloghi, {}
-{} projects	{} progetti
 {} – save to upload it	{} – salva per caricarlo
 {}: a logo has at most 512 kB	{}: un logo è al massimo di 512 kB
 {}: the catalog is no longer open	{}: il catalogo non è più aperto

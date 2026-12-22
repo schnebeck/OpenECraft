@@ -6,7 +6,6 @@ use openecraft_core::geom::{p, P, R};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
 use openecraft_core::symbols::iec_kind;
-use openecraft_core::symbols::national::iec_equivalent;
 
 #[test]
 fn pins_on_grid_and_keys_unique() {
@@ -31,8 +30,13 @@ fn pins_on_grid_and_keys_unique() {
 #[test]
 fn symbol_names_are_translated() {
     let known: std::collections::HashSet<&str> = openecraft_i18n::catalog_entries().into_iter().map(|e| e[0]).collect();
-    let missing: Vec<_> = library().iter().map(|d| d.name).chain(Category::ALL.iter().map(|c| c.title())).filter(|n| !known.contains(n)).collect();
-    assert!(missing.is_empty(), "missing in the translation catalog: {missing:#?}");
+    // Every drawing of every shipped standard, the aliases included.
+    let drawings = library().iter().flat_map(|d| standards_of(d.key).into_iter().filter_map(move |s| drawing(s, d.key)).map(|(_, def)| def).chain(std::iter::once(d)));
+    let mut names: Vec<_> = drawings.map(|d| d.name).chain(Category::ALL.iter().map(|c| c.title())).collect();
+    assert!(names.len() > library().len(), "{}", names.len());
+    names.retain(|n| !known.contains(n));
+    names.dedup();
+    assert!(names.is_empty(), "missing in the translation catalog: {names:#?}");
 }
 
 #[test]

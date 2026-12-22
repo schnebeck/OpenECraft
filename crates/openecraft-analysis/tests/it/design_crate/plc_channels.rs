@@ -144,8 +144,8 @@ fn linked_module()->Project {
 fn address_scheme_changes_convert_all_linked_channels_and_preserve_custom_names() {
     use openecraft_core::model::plc_hw::{Scheme,Station};
     let mut prj=linked_module();
-    prj.plc_cards.insert("-A1".into(),PlcCard {station:"CPU".into(),start_byte:12,..Default::default()});
-    prj.plc.stations.push(Station {name:"CPU".into(),..Default::default()});
+    prj.plc_cards.insert("-A1".into(),PlcCard {station:7,start_byte:12,..Default::default()});
+    prj.plc.stations.push(Station {id:7,name:"CPU".into(),..Default::default()});
     assert_eq!(openecraft_core::plc::readdress(&mut prj,"-A1"),8);
     set(&mut prj,100,3,"symbol","Ready").unwrap();
     prj.plc.stations[0].scheme=Scheme::Iec;

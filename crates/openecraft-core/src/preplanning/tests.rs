@@ -264,3 +264,135 @@ fn a_parent_without_an_id_is_a_container_or_refused() {
     assert_eq!(segment(&prj, b).unwrap().devices.iter().find(|d| d.id == flow).unwrap().parent, skid);
     assert!(prj.object_ids().contains(&skid));
 }
+
+/// A project with the planned device `-M60` of segment `Plant` refined into the device `=A9-M60`
+/// made from a page macro.
+fn refined() -> (Project, u64) {
+    let mut prj = demo_project();
+    let mut m = from_page(&prj.pages[1], "Motor DOL");
+    let first = m.clip.symbols.iter().map(|s| s.tag.clone()).find(|t| !t.is_empty()).unwrap();
+    for s in m.clip.symbols.iter_mut().filter(|s| s.tag == first) {
+        s.set_tag("{TAG}".to_string());
+    }
+    let lib = MacroLibrary { macros: vec![m] };
+    let seg = add_segment(&mut prj, 0, "Plant");
+    {
+        let s = segment_mut(&mut prj, seg).unwrap();
+        s.function = "A9".into();
+        s.devices.push(PlannedDevice { macro_name: "Motor DOL".into(), part: "PLAN.M60".into(), ..device("-M60", 3.0) });
+    }
+    assert_eq!(generate(&mut prj, seg, &lib).0.len(), 1);
+    (prj, seg)
+}
+
+#[test]
+fn the_refines_link_records_the_transfer_the_macro_and_the_hashes() {
+    let (prj, seg) = refined();
+    let d = &segment(&prj, seg).unwrap().devices[0];
+    assert_eq!((d.transfer, d.macro_key.as_str()), (1, "Motor DOL"));
+    assert_eq!(d.hash.keys().map(String::as_str).collect::<Vec<_>>(), ["description", "part"]);
+    assert!(refinement_diff(&prj, seg, 0).is_empty(), "nothing changed since the transfer");
+    assert!(prj.preplanning.holds_newest());
+    assert_eq!(prj.file_format(), crate::model::NEWEST_FORMAT, "0.1.7 would drop the hashes");
+}
+
+#[test]
+fn a_changed_planning_value_is_proposed_and_a_value_changed_by_hand_is_a_conflict_that_is_kept() {
+    let (mut prj, seg) = refined();
+    segment_mut(&mut prj, seg).unwrap().devices[0].description = "Main drive".into();
+    segment_mut(&mut prj, seg).unwrap().devices[0].part = "PLAN.M61".into();
+    prj.devices.get_mut("=A9-M60").unwrap().parts[0].number = "HAND.1".into();
+    let diff = refinement_diff(&prj, seg, 0);
+    assert_eq!(
+        diff,
+        [
+            Proposal::Set { property: "description", from: "Drive -M60".into(), to: "Main drive".into(), conflict: false },
+            Proposal::Set { property: "part", from: "HAND.1".into(), to: "PLAN.M61".into(), conflict: true },
+        ]
+    );
+    assert_eq!(apply_refinement_update(&mut prj, seg, 0), Ok((1, 1)));
+    let data = prj.devices.get("=A9-M60").unwrap();
+    assert_eq!(data.description, "Main drive");
+    assert_eq!(data.parts[0].number, "HAND.1", "the value changed by hand is kept");
+    assert_eq!(segment(&prj, seg).unwrap().devices[0].transfer, 2);
+    assert_eq!(refinement_diff(&prj, seg, 0).len(), 1, "the conflict stays proposed");
+    // The device follows a rename.
+    crate::ops::rename_device(&mut prj, "=A9-M60", "=A9-M61");
+    segment_mut(&mut prj, seg).unwrap().devices[0].description = "Drive 2".into();
+    assert_eq!(apply_refinement_update(&mut prj, seg, 0), Ok((1, 1)));
+    assert_eq!(prj.devices.get("=A9-M61").unwrap().description, "Drive 2");
+}
+
+#[test]
+fn a_deleted_device_is_reported_and_not_made_again() {
+    let (mut prj, seg) = refined();
+    crate::cross_select::delete_device(&mut prj, "=A9-M60");
+    prj.devices.remove("=A9-M60");
+    prj.sync_device_ids();
+    assert_eq!(refinement_diff(&prj, seg, 0), [Proposal::Gone]);
+    assert!(apply_refinement_update(&mut prj, seg, 0).is_err());
+    let idx = Index::build(&prj);
+    assert_eq!(rows(&prj, &idx)[0].state, State::Gone);
+    assert!(issues(&prj, &idx, 3).iter().any(|i| i.severity == Severity::Warning && i.message().contains("=A9-M60")));
+    let lib = MacroLibrary { macros: Vec::new() };
+    assert_eq!(generate(&mut prj, seg, &lib), (Vec::new(), Vec::new()), "not made again, not even looked up");
+}
+
+#[test]
+fn a_planning_object_from_a_segment_definition_gets_its_values_and_nested_children() {
+    let mut prj = demo_project();
+    let child = |key: &str, count| DefinitionChild { key: key.into(), count, sort_key: String::new() };
+    let def = |key: &str, name: &str, kind, props: &[(&str, &str)], children| SegmentDefinition {
+        key: key.into(),
+        name: name.into(),
+        kind,
+        properties: props.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        children,
+        user_defined: true,
+    };
+    prj.preplanning.definitions = vec![
+        def("segment.1", "Line", PlanningKind::Segment, &[("location", "+L3")], vec![child("segment.2", 2)]),
+        def("segment.2", "Skid", PlanningKind::Container, &[("description", "Pump skid")], vec![child("segment.3", 1)]),
+        def("segment.3", "-M", PlanningKind::Function, &[("kind", "Motor"), ("power", "5,5")], vec![]),
+        def("segment.4", "-K", PlanningKind::Function, &[], vec![child("segment.3", 1)]),
+    ];
+    let line = create_from_definition(&mut prj, "segment.1", 0, 0, "", 1).unwrap();
+    let s = segment(&prj, line).unwrap();
+    assert_eq!((s.name.as_str(), s.location.as_str(), s.definition.as_str(), s.level), ("Line", "L3", "segment.1", 1));
+    let made: Vec<(&str, PlanningKind, &str, f32)> = s.devices.iter().map(|d| (d.tag.as_str(), d.object, d.definition.as_str(), d.power)).collect();
+    let (skid, motor) = ((PlanningKind::Container, "segment.2", 0.0), (PlanningKind::Function, "segment.3", 5.5));
+    let with = |tag, (kind, key, power)| (tag, kind, key, power);
+    assert_eq!(made, [with("Skid1", skid), with("-M", motor), with("Skid2", skid), with("-M1", motor)], "a tag taken gets the next free number");
+    let skids: Vec<u64> = s.devices.iter().filter(|d| d.object == PlanningKind::Container).map(|d| d.id).collect();
+    assert_eq!(skids.len(), 2);
+    assert_eq!(s.devices.iter().filter(|d| d.object == PlanningKind::Function && skids.contains(&d.parent)).count(), 2, "a motor in each skid");
+    assert!(s.devices.iter().all(|d| d.level == 1));
+    assert_eq!(s.devices.iter().find(|d| d.object == PlanningKind::Container).unwrap().description, "Pump skid");
+    assert!(create_from_definition(&mut prj, "segment.4", line, 0, "-K1", 0).is_err(), "a function is no parent of its children");
+    assert!(create_from_definition(&mut prj, "nothing", line, 0, "-X", 0).is_err());
+    // The built-in definitions are what objects without one are.
+    let plain = create_from_definition(&mut prj, "segment", 0, 0, "Plant", 0).unwrap();
+    assert_eq!(segment(&prj, plain).unwrap().definition, "segment");
+    assert_eq!(definitions(&prj).len(), 4 + PlanningKind::ALL.len());
+}
+
+#[test]
+fn a_part_cleared_in_the_planning_leaves_no_blank_part_reference() {
+    let (mut prj, seg) = refined();
+    let data = prj.devices.get_mut("=A9-M60").unwrap();
+    data.parts = vec![crate::model::PartRef { number: "PLAN.M60".into(), ..Default::default() }];
+    data.part.clear();
+    segment_mut(&mut prj, seg).unwrap().devices[0].part.clear();
+    assert_eq!(apply_refinement_update(&mut prj, seg, 0), Ok((1, 0)));
+    assert!(prj.devices.get("=A9-M60").unwrap().parts.is_empty(), "no part reference without a number");
+    assert!(refinement_diff(&prj, seg, 0).is_empty());
+}
+
+#[test]
+fn a_template_with_an_object_of_a_definition_needs_the_newest_format() {
+    let mut prj = demo_project();
+    assert!(!prj.preplanning.holds_newest());
+    let d = PlannedDevice { definition: "segment.3".into(), ..device("-M1", 1.0) };
+    prj.preplanning.templates.push(SegmentTemplate { name: "Pumps".into(), devices: vec![d], ..Default::default() });
+    assert!(prj.preplanning.holds_newest(), "0.1.7 would drop the key of the definition");
+}

@@ -1,0 +1,1 @@
+- **Printing through the print dialog of the system:** *File › Print* on the desktop opens the print dialog of Windows, of the Linux desktop (print portal) or of macOS with the pages, and prints the pages chosen there, each fitted to the paper. The browser keeps its own print dialog; a Linux desktop without the print portal uses the browser as before.

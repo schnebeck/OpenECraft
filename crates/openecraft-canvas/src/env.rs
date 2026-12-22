@@ -4,6 +4,7 @@
 //! (`openecraft_core::settings`), read where the views draw.
 
 use egui::Color32;
+use std::sync::atomic::{AtomicBool, Ordering};
 use openecraft_core::settings::{self, HIGHLIGHT_COLOR, NEW_OBJECT_COLOR, SELECTION_COLOR};
 
 fn color(key: &str) -> Option<Color32> {
@@ -63,6 +64,18 @@ pub fn held_key_point<T: Copy>(found: Option<T>, held: &mut Option<(T, f64)>, no
 /// Whether the 3D view shows its axis triad.
 pub fn axis_triad() -> bool {
     settings::axis_triad()
+}
+
+static DARK_SHEETS: AtomicBool = AtomicBool::new(false);
+
+/// Whether the sheets are drawn dark in the dark theme; off (the default) they stay white
+/// (Settings › Appearance, kept by the editor).
+pub fn dark_sheets() -> bool {
+    DARK_SHEETS.load(Ordering::Relaxed)
+}
+
+pub fn set_dark_sheets(dark: bool) {
+    DARK_SHEETS.store(dark, Ordering::Relaxed);
 }
 
 #[cfg(test)]

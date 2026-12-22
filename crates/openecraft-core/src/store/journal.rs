@@ -612,6 +612,8 @@ enum Mode {
 pub struct Journal {
     client: u16,
     session: String,
+    /// Who the next lines name as their author ([`Journal::set_author`]); none when empty.
+    author: String,
     /// The sequence number of the last line handed to the writer.
     seq: u64,
     /// The time of a transaction that carries none, in milliseconds since 1970.
@@ -722,14 +724,14 @@ impl Journal {
         let (tx, rx) = mpsc::channel();
         let timing = timing.bounded();
         let handle = std::thread::Builder::new().name("journal".into()).spawn(move || run(writer, &rx, timing)).expect("the journal thread starts");
-        Journal { client, session: session.to_string(), seq: after, clock: Box::new(uuid::now_ms), status, durability, mode: Mode::Thread { tx, handle: Some(handle) }, live: None }
+        Journal { client, session: session.to_string(), author: String::new(), seq: after, clock: Box::new(uuid::now_ms), status, durability, mode: Mode::Thread { tx, handle: Some(handle) }, live: None }
     }
 
     /// A journal written on the caller's thread, each line at once and flushed (no threads, as in the browser).
     pub fn inline(sink: impl Sink, client: u16, session: &str, after: u64) -> Journal {
         let durability = sink.durability();
         let (writer, status) = Journal::writer(Box::new(sink), client, session, after);
-        Journal { client, session: session.to_string(), seq: after, clock: Box::new(uuid::now_ms), status, durability, mode: Mode::Inline(Box::new(writer)), live: None }
+        Journal { client, session: session.to_string(), author: String::new(), seq: after, clock: Box::new(uuid::now_ms), status, durability, mode: Mode::Inline(Box::new(writer)), live: None }
     }
 
     /// Takes the time of a transaction that carries none (`Txn::time_ms` 0) from `clock`
@@ -759,6 +761,11 @@ impl Journal {
         (writer, status)
     }
 
+    /// The lines recorded from now on name `author` as who made them (roadmap 3.15).
+    pub fn set_author(&mut self, author: &str) {
+        self.author = author.to_string();
+    }
+
     /// Hands `txn` to the writer as the next line and returns its sequence number. With a
     /// thread ([`Journal::open`], [`Journal::start`]) it never waits for the disk; an inline
     /// journal writes and flushes the line before it returns. A transaction without a time
@@ -771,7 +778,7 @@ impl Journal {
         let refused = |why: String| WriteError { segment: DIR.into(), error: Some(Arc::new(io::Error::new(io::ErrorKind::InvalidData, why))) };
         let seq = self.seq.checked_add(1).ok_or_else(|| refused(format!("no sequence number after {}", self.seq)))?;
         let time = if txn.time_ms == 0 { (self.clock)() } else { txn.time_ms };
-        let line = Line::at(seq, self.client, &self.session, txn, time);
+        let line = Line::at(seq, self.client, &self.session, txn, time).by(&self.author);
         let json = line.encode().map_err(refused)?;
         self.seq = seq;
         if let Ok(mut s) = self.status.lock() {

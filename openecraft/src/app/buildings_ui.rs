@@ -265,11 +265,11 @@ impl App {
                                 part_combo(ui, ("earthpart", id), &mut e.part, auto, if rod { &rod_parts } else { &wire_parts });
                                 ui.end_row();
                                 row(ui, tr("Main earthing busbar").into());
-                                let shown = if e.busbar.is_empty() { tr("No busbar").to_string() } else { e.busbar.clone() };
+                                let shown = if e.busbar.is_empty() { tr("No busbar").to_string() } else { e.busbar.to_string() };
                                 egui::ComboBox::from_id_salt(("earthbus", id)).selected_text(shown).width(230.0).show_ui(ui, |ui| {
-                                    ui.selectable_value(&mut e.busbar, String::new(), tr("No busbar"));
+                                    ui.selectable_value(&mut e.busbar, Default::default(), tr("No busbar"));
                                     for t in &busbars {
-                                        ui.selectable_value(&mut e.busbar, t.clone(), t.as_str());
+                                        ui.selectable_value(&mut e.busbar, t.as_str().into(), t.as_str());
                                     }
                                 });
                                 ui.end_row();

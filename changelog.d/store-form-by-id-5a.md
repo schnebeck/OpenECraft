@@ -1,0 +1,1 @@
+- **Structure identifiers:** an identifier that starts with `~` is refused where it is typed, as a reserved character: the mark names a device by its ID in the files of the coming format, so no identifier may be read as one.

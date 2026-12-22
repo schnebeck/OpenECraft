@@ -1,0 +1,12 @@
+name;Conveyor line 3
+description;Infeed conveyor, lift table, extraction fan, air blast and hall supply
+company;OpenECraft
+date;2026-12-19
+
+tag;description;kind;starter;power_kw
+M1;Infeed conveyor;motor;direct_on_line;2,2
+M2;Lift table;motor;reversing;1.5
+M3;Extraction fan;motor;star_delta;11
+V1;Air blast;valve;;
+SO1;Service outlets;outlet;;
+LT1;Hall lighting;lighting;;

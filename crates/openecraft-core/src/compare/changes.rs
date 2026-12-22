@@ -88,7 +88,8 @@ pub fn step(a: &Project, b: &Project, i: usize) -> Vec<ObjectChange> {
         2 => {
             by_device("Terminal strip", a, b, &a.strips, &b.strips, false, &mut out);
             by_device("Plug", a, b, &a.plugs, &b.plugs, false, &mut out);
-            by_device("PLC card", a, b, &a.plc_cards, &b.plc_cards, false, &mut out);
+            // The station by name, as the list shows it.
+            by_device("PLC card", a, b, &a.plc.cards_named(&a.plc_cards), &b.plc.cards_named(&b.plc_cards), false, &mut out);
         }
         3 => {
             listed("Cable", &crate::properties::cables_with_rows(a), &crate::properties::cables_with_rows(b), |c| (Some(c.id), c.tag.clone()), &mut out);

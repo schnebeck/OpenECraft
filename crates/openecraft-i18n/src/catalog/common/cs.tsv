@@ -40,6 +40,7 @@ Area	Oblast
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Jako u každého webu obdrží server, který tuto stránku doručuje, IP adresu vašeho zařízení, aby mohl odpovědět.
 Aspect	Aspekt
 At rest	V klidu
+Author	Autor
 Automatic	Automaticky
 Automation	Automatizace
 Aux	Pomocné
@@ -87,6 +88,7 @@ Change	Změna
 Changing the data or the results afterwards takes the signature away.	Pozdější změna údajů nebo výsledků odstraní podpis.
 Channel	Kanál
 Characteristic	Charakteristika
+Check	Kontrola
 Check settings	Nastavení kontroly
 Check {} failed: {}	Kontrola {} selhala: {}
 Checking the project	Probíhá kontrola projektu
@@ -177,7 +179,7 @@ Description (page macros: default the page description)	Popis (makra stránek: v
 Designation	Označení
 Device	Přístroj
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Zařízení (FV generátor), ke kterému moduly patří; jeho díly je pak počítají v kusovníku
-Device connection box three-phase	Přípojná krabice spotřebiče třífázová
+Device box	Box zařízení
 Device connection point	Připojovací bod zařízení
 Device description	Popis zařízení
 Device tag	Označení přístroje
@@ -225,6 +227,7 @@ Equipotential bonding	Ochranné pospojování
 Error	Chyba
 Errors	Chyby
 Escape route	Úniková cesta
+Export	Export
 Export as CSV…	Exportovat jako CSV…
 Export as JSON…	Exportovat jako JSON…
 Export failed: {}	Export se nezdařil: {}
@@ -243,6 +246,7 @@ Filter	Filtr
 Filter circuits…	Filtrovat obvody…
 Filter connections…	Filtrovat spojení…
 Filter devices…	Filtrovat přístroje…
+Filter projects…	Filtrovat projekty…
 First fault current Id (A)	Proud první poruchy Id (A)
 Fit	Přizpůsobit
 Fits	Hodí se k
@@ -268,6 +272,7 @@ Functional safety	Funkční bezpečnost
 Functions	Funkce
 Fuse	Pojistka
 General	Obecné
+Generate	Vytvořit
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Generátorová přípojková skříň (zařízení), ke které vedou stringy, odtud hlavní kabel DC ke každému střídači; prázdné: žádná
 Gives up a subproject: its pages are unlocked again	Zruší podprojekt: jeho stránky se opět odemknou
 Gland plate	Přírubová deska
@@ -317,6 +322,7 @@ Integration	Integrace
 Internal (bottom)	Interní (dole)
 Internal separation	Vnitřní oddělení
 Interruption point	Bod přerušení
+Invalid item number: {}	Neplatné číslo položky: {}
 Invalid segment name: {}	Neplatný název segmentu: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Není spojen s vlastníky těchto názvů ani jimi není schválen nebo sponzorován.
 Italic	Kurzíva
@@ -325,8 +331,6 @@ Its MPP tracker (input), from 1	Jeho MPP tracker (vstup), od 1
 Job	Zakázka
 Join the Discord server	Připojit se k serveru Discord
 Jumper	Propojka
-Junction box with terminals	Odbočná krabice se svorkami
-Junction box with terminals three-phase	Odbočná krabice se svorkami třífázová
 Key	Klíč
 Key of the setting, e.g. project.warn_moved or warn_moved	Klíč nastavení, např. project.warn_moved nebo warn_moved
 Kind	Druh
@@ -397,6 +401,8 @@ Material	Materiál
 Measured at the origin	Měřeno v předávacím místě
 Median {} %	Medián {} %
 Medium	Médium
+Message	Zpráva
+Messages	Zprávy
 Metal carriers meeting at a node are connected	Kovové nosné konstrukce, které se setkávají v uzlu, jsou propojeny
 Metre	Metr
 Millimetre	Milimetr
@@ -464,6 +470,7 @@ No parts found	Nebyly nalezeny žádné artikly
 No planned device {}	Žádný plánovaný přístroj {}
 No plug {}	Žádný konektor {}
 No project is open: use open_project or new_project first	Není otevřen žádný projekt: nejprve použijte open_project nebo new_project
+No projects found	Nebyly nalezeny žádné projekty
 No protection {}	Žádná ochrana {}
 No protective measure of its own	Žádné vlastní ochranné opatření
 No report block named {}	Žádný blok výkazů s názvem {}
@@ -515,6 +522,7 @@ Number of down conductors (0: as many as the class needs for the walls)	Počet s
 Number the sections 1, 2, 3 … on every level first	Nejprve očíslovat oddíly 1, 2, 3 … na každé úrovni
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Očísluje označení přístrojů podle struktury a identifikačního písmene v pořadí schématu (stránka, sloupec, shora dolů)
 OK	OK
+Object	Objekt
 Off	Vypnuto
 On	Zapnuto
 Only rows containing this text	Jen řádky s tímto textem
@@ -618,6 +626,7 @@ Press	Lis
 Previous page	Předchozí stránka
 Price	Cena
 Price unit	Cenová jednotka
+Printing failed: {}	Tisk selhal: {}
 Privacy	Ochrana soukromí
 Problem	Problém
 Problems	Problémy
@@ -675,6 +684,7 @@ Reject	Zamítnout
 Relative humidity	Relativní vlhkost vzduchu
 Relay	Relé
 Relay, time relay, counter	Relé, časové relé, čítač
+Release	Uvolnit
 Released	Uvolněno
 Released pages cannot be moved	Uvolněné stránky nelze přesouvat
 Remark	Poznámka
@@ -887,6 +897,7 @@ Unknown face: {}	Neznámá plocha: {}
 Unknown field: {}	Neznámé pole: {}
 Unknown format: {}	Neznámý formát: {}
 Unknown function definition: {}	Neznámá definice funkce: {}
+Unknown kind of library item: {}	Neznámý druh položky knihovny: {}
 Unknown kind of library item: {} (kinds: {})	Neznámý druh položky knihovny: {} (druhy: {})
 Unknown language: {}	Neznámý jazyk: {}
 Unknown macro box	Neznámý rámeček makra
@@ -988,6 +999,7 @@ yes	ano
 {} mm	{} mm
 {} must not be negative	{} nesmí být záporné
 {} parts	Artikly: {}
+{} projects	Projekty: {}
 {} symbols	Symboly: {}
 {} users	Uživatelé: {}
 {} wires	Vodiče: {}

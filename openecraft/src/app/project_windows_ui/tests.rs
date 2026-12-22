@@ -310,3 +310,34 @@ fn a_main_folder_another_tab_edits_leaves_the_project_of_another_window_editable
     app.activate(MAIN);
     assert!(app.view_only());
 }
+
+/// Roadmap 4.11: the project server limits the main project, also after its session was replaced, and no other window.
+#[test]
+fn the_rights_of_a_shared_project_are_those_of_its_window_only() {
+    use openecraft_core::collab::{FunctionRight, ProjectRight, Rights};
+    let (mut app, ctx) = app();
+    let n = second(&mut app, "Second");
+    app.activate(MAIN);
+    shared(&mut app, "http://127.0.0.1:1".into());
+    app.remote.rights = vec![ProjectRight::View];
+    app.follow_rights();
+    assert!(!app.session.rights.may(ProjectRight::EditPages) && app.plugins.may_export().is_ok());
+    assert!(!app.cmd_enabled(Cmd::NewPage) && app.cmd_enabled(Cmd::PrintAll));
+    assert_eq!(app.cmd_refusal(Cmd::NewPage).as_deref(), Some("Needs the right Edit project data"));
+    app.session.rights = Rights::default();
+    app.follow_rights();
+    assert!(!app.session.rights.may(ProjectRight::EditPages), "a session of its own gets the rights too");
+    app.activate(n);
+    assert!(app.session.rights == Rights::default() && *app.plugins.rights() == Rights::default());
+    assert!(app.cmd_enabled(Cmd::NewPage));
+    app.with_main(|app| assert!(!app.plugins.rights().may(ProjectRight::EditPages)));
+    assert!(app.plugins.rights().may(ProjectRight::EditPages));
+    // Without the right to export nothing leaves the project: no job is started, no content made.
+    app.plugins.set_rights(Rights { project: None, functions: Some([FunctionRight::Generate].into()) });
+    let pdf = app.plugins.exporter("pdf").cloned().unwrap();
+    assert!(app.exporter_output(&pdf, None, Default::default()).is_err());
+    let jobs = app.jobs.len();
+    app.run_exporter_with(&ctx, &pdf, None, Default::default());
+    assert_eq!(app.jobs.len(), jobs);
+    assert!(!app.cmd_enabled(Cmd::PrintAll) && !app.cmd_enabled(Cmd::SaveAs));
+}

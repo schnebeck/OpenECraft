@@ -70,6 +70,10 @@ to IDs one table at a time, then add the rows AG-12 has that the code lacks.
 - Paste (`ops.rs` clips with `plc_stations`), macros and `transfer.rs` map station IDs as they map bus IDs in PR 1.
 - Done when: an old file keeps its cards, remote I/O and connections on their stations after save and reload, and a
   renamed station keeps them without rewriting any other row.
+- Built: the ID fields are `station_id` and `controller_id` in the file, the old names `station_name` and
+  `controller_name` (`Project::upgrade_plc_ids`). A copied or compared card and station go by name
+  (`Hardware::card_named`, `named`, `by_name`) and take the IDs of the project they go to. The file format is raised to
+  2026.12.21, which 0.1.7 refuses: it would read the cards as unassigned.
 
 ### PR 3: Racks as rows (M)
 
@@ -79,6 +83,11 @@ to IDs one table at a time, then add the rows AG-12 has that the code lacks.
 - Checks: a card on a rack that does not exist, a slot beyond the rack's slot count.
 - Done when (the item's): a rack with cards, channels and addresses is stored and reloaded, and an address conflict
   of two of its cards is reported by `plc_hardware`; a test runs it through the commands.
+- Built: `PlcCard::rack` is `rack_id` in the file, the old number `rack` (`rack_number`), which a card without station
+  keeps. `Project::settle_racks` gives racks IDs and puts cards on the rack of their number, making it; normalize,
+  `set_plc_card`, `set_rack`, the automatic configuration, AutomationML, paste, page copies and take-over run it.
+  Clips, copies and comparisons name racks by number (`card_named`, `named`). Rack numbers are text, as the cards
+  held them. No format change: 2026.12.21 is still unreleased.
 
 ### PR 4: Address areas and symbolic addresses (M)
 
@@ -88,6 +97,12 @@ to IDs one table at a time, then add the rows AG-12 has that the code lacks.
 - Check: a symbolic address used twice in one address space (E-10-036).
 - Done when: two cards with overlapping output areas and two points with one symbolic address are reported, each by a
   test.
+- Built: `PlcCard::areas` (`AddressArea`: `space`, `start` byte, `size` in bits), empty unless stored; `plc_hw::modules`
+  derives them from the start bytes and the description otherwise. Stored areas set the start bytes
+  (`PlcCard::set_areas`) and move with them (`follow_starts`: `set_plc_card`, `plc::set_card`, the automatic
+  configuration). `plc_hardware` compares the areas of an address space by bit. `terminal_strips_and_plc` reports a
+  symbolic address used twice in an address space, without regard to case (`plc::duplicate_symbols`). `set_plc_card`
+  takes `areas` (`I0:16, Q4:8`); `get_plc_hardware` shows them. The editor's PLC pane does not show areas yet.
 
 ### PR 5: Bus ports on any device (M)
 

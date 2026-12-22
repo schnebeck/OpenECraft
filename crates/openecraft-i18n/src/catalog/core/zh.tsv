@@ -35,6 +35,7 @@ A let line is a variable, not an element	let 行是变量，不是元素
 A letter code has the letters A to Z only: {}	字母代码只能包含字母 A 到 Z：{}
 A level, a sort and an input of a view need a format	视图的级别、排序和输入需要格式
 A limit of the glare rating lies between 10 and 40; 0 takes that of the use	眩光评级的限值介于 10 和 40 之间；0 采用用途的值
+A list of devices outside the pages shows a tag other than the name of its device	页面之外的设备列表显示的标识符与其设备名称不同
 A luminaire turns in steps of 90°	灯具以 90° 为步长旋转
 A name expected at the end of the program	程序末尾应有一个名称
 A name expected instead of {}	此处应为名称，而不是 {}
@@ -68,7 +69,7 @@ A value expected instead of {}	此处应为值，而不是 {}
 A variable needs a name	变量需要名称
 A view cannot list this kind of object yet	视图还不能列出此类对象
 A whole number expected instead of {}	此处应为整数，而不是 {}
-A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	导线、电缆符号、连接定义或电缆定义显示的标识符与其电缆名称不同
+A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	导线、电缆符号、连接定义、电缆定义、总线连接或现场电缆显示的标识符与其电缆名称不同
 A0 landscape	A0 横向
 A1 landscape	A1 横向
 A2 landscape	A2 横向
@@ -484,6 +485,7 @@ Description of the page's location (structure management)	页的位置描述（�
 Designer	设计者
 Desk	办公桌
 Device connection box	设备接线盒
+Device connection box three-phase	三相设备接线盒
 Device connection diagram	设备连接图
 Device data of {} without symbol or panel item	{} 的设备数据没有符号或布局元件
 Device description file	设备描述文件
@@ -584,7 +586,9 @@ Earth electrode	接地极
 Earth rod	垂直接地极
 East-west on a flat roof	平屋顶上东西向
 Edit pages	编辑页
+Edit parts	编辑部件
 Edit project data	编辑项目数据
+Edit the library	编辑库
 Efficiency	效率
 Efficiency class	能效等级
 Electrical data	电气数据
@@ -974,6 +978,8 @@ Items from standards further down the list	来自列表中靠后标准的项
 JIS (JIS C 0617)	JIS (JIS C 0617)
 Jumpers	跳线
 Junction box	接线盒
+Junction box with terminals	带端子的接线盒
+Junction box with terminals three-phase	带端子的三相接线盒
 Keep free	保持空出
 Kelvin	开
 Key switch NC	钥匙开关，常闭
@@ -1023,6 +1029,7 @@ Line reactor	进线电抗器
 Linear motor 3-phase	三相直线电机
 Lines of the type {} are drawn dashed.	类型为 {} 的线条绘制为虚线。
 List of values	值列表
+Lists of devices outside the pages bound to the device of their tag	页面之外的设备列表已关联到其标识符对应的设备
 Literal braces	大括号（原义）
 Litre per minute	升每分
 Litre per second	升每秒
@@ -1221,6 +1228,7 @@ Names panel item {}, which the files do not have	引用了文件中不存在的�
 Names section {}, which the files do not have	引用了文件中不存在的分节 {}
 Names structure identifier row {}, which the files do not have	引用了文件中不存在的结构标识行 {}
 Names {}, which the files do not have	引用了文件中不存在的 {}
+Needs the right {}	需要权限 {}
 Net {}	网络 {}
 Nets	网络
 Network (m)	网络 (m)
@@ -2436,7 +2444,7 @@ Wire number {} is used for {} different potentials	线号 {} 用于 {} 个不同
 Wire refers to unknown connection class {}	连接引用了未知的连接类别 {}
 Wire {} – {} changed after it was wired	导线 {} – {} 在接线后已更改
 Wires at connection points	连接点处的导线
-Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag	导线、电缆符号、连接定义和电缆定义已关联到其标识符对应的电缆
+Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag	导线、电缆符号、连接定义、电缆定义、总线连接和现场电缆已关联到其标识符对应的电缆
 Wires, cables and tubes	导线、电缆和管子
 Wiring machine	导线加工机
 Wiring machine job list (CSV)	导线加工机作业清单 (CSV)

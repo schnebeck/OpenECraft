@@ -174,9 +174,9 @@ fn routed() -> Project {
     let mut prj = two(["-K2", "-K1"], SourceBy::Placement);
     let key = "-K2:A1|-K1:A1".to_string();
     let point = |x: f32| ControlPoint { enclosure: 1, at: [x, 0.0, 0.0] };
-    prj.layout.controls.push(RouteControl { key: key.clone(), points: vec![point(1.0), point(2.0)] });
-    prj.layout.frozen.push(FrozenRoute { key: key.clone(), points: vec![[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], ..Default::default() });
-    prj.layout.laying.insert(key, Laying::Wall);
+    prj.layout.controls.push(RouteControl { key: key.as_str().into(), points: vec![point(1.0), point(2.0)] });
+    prj.layout.frozen.push(FrozenRoute { key: key.as_str().into(), points: vec![[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]], ..Default::default() });
+    prj.layout.laying.insert(key.into(), Laying::Wall);
     prj
 }
 

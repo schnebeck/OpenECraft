@@ -16,6 +16,18 @@ data = "parts-db.sqlite"
 # copied there once at startup. Default: <data>.parts.
 # parts = "parts-db.parts"
 
+# Seconds between two looks at that folder for changes other programs made: a part file
+# edited, added or removed (an editor, a git pull), a file dropped beside a part or replaced
+# (or OPENECRAFT_PARTS_CHECK_INTERVAL, --parts-check-interval). Only the times and sizes of the
+# files are listed; a changed file is read once it stayed the same for two seconds. 0 looks
+# only at startup. Raise it for a folder on a slow network share.
+# parts_check_interval = 60
+
+# true on a server that holds the shared parts of OpenECraft (or OPENECRAFT_SHARED_PARTS,
+# --shared-parts true|false): a part suggested on the web page or imported with a catalog
+# archive must state its licence. A server of your own needs no licences.
+# shared_parts = false
+
 # Storage backend: "sqlite" or "json". Default: from the extension of the data file.
 # storage = "sqlite"
 

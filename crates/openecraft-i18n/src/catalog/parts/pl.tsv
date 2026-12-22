@@ -166,7 +166,6 @@ Edit catalogs	Edycja katalogów
 Edit directory {}	Edytuj usługę katalogową {}
 Edit group {}	Edytuj grupę {}
 Edit part {}	Edytuj artykuł {}
-Edit parts	Edycja artykułów
 Edit user {}	Edytuj użytkownika {}
 Electrical engineering - special items	Elektrotechnika – elementy specjalne
 Electrically-operated mechanical devices	Urządzenia mechaniczne z napędem elektrycznym
@@ -201,7 +200,6 @@ Field distribution device	Rozdzielnica obiektowa
 Files and history ({} files)	Pliki i historia (pliki: {})
 Files larger than {} MB are not stored: {}	Pliki większe niż {} MB nie są zapisywane: {}
 Filter fan	Wentylator filtrujący
-Filter projects…	Filtruj projekty…
 Filter sessions…	Filtruj sesje…
 Filters	Filtry
 Fixed displacement pumps	Pompy o stałej wydajności
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Brak przydziałów: obowiązują role u�
 No grants: users have the rights of their role	Brak przydziałów: użytkownicy mają prawa swojej roli
 No groups	Brak grup
 No open sessions	Brak otwartych sesji
-No projects found	Nie znaleziono projektów
 No settings file for the level {}	Brak pliku ustawień dla poziomu {}
 No users	Brak użytkowników
 Nobody works on a project	Nikt nie pracuje nad żadnym projektem
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Powtórz hasło
 Replace the roles and grants with those of the file?	Zastąpić role i przydziały tymi z pliku?
 Replaced by {}	Zastąpiony przez {}
+Required accessories: {}	Wymagane akcesoria: {}
 Resistors	Rezystory
 Restore from a file	Przywróć z pliku
 Return flushing filters, all-autom.	Filtry płukane wstecznie, w pełni automatyczne
@@ -672,7 +670,6 @@ you	ty
 {} has no checksum in SHA256SUMS	{} nie ma sumy kontrolnej w SHA256SUMS
 {} parts in {} catalogs, revision {}	Artykuły: {} w katalogach: {}, rewizja {}
 {} parts, {} catalogs, {}	Artykuły: {}, katalogi: {}, {}
-{} projects	Projekty: {}
 {} – save to upload it	{} – zapisz, aby przesłać
 {}: a logo has at most 512 kB	{}: logo ma najwyżej 512 kB
 {}: the catalog is no longer open	{}: katalog nie jest już otwarty

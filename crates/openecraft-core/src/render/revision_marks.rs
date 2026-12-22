@@ -11,7 +11,7 @@ use crate::analysis::Analysis;
 use crate::geom::{cubic_points, p, Cubic, P, R};
 use crate::index::Index;
 use crate::model::graphics::LineTypeDef;
-use crate::model::revision_style::{Change, Deleted, Mark, Object, PageMarker, RevisionStyle};
+use crate::model::revision_style::{Change, Deleted, Mark, MarkerLook, Object, PageMarker, RevisionStyle};
 use crate::model::{ImageItem, Project, SymbolInst};
 use crate::symbols::SymbolDef;
 use crate::revision::{self, ChangeKind};
@@ -71,10 +71,16 @@ pub fn item_marks(style: &RevisionStyle, an: &Analysis, page_i: usize) -> HashMa
 
 /// Triangle with the upcoming revision index beside every item changed since the last revision
 /// (at the title block for changed page properties and new pages) whose mark has the marker, in
-/// the colour of the mark (none: the highlight) and on its layer.
+/// the colour of the mark (none: the highlight) and on its layer; the project's [`MarkerLook`]
+/// hides them or gives them its colour and size.
 pub fn draw_markers(d: &mut dyn Draw, prj: &Project, an: &Analysis, page_i: usize) {
+    let look = &prj.revision_marking.marker;
+    if look.hidden {
+        return;
+    }
     let Some(pc) = an.changes.iter().find(|c| c.page == Some(page_i)) else { return };
     let style = prj.revision_style();
+    let k = look.height() / MarkerLook::SIZE;
     let name = crate::revision::next_name(prj);
     let mut done: Vec<(i64, i64)> = Vec::new();
     for c in &pc.changes {
@@ -83,21 +89,13 @@ pub fn draw_markers(d: &mut dyn Draw, prj: &Project, an: &Analysis, page_i: usiz
         if mark.marker != Some(true) {
             continue;
         }
-        let at = if object == Object::Page { p(203.0, 262.0) } else { c.pos + p(3.5, -3.5) };
+        let at = if object == Object::Page { p(203.0, 262.0) } else { c.pos + p(3.5, -3.5) * k.max(1.0) };
         // One mark per spot (e.g. a moved wire split into several).
         if done.contains(&at.key()) {
             continue;
         }
         done.push(at.key());
-        let ink = mark.color.map_or(Ink::Highlight, Ink::Color);
-        if let Some(layer) = &mark.layer {
-            d.layer(Some(layer));
-        }
-        d.poly(&[at + p(0.0, -2.4), at + p(2.2, 1.4), at + p(-2.2, 1.4)], true, 0.2, ink, false);
-        d.text(at + p(0.0, 0.3), &name, 1.5, Anchor::Center, VAnchor::Middle, ink);
-        if mark.layer.is_some() {
-            d.layer(None);
-        }
+        marker(d, at, &name, &mark, look);
     }
     if style.page_marker != PageMarker::None && !pc.changes.is_empty() {
         let at = match style.page_marker {
@@ -106,19 +104,21 @@ pub fn draw_markers(d: &mut dyn Draw, prj: &Project, an: &Analysis, page_i: usiz
         };
         if !done.contains(&at.key()) {
             let mark = style.mark(Change::Page, Object::Page);
-            marker(d, at, &name, &mark);
+            marker(d, at, &name, &mark, look);
         }
     }
 }
 
-/// The triangle with the revision name `name` at `at`, in the colour and on the layer of `mark`.
-fn marker(d: &mut dyn Draw, at: P, name: &str, mark: &Mark) {
-    let ink = mark.color.map_or(Ink::Highlight, Ink::Color);
+/// The triangle with the revision name `name` at `at`, in the colour and on the layer of `mark`,
+/// the colour and the size of the project's `look` over them.
+fn marker(d: &mut dyn Draw, at: P, name: &str, mark: &Mark, look: &MarkerLook) {
+    let ink = look.color.or(mark.color).map_or(Ink::Highlight, Ink::Color);
+    let k = look.height() / MarkerLook::SIZE;
     if let Some(layer) = &mark.layer {
         d.layer(Some(layer));
     }
-    d.poly(&[at + p(0.0, -2.4), at + p(2.2, 1.4), at + p(-2.2, 1.4)], true, 0.2, ink, false);
-    d.text(at + p(0.0, 0.3), name, 1.5, Anchor::Center, VAnchor::Middle, ink);
+    d.poly(&[at + p(0.0, -2.4) * k, at + p(2.2, 1.4) * k, at + p(-2.2, 1.4) * k], true, 0.2, ink, false);
+    d.text(at + p(0.0, 0.3) * k, name, 1.5 * k, Anchor::Center, VAnchor::Middle, ink);
     if mark.layer.is_some() {
         d.layer(None);
     }

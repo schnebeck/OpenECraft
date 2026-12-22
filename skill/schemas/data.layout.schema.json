@@ -1,0 +1,1052 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "buildings": {
+      "items": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "electrodes": {
+            "items": {
+              "properties": {
+                "busbar": {
+                  "type": "string"
+                },
+                "depth": {
+                  "type": "number"
+                },
+                "diameter": {
+                  "type": "number"
+                },
+                "distance": {
+                  "type": "number"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "length": {
+                  "type": "number"
+                },
+                "mesh": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "number"
+          },
+          "levels": {
+            "items": {
+              "properties": {
+                "elevation": {
+                  "type": "number"
+                },
+                "escape_routes": {
+                  "items": {
+                    "properties": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "points": {
+                        "items": {
+                          "items": {
+                            "type": "number"
+                          },
+                          "type": "array"
+                        },
+                        "type": "array"
+                      },
+                      "width": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "height": {
+                  "type": "number"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "lightning": {
+            "properties": {
+              "class": {
+                "type": "number"
+              },
+              "diameter": {
+                "type": "number"
+              },
+              "down_conductors": {
+                "type": "number"
+              },
+              "holder_spacing": {
+                "type": "number"
+              },
+              "rods": {
+                "items": {
+                  "properties": {
+                    "base": {
+                      "type": "string"
+                    },
+                    "diameter": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number"
+                    },
+                    "id": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "x": {
+                      "type": "number"
+                    },
+                    "z": {
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "test_joint": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "roofs": {
+            "items": {
+              "properties": {
+                "depth": {
+                  "type": "number"
+                },
+                "eaves": {
+                  "type": "number"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "overhang": {
+                  "type": "number"
+                },
+                "pitch": {
+                  "type": "number"
+                },
+                "shape": {
+                  "type": "string"
+                },
+                "solar": {
+                  "items": {
+                    "properties": {
+                      "azimuth": {
+                        "type": "number"
+                      },
+                      "ballast": {
+                        "type": "number"
+                      },
+                      "columns": {
+                        "type": "number"
+                      },
+                      "combiner": {
+                        "type": "string"
+                      },
+                      "earthing": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "number"
+                      },
+                      "module": {
+                        "type": "string"
+                      },
+                      "module_height": {
+                        "type": "number"
+                      },
+                      "module_length": {
+                        "type": "number"
+                      },
+                      "module_width": {
+                        "type": "number"
+                      },
+                      "mounting": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "row_gap": {
+                        "type": "number"
+                      },
+                      "rows": {
+                        "type": "number"
+                      },
+                      "span": {
+                        "type": "number"
+                      },
+                      "strings": {
+                        "items": {
+                          "properties": {
+                            "id": {
+                              "type": "number"
+                            },
+                            "inverter": {
+                              "type": "string"
+                            },
+                            "mppt": {
+                              "type": "number"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "parallel": {
+                              "type": "number"
+                            },
+                            "series": {
+                              "type": "number"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "tilt": {
+                        "type": "number"
+                      },
+                      "x": {
+                        "type": "number"
+                      },
+                      "z": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "thickness": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "windows": {
+                  "items": {
+                    "properties": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "length": {
+                        "type": "number"
+                      },
+                      "width": {
+                        "type": "number"
+                      },
+                      "x": {
+                        "type": "number"
+                      },
+                      "z": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "shafts": {
+            "items": {
+              "properties": {
+                "bottom": {
+                  "type": "number"
+                },
+                "depth": {
+                  "type": "number"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "top": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "site": {
+            "properties": {
+              "angle": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "stairs": {
+            "items": {
+              "properties": {
+                "angle": {
+                  "type": "number"
+                },
+                "bottom": {
+                  "type": "number"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "top": {
+                  "type": "number"
+                },
+                "tread": {
+                  "type": "number"
+                },
+                "turn": {
+                  "type": "string"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "daylight": {
+      "properties": {
+        "median": {
+          "type": "number"
+        },
+        "moment": {
+          "properties": {
+            "day": {
+              "type": "number"
+            },
+            "hour": {
+              "type": "number"
+            },
+            "month": {
+              "type": "number"
+            },
+            "sky": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "outside": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "duct_fill_limit": {
+      "type": "number"
+    },
+    "enclosures": {
+      "items": {
+        "properties": {
+          "bayed_to": {
+            "type": "number"
+          },
+          "blinds": {
+            "items": {
+              "properties": {
+                "angle": {
+                  "type": "number"
+                },
+                "item": {
+                  "type": "number"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "lowered": {
+                  "type": "number"
+                },
+                "openness": {
+                  "type": "number"
+                },
+                "reflectance": {
+                  "type": "number"
+                },
+                "spacing": {
+                  "type": "number"
+                },
+                "transmittance": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "build": {
+            "properties": {
+              "gland_plate": {
+                "type": "boolean"
+              },
+              "left_open": {
+                "type": "boolean"
+              },
+              "plinth": {
+                "type": "number"
+              },
+              "plinth_included": {
+                "type": "boolean"
+              },
+              "right_open": {
+                "type": "boolean"
+              },
+              "system": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "climate": {
+            "properties": {
+              "altitude": {
+                "type": "number"
+              },
+              "ambient_max": {
+                "type": "number"
+              },
+              "ambient_min": {
+                "type": "number"
+              },
+              "extra_loss": {
+                "type": "number"
+              },
+              "humidity": {
+                "type": "number"
+              },
+              "inside_max": {
+                "type": "number"
+              },
+              "inside_min": {
+                "type": "number"
+              },
+              "installation": {
+                "type": "string"
+              },
+              "material": {
+                "type": "string"
+              },
+              "sealed": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "depth": {
+            "type": "number"
+          },
+          "door_clearance": {
+            "type": "number"
+          },
+          "door_leaves": {
+            "items": {
+              "properties": {
+                "hinge": {
+                  "type": "string"
+                },
+                "w": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "elevation": {
+            "type": "number"
+          },
+          "emergency_units": {
+            "items": {
+              "properties": {
+                "flux": {
+                  "type": "number"
+                },
+                "item": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "height": {
+            "type": "number"
+          },
+          "id": {
+            "type": "number"
+          },
+          "inner_walls": {
+            "items": {
+              "properties": {
+                "a": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "b": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "thickness": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "properties": {
+                "d": {
+                  "type": "number"
+                },
+                "face": {
+                  "properties": {
+                    "Outside": {
+                      "type": "number"
+                    },
+                    "Plane": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    "Wall": {
+                      "type": "number"
+                    }
+                  },
+                  "type": [
+                    "object",
+                    "string"
+                  ]
+                },
+                "fastening": {
+                  "type": "string"
+                },
+                "h": {
+                  "type": "number"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "mounted_on": {
+                  "type": "number"
+                },
+                "opening": {
+                  "type": "string"
+                },
+                "part": {
+                  "type": "string"
+                },
+                "rotation": {
+                  "type": "number"
+                },
+                "round": {
+                  "type": "boolean"
+                },
+                "seated_on_rail": {
+                  "type": "boolean"
+                },
+                "tag": {
+                  "type": "string"
+                },
+                "w": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          },
+          "lighting": {
+            "properties": {
+              "ceiling": {
+                "type": "number"
+              },
+              "floor": {
+                "type": "number"
+              },
+              "glass_dirt": {
+                "type": "number"
+              },
+              "maintenance": {
+                "type": "number"
+              },
+              "open_area": {
+                "type": "boolean"
+              },
+              "plane": {
+                "type": "number"
+              },
+              "reveal": {
+                "type": "number"
+              },
+              "usage": {
+                "type": "string"
+              },
+              "wall_zone": {
+                "type": "number"
+              },
+              "walls": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "observers": {
+            "items": {
+              "properties": {
+                "angle": {
+                  "type": "number"
+                },
+                "eye": {
+                  "type": "number"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "obstructions": {
+            "items": {
+              "properties": {
+                "angle": {
+                  "type": "number"
+                },
+                "depth": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "reflectance": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "outline": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "part": {
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "properties": {
+                "classes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "face": {
+                  "properties": {
+                    "Wall": {
+                      "type": "number"
+                    }
+                  },
+                  "type": [
+                    "object",
+                    "string"
+                  ]
+                },
+                "id": {
+                  "type": "number"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "points": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "reserve": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "planes": {
+            "items": {
+              "properties": {
+                "base": {
+                  "type": "string"
+                },
+                "distance": {
+                  "type": "number"
+                },
+                "h": {
+                  "type": "number"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "thickness": {
+                  "type": "number"
+                },
+                "w": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "room": {
+            "type": "number"
+          },
+          "separation": {
+            "type": "string"
+          },
+          "site": {
+            "properties": {
+              "angle": {
+                "type": "number"
+              },
+              "x": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "task_areas": {
+            "items": {
+              "properties": {
+                "depth": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "ferrules": {
+      "type": "boolean"
+    },
+    "hardware": {
+      "type": "boolean"
+    },
+    "plot": {
+      "properties": {
+        "reference": {
+          "properties": {
+            "easting": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            },
+            "latitude": {
+              "type": "number"
+            },
+            "longitude": {
+              "type": "number"
+            },
+            "north": {
+              "type": "number"
+            },
+            "northing": {
+              "type": "number"
+            },
+            "x": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "site_links": {
+      "items": {
+        "properties": {
+          "a": {
+            "type": "number"
+          },
+          "b": {
+            "type": "number"
+          },
+          "id": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "terminations": {
+      "items": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "weather": {
+      "properties": {
+        "hours": {
+          "properties": {
+            "data": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "place": {
+          "type": "string"
+        },
+        "zone": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "wire_reserve": {
+      "type": "number"
+    }
+  },
+  "title": "data.layout",
+  "type": "object"
+}

@@ -97,3 +97,42 @@ fn a_fill_takes_only_missing_lines_marks_them_machine_made_and_a_person_clears_t
     remove_unused(&mut prj);
     assert!(prj.languages.machine.is_empty(), "the mark goes with its entry");
 }
+
+#[test]
+fn suggestions_match_the_typed_text_in_both_dictionaries_beginnings_first() {
+    let mut prj = project();
+    set(&mut prj, "Main motor", "fr", "Moteur principal");
+    set(&mut prj, "Pump 1", "de", "Pumpe 1");
+    prj.languages.dictionary.insert("Motor brake".into(), BTreeMap::new());
+    let system = dictionary_from_csv("en;de;fr;es\nMotor;Motor;Moteur;Motor\nMotor cover;Motorhaube;;\nValve;Ventil;Vanne;\n").unwrap();
+    with_system_dictionary(system, || {
+        let all = suggestions(&prj, " MOT", 10);
+        let texts: Vec<&str> = all.iter().map(|s| s.text.as_str()).collect();
+        assert_eq!(texts, ["Motor", "Motor cover", "Main motor"], "beginnings first, case ignored; a line without a translation is none");
+        assert_eq!(all[0].translations, BTreeMap::from([("de".into(), "Motor".into()), ("fr".into(), "Moteur".into())]), "the project's German, the system's French, no Spanish target");
+        assert!(!all[0].system && all[1].system && !all[2].system);
+        assert_eq!(suggestions(&prj, "mot", 2).len(), 2, "the limit");
+        assert!(suggestions(&prj, "  ", 10).is_empty());
+        let mut taken = prj.languages.clone();
+        assert_eq!(take(&mut taken, &all[0]), 1, "only the French one is new");
+        assert_eq!(taken.lookup("Motor", "fr"), Some("Moteur"));
+        assert_eq!(take(&mut taken, &all[0]), 0);
+    });
+}
+
+#[test]
+fn a_longer_typed_text_is_matched_among_the_lines_the_shorter_one_found() {
+    let mut prj = project();
+    set(&mut prj, "Main motor", "de", "Hauptmotor");
+    set(&mut prj, "Pump 1", "de", "Pumpe 1");
+    let system = dictionary_from_csv("en;de\nMotor cover;Motorhaube\nValve;Ventil\n").unwrap();
+    with_system_dictionary(system, || {
+        let (all, lines) = suggestions_within(&prj, "mo", 10, None);
+        assert_eq!(lines, ["Main motor", "Motor", "Motor cover"], "the lines of both dictionaries that match, without the others");
+        assert_eq!(all, suggestions(&prj, "mo", 10));
+        let (narrow, fewer) = suggestions_within(&prj, "motor c", 10, Some(lines.as_slice()));
+        assert_eq!(narrow, suggestions(&prj, "motor c", 10), "the same as a search of the whole dictionaries");
+        assert_eq!(fewer, ["Motor cover"]);
+        assert!(suggestions_within(&prj, "pump", 10, Some(lines.as_slice())).0.is_empty(), "only the lines given are read");
+    });
+}

@@ -125,7 +125,7 @@ fn placed_bars_are_checked_against_the_items_and_each_other() {
     // Nor to the distances of the class rules to what they are joined to, only to others.
     prj.layout.checks.classes = vec![ClassRule::distance(CLASS, "control", 30.0), ClassRule::distance(CLASS, CLASS, 100.0)];
     assert!(findings(&prj, CheckKind::ClassDistance).is_empty());
-    prj.layout.manufacturing.bars[0].place.as_mut().unwrap().start_joint.clear();
+    prj.layout.manufacturing.bars[0].place.as_mut().unwrap().start_joint.set("");
     let near: Vec<Vec<u64>> = findings(&prj, CheckKind::ClassDistance).into_iter().map(|f| f.items).collect();
     assert_eq!(near, [vec![7001, 9003]]);
     // A class rule that lets bars and devices overlap; distances between the bars.

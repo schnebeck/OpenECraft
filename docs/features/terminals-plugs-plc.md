@@ -16,7 +16,7 @@ every terminal has its part: PE terminals take the strip's part with the tech da
 length of the strip, connection points per terminal); **automatic accessories**
 from the tech data of the terminal parts (`End bracket: …`, `End plate: …`,
 `Jumper: …` with jumper parts `Poles: n`; an end bracket part in the strip's parts
-list, product group `End bracket`, takes the place of the one of the tech data): an end bracket at both ends, an end
+list, product group `End bracket`, takes the place of the one of the tech data, wherever it stands in the list): an end bracket at both ends, an end
 plate after the last terminal of each part, plug-in jumpers of the shortest
 fitting length (cut if longer, teeth broken off at terminals in between) – in the
 bill of materials, the terminal diagram, the panel layout (2D / 3D) and the check;
@@ -25,7 +25,7 @@ switch for the automatic accessories.
 **Multi-level terminals**: a terminal on level 2 or higher sits on the block of the
 terminal before it (one part per block, tech data `Levels: 2`); the terminal
 diagram lists every level, the rail layout and the bill of materials count blocks,
-and the check reports more levels than the part has. The level can also be set on the terminal symbol itself (`set_terminal` with `id`, the
+and the check reports more levels than the part has. In the panel layout a terminal on an upper level is wired to the connection points of its block, also with a designation of its own. The level can also be set on the terminal symbol itself (`set_terminal` with `id`, the
 symbol id from `get_strip`; a terminal number such as `3@2` in the terminals table, the
 properties, the terminal strip window, `set_properties` or the label of `place_symbol` /
 `update_symbol`; the field *Terminal level* of the properties; or the `level` field of
@@ -215,7 +215,10 @@ in octal) and IEC 61131-3 global variables (CODESYS); addresses
 used on several cards are reported. Each export writes the tag names in the characters and
 length its tool accepts (`ä` as `ae`, a space as `_`; at most 24 characters for STEP 7, 32 for
 Control Expert, 40 for Studio 5000, 128 for TIA Portal), keeps them unique and lists every
-symbolic name it changed after the export.
+symbolic name it changed after the export. The TwinCAT 3 list was tested with TwinCAT 3.1.4024:
+*Add › Existing Item* takes it unchanged, and since it is `qualified_only` the program names
+its variables with the list's name, `GVL_IO.Start`. The simulation can run with TwinCAT
+itself ([An external PLC](simulation.md#an-external-plc)).
 
 ## Marking
 

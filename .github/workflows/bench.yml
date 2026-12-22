@@ -33,7 +33,7 @@ jobs:
         run: cargo bench -p openecraft-canvas --bench frame --locked -- all
       # The picture sweep of every page (raster tests), too slow for every push.
       - if: ${{ !cancelled() }}
-        run: cargo test -p openecraft-canvas --release --locked -- --ignored every_page_draws_the_same_twice
+        run: cargo test -p openecraft-canvas --release --locked -- --ignored every_page_draws_the_same_twice the_scene_draws_every_page_as_the_painter
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

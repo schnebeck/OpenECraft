@@ -358,3 +358,37 @@ fn a_window_macro_named_ems_is_found_in_an_unpacked_edz() {
     assert!(edz.parts[0].eplan_variants.iter().any(|v| v["symbol"].is_object()), "{:?}", edz.parts[0].eplan_variants);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn a_further_variant_is_picked_by_its_number_whole_with_its_picture_and_accessory_list() {
+    let root = std::env::temp_dir().join(format!("openecraft-edz-variants-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let write = |name: &str, data: &[u8]| std::fs::write(root.join(name), data).unwrap();
+    write(
+        "ACME.K1.part.xml",
+        br#"<partsmanagement><part P_ARTICLE_PARTNR="ACME.K1" P_ARTICLE_DESCR1="Contactor" P_ARTICLE_MANUFACTURER="ACME" P_ARTICLE_WIDTH="45">
+            <accessoryposition partnr="ACME.SET" necessary="1" pos="1"/>
+            <variant P_ARTICLE_VARIANT="1" P_ARTICLE_PICTUREFILE="$(MD_IMG)\k1.png"/>
+            <variant P_ARTICLE_VARIANT="2" P_ARTICLE_VOLTAGE="230 V" P_ARTICLE_PICTUREFILE="$(MD_IMG)\k1-v2.png"/></part></partsmanagement>"#,
+    );
+    // The accessory list in a file of its own, named after it.
+    write("ACME.SET.xml", br#"<partsmanagement><accessorylist P_PART_ACCESSORYLIST_NAME="ACME.SET" P_ARTICLEACCESSORYLIST_INSERT_COMPLETE="1"><accessorylistposition partnr="ACME.CLIP" pos="1"/></accessorylist></partsmanagement>"#);
+    for (name, colour) in [("k1.png", [0, 90, 160, 255]), ("k1-v2.png", [200, 20, 20, 255])] {
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::from_pixel(60, 30, image::Rgba(colour)).write_to(&mut png, image::ImageFormat::Png).unwrap();
+        write(name, &png.into_inner());
+    }
+    let path = std::path::absolute(root.join("ACME.K1.part.xml")).unwrap();
+    let edz = read_file(&path, &std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(edz.parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["ACME.K1", "ACME.K1-V2"]);
+    assert_eq!(edz.parts[0].required_accessories, ["ACME.CLIP"], "the list, not its name as a part number");
+    let single = index(&root).unwrap().part("ACME.K1-V2").unwrap();
+    let v2 = &single.parts[0];
+    // Picked alone, the variant is whole: it needs no base part.
+    assert_eq!((v2.number.as_str(), v2.description.as_str(), v2.manufacturer.as_str(), v2.width, v2.voltage.as_str(), v2.variant_of.as_str()), ("ACME.K1-V2", "Contactor", "ACME", 45.0, "230 V", ""));
+    assert_eq!(v2.required_accessories, ["ACME.CLIP"]);
+    assert!(!v2.picture.is_empty() && v2.picture != edz.parts[0].picture, "its own picture");
+    assert_eq!(edz.parts[1].picture, v2.picture);
+    std::fs::remove_dir_all(root).unwrap();
+}

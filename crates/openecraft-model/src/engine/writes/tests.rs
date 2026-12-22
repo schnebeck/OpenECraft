@@ -39,7 +39,7 @@ fn undo_after_another_client_changed_the_property_is_refused_with_a_notice() {
     e.apply(rename(&e, A, 1, "A")).unwrap();
     e.apply(rename(&e, B, 1, "B")).unwrap();
     let conflicts = e.undo_conflicts(A);
-    assert_eq!(conflicts, vec![Conflict { target: Target::Object(1), prop: Some(PropRef::PageName), by: B }]);
+    assert_eq!(conflicts, vec![Conflict { target: Target::Object(1), prop: Some(PropRef::PageName), by: B, who: None }]);
     let before = e.project().clone();
     assert!(e.undo(A, 0).is_err());
     assert_eq!(*e.project(), before);
@@ -101,7 +101,7 @@ fn a_whole_object_write_meets_every_property_of_it() {
     let at = crate::engine::find(e.project(), 1).unwrap().0;
     let gone = Txn::new(B, Origin::Editor, "delete", 0, vec![Op::Typed(TypedOp::Delete { at, object: crate::engine::Object::Page(Box::new(page)) })]);
     e.apply(gone).unwrap();
-    assert_eq!(e.undo_conflicts(A), vec![Conflict { target: Target::Object(1), prop: Some(PropRef::PageName), by: B }]);
+    assert_eq!(e.undo_conflicts(A), vec![Conflict { target: Target::Object(1), prop: Some(PropRef::PageName), by: B, who: None }]);
 }
 
 #[test]
@@ -194,7 +194,7 @@ fn redo_after_another_client_changed_the_property_since_the_undo_is_refused_with
     e.undo(A, 0).unwrap();
     e.apply(rename(&e, B, 1, "B")).unwrap();
     let conflicts = e.redo_conflicts(A);
-    assert_eq!(conflicts, vec![Conflict { target: Target::Object(1), prop: Some(PropRef::PageName), by: B }]);
+    assert_eq!(conflicts, vec![Conflict { target: Target::Object(1), prop: Some(PropRef::PageName), by: B, who: None }]);
     let before = e.project().clone();
     assert!(e.redo(A, 0).is_err());
     assert_eq!(*e.project(), before);

@@ -240,7 +240,7 @@ impl Shown<'_> {
             Line::Group { id, title, open, .. } => header(ui, rect, *id, *open, true, RichText::new(title).strong().into()).1,
             Line::Device { id, row, structured, open, .. } => {
                 let tag = &self.tags[*row];
-                let title = openecraft_view::device_title(tag, *structured);
+                let title = openecraft_view::device_title(self.prj, tag, *structured);
                 let is_placing = self.placing == Some(tag.as_str());
                 let title = if is_placing { format!("{title}  ✏") } else { title };
                 let mut text = RichText::new(title).monospace().strong();

@@ -84,15 +84,17 @@ async function showProjects() {
   try { list = await api("/projects"); }
   catch (e) { content('<div class="status error">' + esc(e.status === 401 ? t("Sign in to see the projects") : e.message) + "</div>"); return; }
   if (view !== "projects") return;
-  list.sort((a, b) => a.name.localeCompare(b.name));
+  // By folder (shared by all users of the server), then by name.
+  list.sort((a, b) => (a.folder || "").localeCompare(b.folder || "") || a.name.localeCompare(b.name));
   const draw = () => {
     const f = filter.trim().toLowerCase();
-    const rows = list.filter(p => !f || p.name.toLowerCase().includes(f) || (p.title || "").toLowerCase().includes(f));
+    const rows = list.filter(p => !f || [p.name, p.title || "", p.folder || ""].some(x => x.toLowerCase().includes(f)));
     let html = '<table><thead><tr><th>' + esc(t("Project")) + '</th><th class="hide-narrow">' + esc(t("Description")) + '</th><th class="num">' + esc(t("Pages")) + '</th><th class="num hide-narrow">' + esc(t("Revision")) + '</th><th class="hide-narrow">' +
       esc(t("Created by")) + '</th><th class="hide-narrow">' + esc(t("Last changed by")) + '</th><th class="hide-narrow">' + esc(t("Last changed")) + "</th><th>" +
       esc(t("In use by")) + '</th><th class="hide-narrow">' + esc(t("Your rights")) + "</th></tr></thead><tbody>";
     for (const p of rows) {
-      html += '<tr data-name="' + esc(p.name) + '"><td><a href="#' + esc(new URLSearchParams({ project: p.name }).toString()) + '"><strong>' + esc(p.name) + "</strong></a></td>" +
+      const folder = p.folder ? '<span class="muted">' + esc(p.folder.split("/").join(" / ")) + " / </span>" : "";
+      html += '<tr data-name="' + esc(p.name) + '"><td>' + folder + '<a href="#' + esc(new URLSearchParams({ project: p.name }).toString()) + '"><strong>' + esc(p.name) + "</strong></a></td>" +
         '<td class="hide-narrow">' + esc(p.title && p.title !== p.name ? p.title : "") + '</td><td class="num">' + p.pages + '</td><td class="num hide-narrow">' + p.revision + "</td>" +
         '<td class="hide-narrow"' + (p.created_at ? ' title="' + esc(dateTime(p.created_at)) + '"' : "") + ">" + known(p.created_by) + '</td><td class="hide-narrow">' + known(p.changed_by) +
         '</td><td class="hide-narrow">' + known(dateTime(p.changed_at)) + "</td><td>" +

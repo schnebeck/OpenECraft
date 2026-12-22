@@ -35,6 +35,17 @@ impl Languages {
         self.machine.get(line.trim()).is_some_and(|l| l.contains(lang))
     }
 
+    /// [`set`] on the languages alone.
+    pub fn set(&mut self, line: &str, lang: &str, translation: &str) {
+        unmark(&mut self.machine, line, lang);
+        let entry = self.dictionary.entry(line.trim().to_string()).or_default();
+        if translation.trim().is_empty() {
+            entry.remove(lang);
+        } else {
+            entry.insert(lang.to_string(), translation.trim().to_string());
+        }
+    }
+
     pub fn lookup(&self, line: &str, lang: &str) -> Option<&str> {
         self.dictionary.get(line.trim())?.get(lang).map(String::as_str).filter(|t| !t.trim().is_empty())
     }
@@ -294,6 +305,80 @@ pub fn suggestion(dict: &Dictionary, line: &str, source: &str, lang: &str) -> Op
     entry.get(lang).filter(usable).or_else(|| entry.iter().find(|(c, t)| primary(c) == primary(lang) && usable(t)).map(|(_, t)| t)).cloned()
 }
 
+/// A line of a dictionary offered while a text is typed, with its translations into the target languages.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Suggestion {
+    pub text: String,
+    pub translations: BTreeMap<String, String>,
+    /// From the system dictionary, not the project's.
+    pub system: bool,
+}
+
+/// The lines of the project and system dictionaries that match `typed` (case ignored) and have a translation into a
+/// target language: those that begin with it first, then those that contain it, each sorted. At most `limit`. A
+/// line both have gets the translations of both, the project's winning.
+pub fn suggestions(prj: &Project, typed: &str, limit: usize) -> Vec<Suggestion> {
+    suggestions_within(prj, typed, limit, None).0
+}
+
+/// [`suggestions`] among the lines `within` alone when given: the lines an earlier typed text that `typed` contains
+/// matched, so that a longer text does not read the whole dictionaries again. Also gives the lines of both
+/// dictionaries that match `typed`, for the next call.
+pub fn suggestions_within(prj: &Project, typed: &str, limit: usize, within: Option<&[String]>) -> (Vec<Suggestion>, Vec<String>) {
+    let typed = typed.trim().to_lowercase();
+    if typed.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    let matches = |l: &&String| l.to_lowercase().contains(&typed);
+    let langs = &prj.languages;
+    let mut lines: Vec<String> = Vec::new();
+    let mut found: BTreeMap<String, Suggestion> = BTreeMap::new();
+    let project: Vec<&String> = match within {
+        Some(w) => w.iter().filter(|l| langs.dictionary.contains_key(l.as_str())).collect(),
+        None => langs.dictionary.keys().collect(),
+    };
+    for line in project.into_iter().filter(matches) {
+        lines.push(line.clone());
+        let translations: BTreeMap<String, String> = langs.targets.iter().filter_map(|t| Some((t.clone(), langs.lookup(line, t)?.to_string()))).collect();
+        if !translations.is_empty() {
+            found.insert(line.clone(), Suggestion { text: line.clone(), translations, system: false });
+        }
+    }
+    with_system(|dict| {
+        let system: Vec<&String> = match within {
+            Some(w) => w.iter().filter(|l| dict.contains_key(l.as_str())).collect(),
+            None => dict.keys().collect(),
+        };
+        for line in system.into_iter().filter(matches) {
+            lines.push(line.clone());
+            let more: BTreeMap<String, String> = langs.targets.iter().filter_map(|t| Some((t.clone(), suggestion(dict, line, &langs.source, t)?))).collect();
+            if more.is_empty() {
+                continue;
+            }
+            let s = found.entry(line.trim().to_string()).or_insert_with(|| Suggestion { text: line.trim().to_string(), translations: BTreeMap::new(), system: true });
+            for (lang, t) in more {
+                s.translations.entry(lang).or_insert(t);
+            }
+        }
+    });
+    lines.sort();
+    lines.dedup();
+    let (mut out, contains): (Vec<Suggestion>, Vec<Suggestion>) = found.into_values().partition(|s| s.text.to_lowercase().starts_with(&typed));
+    out.extend(contains);
+    out.truncate(limit);
+    (out, lines)
+}
+
+/// Puts the translations of a chosen [`Suggestion`] into the project dictionary where the line has none in that
+/// language; a translation of the project stays. Returns how many.
+pub fn take(langs: &mut Languages, s: &Suggestion) -> usize {
+    let new: Vec<(&String, &String)> = s.translations.iter().filter(|(lang, _)| langs.lookup(&s.text, lang).is_none()).collect();
+    for (lang, t) in &new {
+        langs.set(&s.text, lang, t);
+    }
+    new.len()
+}
+
 /// Copies the translations of the system dictionary into the project dictionary for the lines of the project
 /// texts that miss one in a target language. Returns how many.
 pub fn take_system(prj: &mut Project) -> usize {
@@ -377,13 +462,7 @@ pub fn remove_unused(prj: &mut Project) -> usize {
 /// Sets (or with an empty text removes) the translation of a source line, made by a person: a machine-made mark of
 /// it goes.
 pub fn set(prj: &mut Project, line: &str, lang: &str, translation: &str) {
-    unmark(&mut prj.languages.machine, line, lang);
-    let entry = prj.languages.dictionary.entry(line.trim().to_string()).or_default();
-    if translation.trim().is_empty() {
-        entry.remove(lang);
-    } else {
-        entry.insert(lang.to_string(), translation.trim().to_string());
-    }
+    prj.languages.set(line, lang, translation);
 }
 
 /// Removes the machine-made mark of the translation of `line` into `lang` from the marks of [`Languages::machine`].

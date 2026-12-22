@@ -102,11 +102,11 @@ pub struct BarPlace {
     pub pitch: [f32; 3],
     /// What the start of the bar is joined to: a device tag or the name of another bar
     /// of the enclosure; empty: nothing.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub start_joint: String,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    pub start_joint: super::device_ref::DeviceText,
     /// What the end of the bar is joined to.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub end_joint: String,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    pub end_joint: super::device_ref::DeviceText,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -352,7 +352,7 @@ pub enum MachineKind {
 
 impl Default for BarPlace {
     fn default() -> Self {
-        BarPlace { face: Face::Plate, at: [0.0; 3], along: [1.0, 0.0, 0.0], across: [0.0, -1.0, 0.0], pitch: [0.0; 3], start_joint: String::new(), end_joint: String::new() }
+        BarPlace { face: Face::Plate, at: [0.0; 3], along: [1.0, 0.0, 0.0], across: [0.0, -1.0, 0.0], pitch: [0.0; 3], start_joint: Default::default(), end_joint: Default::default() }
     }
 }
 

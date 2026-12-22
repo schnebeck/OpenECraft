@@ -601,3 +601,22 @@ fn texts_go_to_the_symbol_of_the_page_where_an_id_is_there_twice() {
     assert_eq!(prj.pages[page.index].symbols[0].function_text, "Twin");
     assert_eq!(prj.pages[at].symbols.iter().find(|s| s.id == id).unwrap().function_text, text);
 }
+
+#[test]
+fn a_chosen_suggestion_sets_the_text_and_takes_its_new_translations_in_one_step() {
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.languages.targets = vec!["de".into(), "fr".into()];
+    prj.languages.set("Main motor", "de", "Hauptmotor");
+    let mut session = Session::new(prj, None);
+    let (page, id) = symbol_of(&session, "-K1");
+    let chosen = openecraft_core::translation::Suggestion {
+        text: "Main motor".into(),
+        translations: [("de".to_string(), "Motor".to_string()), ("fr".to_string(), "Moteur principal".to_string())].into(),
+        system: true,
+    };
+    one_step(&mut session, "take_translation_suggestion", |s| step(s, Step::Suggestion { text: Open::FunctionText { page, symbols: vec![id], text: "Main motor".into() }, chosen: chosen.clone() })).unwrap();
+    let langs = &session.prj.languages;
+    assert_eq!((langs.lookup("Main motor", "de"), langs.lookup("Main motor", "fr")), (Some("Hauptmotor"), Some("Moteur principal")), "the project's own stays");
+    assert_eq!(SymbolFields::shown(&session.prj, find_symbol(&session, page, id)).function_text, "Main motor");
+    refused(&mut session, |s| step(s, Step::Suggestion { text: Open::FunctionText { page: GONE, symbols: vec![id], text: "x".into() }, chosen }));
+}

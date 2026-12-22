@@ -76,10 +76,15 @@ tested.
 
 ## Later slices
 
-- **Slice 2:** a `numbering_scheme` library kind; optional `number` on user symbols, function definitions and
-  macros; `set_item_number`, `set_numbering_scheme` and a check `item_numbers` (duplicates, fit, points); a
-  `Registry` field for schemes of plugins; a format change with conversion tests; the project feature
-  `item_numbers` with the stored field.
+- **Slice 2, part 1 (3.7 PR 2):** optional `number` on the project's symbols and function definitions (left out
+  when empty); a project that holds one is written in format 2026.12.21, since 0.1.7 would drop it on a save,
+  every other project keeps its format;
+  `set_item_number` and `list_item_numbers` (plugin `numbering`); the check `item_numbers` (fit, duplicates per
+  kind, a function definition with a shipped definition's number, connection points); `define_function` and
+  `list_function_definitions` show the number; the Insert center shows and finds the numbers of project symbols.
+- **Slice 2, part 2:** a `numbering_scheme` library kind and `set_numbering_scheme`; a `Registry` field for
+  schemes of plugins; numbers of macros (their library is the user's, not the project's); the project feature
+  `item_numbers`; setting the number in the symbol editor and the function definition dialog.
 - **Slice 3:** the device list by product group; the Forms pane by frame and form numbers.
 - **Slice 4:** sort keys for drag-to-reorder in the tree; the item number as the key 3.6 resolves by.
 - **Slice 5:** the website's symbol pages by segment, with redirects from the old addresses.

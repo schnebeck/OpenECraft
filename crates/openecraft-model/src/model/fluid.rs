@@ -71,9 +71,9 @@ pub struct FluidSettings {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<super::electrofluid::DeviceGroup>,
     /// Fluid device tag → electrical devices that actuate or monitor it (solenoid
-    /// coils, position and pressure switches).
+    /// coils, position and pressure switches); the keys are bound to their devices by id in memory too.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub links: BTreeMap<String, Vec<String>>,
+    pub links: BTreeMap<super::device_ref::DeviceText, Vec<super::device_ref::DeviceText>>,
 }
 
 impl Default for FluidSettings {

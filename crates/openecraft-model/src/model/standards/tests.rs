@@ -311,7 +311,7 @@ fn nfpa_draws_the_iec_keys_of_its_twins_and_a_pin_takes_one_back() {
 fn a_drawing_of_another_standard_keeps_the_category_of_its_key() {
     let mut prj = Project::default();
     prj.standards.order = vec!["nfpa".into(), "ch".into()];
-    let twins = crate::symbols::national::NFPA.iter().map(|e| (e.1, "nfpa"));
+    let twins = crate::symbols::aliases().iter().filter(|a| a.standard == "nfpa").map(|a| (a.key, "nfpa"));
     for (key, standard) in twins.chain(["term", "term_pe", "term_n", "term_4"].map(|k| (k, "ch"))) {
         assert_eq!(prj.symbol_standard(key).unwrap().standard, standard, "{key}");
         assert_eq!(prj.symbol(key).unwrap().category, crate::symbols::builtin(key).unwrap().category, "{key}");

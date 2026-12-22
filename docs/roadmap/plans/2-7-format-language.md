@@ -186,6 +186,19 @@ Each PR is mergeable alone and keeps every existing test green.
 - Done when: regex and replacement suite cases pass on native and wasm.
 
 ### PR 7: Incremental recompute (M, with 2.4 D2)
+**State 2026-12-21 (#1358).** Built as `openecraft-model::block_format::queries::BlockValues` (a `Db` of its own;
+`Session::block_value` keeps one): `block_value(object, key)` reads one `block_read(dep)` per `block_format::Dep` its
+evaluation noted (a property read, an own value that wins over a format, a property of a connection point, where a
+relation leads, the name a set shows of an element, the classes of the object; a read that found nothing too), each
+looked at again once after an edit and stopped there when unchanged.
+No change set is needed: a dependency whose value is unchanged stops the chain. A block property read by another
+one is evaluated inside it as before (budget, nesting and cycle messages unchanged), so it is not shared as a result
+of its own. Visible first, jobs and cancelling wait for 1.3 and 2.5.
+**State 2026-12-21 (#1371, PR 7b).** The properties pane (device and function grids, the Values tab) and the property
+columns of the tables pane read through `Session::values` (`block_format::queries::Reader`), synced by the project's
+generation (`BlockValues::get` syncs again for a changed language). Without a session the values are still computed on every read: the page canvas and title
+blocks (`render`, `forms`), reports (built by the analysis, also in the background), search, and the built-in commands of
+the command line and MCP server (`fn(&mut Project, &Args)`).
 - Scope: a query `block_value(ObjectId, PropId)` in the session's `Db`; the reads recorded since PR 2 become
   property-level and set inputs; edits mark exactly the dependents; early cut-off when a value is unchanged; cancelled
   when a newer edit arrives. Visible-first and large changes as a job wait for 1.3 and 2.5.

@@ -274,7 +274,7 @@ fn to_exchange(prj: &Project, r: &ChangeRequest) -> ExchangeRequest {
         priority: r.priority,
         status: r.status,
         pages: r.pages.iter().filter_map(|id| page_name(prj, *id)).collect(),
-        devices: r.devices.clone(),
+        devices: r.devices.iter().map(|t| t.to_string()).collect(),
         revision: r.revision.clone(),
     }
 }
@@ -376,7 +376,7 @@ pub fn import_requests(prj: &mut Project, text: &str) -> Result<(usize, usize), 
             priority: e.priority,
             status: e.status,
             pages,
-            devices: e.devices,
+            devices: e.devices.into_iter().map(Into::into).collect(),
             revision: e.revision,
         };
         match existing {

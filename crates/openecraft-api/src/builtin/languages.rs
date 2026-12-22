@@ -78,6 +78,15 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: |c, a| missing_words(c.project(), a),
     },
     CtxSpec {
+        name: "suggest_translations",
+        help: tr_const!("Lists the lines of the project and system dictionaries that match a typed text, with their translations into the target languages"),
+        params: &[
+            param("text", Kind::Str, tr_const!("Typed text")),
+            optional("limit", Kind::Int, tr_const!("Most lines to list (default 10)")),
+        ],
+        run: |c, a| suggest(c.project(), a),
+    },
+    CtxSpec {
         name: "take_system_translations",
         help: tr_const!("Copies the translations of the system dictionary into the project dictionary for the lines missing in a target language"),
         params: &[],
@@ -177,6 +186,16 @@ fn list_dictionary(prj: &Project, a: &Args) -> Result<Value, String> {
         })
         .collect();
     Ok(Value::Array(entries))
+}
+
+fn suggest(prj: &Project, a: &Args) -> Result<Value, String> {
+    let limit = usize::try_from(a.int("limit").unwrap_or(10)).unwrap_or(0);
+    Ok(Value::Array(
+        translation::suggestions(prj, a.req("text"), limit)
+            .into_iter()
+            .map(|s| json!({ "text": s.text, "translations": s.translations, "system": s.system }))
+            .collect(),
+    ))
 }
 
 /// The missing-word query of each target language (or of `language`).

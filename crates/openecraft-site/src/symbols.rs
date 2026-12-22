@@ -3,7 +3,8 @@
 //! the language of the page, its key, identifying letter and connection points, an
 //! overview that lists the categories, and a page for every symbol with its drawing
 //! to download as SVG, DXF and as a KiCad symbol ([`symbol_page`], in the required
-//! languages). The overview offers the whole library for KiCad ([`KICAD_LIBRARY`]).
+//! languages). The overview offers the whole library for KiCad ([`KICAD_LIBRARY`]). The page
+//! of a key shows its drawings in the other standards as well ([`other_drawings`]).
 
 use crate::frame::{attribute, escape, files, hero, shortened, File, Kind, Langs, Page, Place, DESCRIPTION};
 use openecraft_core::geom::p;
@@ -11,7 +12,7 @@ use openecraft_core::model::SymbolInst;
 use openecraft_core::render::{draw_symbol, Ink};
 use openecraft_core::dxf::drawing_dxf;
 use openecraft_core::svg::drawing_svg;
-use openecraft_core::symbols::{library, Category, SymbolDef};
+use openecraft_core::symbols::{self as shipped, library, Category, SymbolDef};
 use openecraft_i18n::{decimal, tr, tr_fmt, Lang};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -141,6 +142,52 @@ pub fn kicad(def: &SymbolDef) -> String {
     openecraft_kicad::kicad::sym::export(&[def])
 }
 
+/// Another drawing of a key: the standard that holds it, the drawing and the page of the old
+/// key that names it, if there is one (`nfpa_coil`, `ch_term`).
+#[derive(Clone, Copy, Debug)]
+pub struct Other {
+    pub standard: &'static str,
+    pub def: &'static SymbolDef,
+    pub page: Option<&'static SymbolDef>,
+}
+
+/// The drawings of the key of `def` in the standards after the first one that draws it, as a
+/// project's list of standards gives them (`symbols::drawing`); none for an old key.
+pub fn other_drawings(def: &SymbolDef) -> Vec<Other> {
+    if shipped::alias(def.key).is_some() {
+        return Vec::new();
+    }
+    shipped::standards_of(def.key)
+        .into_iter()
+        .skip(1)
+        .filter_map(|standard| {
+            let (standard, other) = shipped::drawing(standard, def.key)?;
+            let page = shipped::aliases().iter().find(|a| a.standard == standard && a.key == def.key).and_then(|a| shipped::builtin(a.alias));
+            Some(Other { standard, def: other, page })
+        })
+        .collect()
+}
+
+/// The file below [`FOLDER`] of an other drawing: that of its old key, else one in the folder of
+/// its standard.
+pub fn other_drawing_file(other: &Other) -> String {
+    match other.page {
+        Some(page) => drawing_file(page),
+        None => drawing_file(other.def).replacen("art/", &format!("art/{}/", other.standard), 1),
+    }
+}
+
+/// The name of a shipped standard on a page.
+pub fn standard_title(standard: &str) -> String {
+    match standard {
+        "iec" => "IEC 60617".to_string(),
+        "nfpa" => Category::Nfpa.title().to_string(),
+        "ch" => Category::Ch.title().to_string(),
+        "general" => tr("General").to_string(),
+        other => other.to_uppercase(),
+    }
+}
+
 fn card(def: &SymbolDef, place: Place) -> String {
     let name = tr(def.name);
     let mut facts = format!("<dt>{}</dt><dd><code>{}</code></dd>", escape(tr("Key")), escape(def.key));
@@ -235,6 +282,10 @@ pub fn symbol_page(def: &SymbolDef, lang: Lang) -> Page {
     let (w, h) = (def.bounds.max.x - def.bounds.min.x, def.bounds.max.y - def.bounds.min.y);
     facts.push_str(&format!("<dt>{}</dt><dd>{} × {} mm</dd>", escape(tr("Size")), decimal(w as f64, 1), decimal(h as f64, 1)));
     facts.push_str(&format!("<dt>{}</dt><dd><a href=\"{}\">{}</a></dd>", escape(tr("Category")), place.to(&format!("{FOLDER}/{}/", slug(def.category))), escape(category)));
+    let drawings = other_drawings(def);
+    if let (false, Some(first)) = (drawings.is_empty(), shipped::standards_of(def.key).first()) {
+        facts.push_str(&format!("<dt>{}</dt><dd>{}</dd>", escape(tr("Standard")), escape(&standard_title(first))));
+    }
     main.push_str(&format!(
         "\n<section class=\"band\">\n    <h2>{}</h2>\n    <div class=\"symbol-sheet\">\n        <div class=\"symbol-art\"><img src=\"{svg}\" alt=\"{}\" /></div>\n        <dl>{facts}</dl>\n    </div>\n    <p class=\"text\">{}</p>\n    <p class=\"fine\">{}</p>\n</section>\n",
         escape(tr("Drawing and data")),
@@ -242,6 +293,28 @@ pub fn symbol_page(def: &SymbolDef, lang: Lang) -> Page {
         escape(tr("In OpenECraft the symbol is placed from the Insert center and wired on the page; with a part it becomes a device of the reports and the checks.")),
         escape(tr("The drawing is in millimetres, as on a schematic page. The symbols of OpenECraft are free to use, also in commercial documents.")),
     ));
+    if !drawings.is_empty() {
+        main.push_str(&format!(
+            "\n<section class=\"band\">\n    <h2>{}</h2>\n    <p class=\"sub\">{}</p>\n    <div class=\"cards symbols\">\n",
+            escape(tr("In other standards")),
+            escape(tr("A project draws the symbol as the first standard of its list draws it: the key, the connection points and the function stay the same.")),
+        ));
+        for other in &drawings {
+            let src = place.file(&format!("{FOLDER}/{}", other_drawing_file(other)));
+            let href = other.page.map_or_else(|| src.clone(), |page| place.to(&format!("{FOLDER}/{}/", symbol_slug(page))));
+            let mut facts = format!("<dt>{}</dt><dd>{}</dd>", escape(tr("Name")), escape(tr(other.def.name)));
+            if !other.def.letter.is_empty() {
+                facts.push_str(&format!("<dt>{}</dt><dd>{}</dd>", escape(tr("Identifying letter")), escape(other.def.letter)));
+            }
+            main.push_str(&format!(
+                "        <article class=\"card symbol\" id=\"{id}\"><a class=\"symbol-art\" href=\"{href}\"><img loading=\"lazy\" src=\"{src}\" alt=\"{alt}\" /></a><h3><a href=\"{href}\">{title}</a></h3><dl>{facts}</dl></article>\n",
+                id = attribute(other.standard),
+                alt = attribute(&tr_fmt!("Symbol: {}", tr(other.def.name))),
+                title = escape(&standard_title(other.standard)),
+            ));
+        }
+        main.push_str("    </div>\n</section>\n");
+    }
     let others: Vec<&SymbolDef> = of(def.category).into_iter().filter(|other| other.key != def.key).collect();
     if !others.is_empty() {
         main.push_str(&format!("\n<section class=\"band\">\n    <h2>{}</h2>\n    <p class=\"symbol-links\">\n", escape(&tr_fmt!("More symbols of the category {}", category))));
@@ -319,6 +392,10 @@ pub fn site() -> Vec<File> {
             out.push(File::text(format!("{FOLDER}/{}", drawing_file(def)), drawing(def)));
             out.push(File::text(format!("{FOLDER}/{}", dxf_file(def)), dxf(def)));
             out.push(File::text(format!("{FOLDER}/{}", kicad_file(def)), kicad(def)));
+            // Another drawing named by no old key has no page of its own: its drawing beside the key's.
+            for other in other_drawings(def).into_iter().filter(|other| other.page.is_none()) {
+                out.push(File::text(format!("{FOLDER}/{}", other_drawing_file(&other)), drawing(other.def)));
+            }
             out.extend(files(Langs::Required, |lang| symbol_page(def, lang)));
         }
     }

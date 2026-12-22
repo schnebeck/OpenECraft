@@ -56,6 +56,9 @@ pub struct AppState {
     /// Dashboard shown or hidden by the start options (`--dashboard`); `None`: as the
     /// access settings say.
     pub dashboard: Option<bool>,
+    /// The server holds the shared parts of OpenECraft (`--shared-parts`): a part suggested or
+    /// imported as a catalog states its licence.
+    pub shared_parts: bool,
     /// The legal notice of the operator, shown by the web page.
     pub legal: Arc<openecraft_parts::legal::LegalNotice>,
     /// Checks the tokens of Cloudflare Access (`cloudflare_access` of the access settings).
@@ -84,6 +87,7 @@ impl AppState {
             registration: None,
             registrations: Arc::default(),
             dashboard: None,
+            shared_parts: false,
             compacting: Arc::default(),
             legal: Arc::default(),
             cloudflare,
@@ -112,6 +116,10 @@ impl AppState {
 
     pub fn with_dashboard(self, fixed: Option<bool>) -> AppState {
         AppState { dashboard: fixed, ..self }
+    }
+
+    pub fn with_shared_parts(self, shared_parts: bool) -> AppState {
+        AppState { shared_parts, ..self }
     }
 
     /// True if users may register themselves now.
@@ -409,6 +417,7 @@ async fn info(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<
         access,
         registration: state.registration_open(),
         dashboard: state.dashboard_shown(),
+        shared_parts: state.shared_parts,
     }))
 }
 
@@ -702,7 +711,7 @@ async fn import_parts(State(state): State<AppState>, headers: HeaderMap, body: S
     // parts folder is left out and named, the others are imported.
     let mut failed = Vec::new();
     let mut refused = std::collections::BTreeSet::new();
-    for (i, f) in file_findings(&parts, "").map_err(bad)? {
+    for (i, f) in parts_folder::check_unwritten(&parts).map_err(bad)? {
         refused.insert(i);
         failed.push(ImportFailure { number: f.number, file: String::new(), check: f.finding.check.into(), message: f.finding.message });
     }
@@ -710,15 +719,6 @@ async fn import_parts(State(state): State<AppState>, headers: HeaderMap, body: S
     let imported = store.put_parts(&user.name, parts)?.len();
     log::info!("imported {imported} parts, {} refused ({})", failed.len(), user.name);
     Ok(Json(ImportResult { imported, revision: store.revision, failed }))
-}
-
-/// The errors of the file checks of the quality gate ([`parts_folder::CHECKS`]) over `parts`
-/// written as a parts folder whose catalog has the licence `licence`, with the index of their part.
-fn file_findings(parts: &[Part], licence: &str) -> std::result::Result<Vec<(usize, parts_folder::FileFinding)>, String> {
-    Ok(parts_folder::check_unwritten(parts, licence)?
-        .into_iter()
-        .filter(|(_, f)| f.finding.severity == quality::Severity::Error && parts_folder::CHECKS.contains(&f.finding.check))
-        .collect())
 }
 
 /// The catalog `id` as a ZIP archive of its parts folder ([`crate::folder_zip::pack`]).
@@ -760,7 +760,7 @@ async fn import_catalog_zip(State(state): State<AppState>, headers: HeaderMap, P
     // A part that names no licence has the one of its catalog (decision 7): that of the archive's
     // catalog.json, else that of the stored catalog the part goes into.
     let stored_licence = store(&state).catalog(&id)?.map(|c| c.licence).unwrap_or_default();
-    let unpacked = crate::folder_zip::unpack(&body, &stored_licence).map_err(|e| bad(format!("invalid parts folder: {e}")))?;
+    let unpacked = crate::folder_zip::unpack(&body, &stored_licence, state.shared_parts).map_err(|e| bad(format!("invalid parts folder: {e}")))?;
     let mut store = store(&state);
     let catalog = match store.catalog(&id)? {
         Some(catalog) => {
@@ -1396,8 +1396,9 @@ fn suggested(part: Part) -> Part {
 }
 
 /// Whether the suggested `part` can be added: when it is suggested and again when it is
-/// approved, as the parts of the server change in between.
-fn check_suggestion(store: &Store, part: &Part) -> Result<()> {
+/// approved, as the parts of the server change in between. `shared`: the server holds the
+/// shared parts of OpenECraft, so the part needs a licence.
+fn check_suggestion(store: &Store, part: &Part, shared: bool) -> Result<()> {
     check_part(part)?;
     if store.get(&part.number)?.is_some() {
         return Err(AppError::new(StatusCode::CONFLICT, format!("part '{}' already exists", part.number)).code(error_codes::NAME_CONFLICT));
@@ -1414,9 +1415,9 @@ fn check_suggestion(store: &Store, part: &Part) -> Result<()> {
         "" => String::new(),
         id => store.catalog(id)?.map(|c| c.licence).unwrap_or_default(),
     };
-    let gated = Part { licence: if part.licence.trim().is_empty() { licence.clone() } else { part.licence.clone() }, ..part.clone() };
-    let mut problems = quality::problems(&gated, &store.manufacturers()?);
-    problems.extend(file_findings(std::slice::from_ref(part), &licence).map_err(bad)?.into_iter().map(|(_, f)| f.finding.message));
+    let gated = Part { licence: if part.licence.trim().is_empty() { licence } else { part.licence.clone() }, ..part.clone() };
+    let mut problems = quality::problems(&gated, &store.manufacturers()?, shared);
+    problems.extend(parts_folder::check_unwritten(std::slice::from_ref(part)).map_err(bad)?.into_iter().map(|(_, f)| f.finding.message));
     if !problems.is_empty() {
         return Err(bad(format!("part '{}': {}", part.number, problems.join("; "))));
     }
@@ -1447,11 +1448,11 @@ async fn add_submission(State(state): State<AppState>, headers: HeaderMap, Json(
     }
     match submission.kind {
         SubmissionKind::NewPart => {
-            if !submission.licence_confirmed {
+            if state.shared_parts && !submission.licence_confirmed {
                 return Err(bad("confirm that the data may be passed on under the stated licence"));
             }
             let part = suggested(std::mem::take(&mut submission.part));
-            check_suggestion(&store, &part)?;
+            check_suggestion(&store, &part, state.shared_parts)?;
             // Only the fields of a new part are kept.
             submission.number = part.number.clone();
             submission.reason.clear();
@@ -1492,7 +1493,7 @@ async fn approve_submission(State(state): State<AppState>, headers: HeaderMap, P
     match submission.kind {
         SubmissionKind::NewPart => {
             let part = submission.part.clone();
-            check_suggestion(&store, &part)?;
+            check_suggestion(&store, &part, state.shared_parts)?;
             check_catalog(&store, &admin, &access, &part, None)?;
             store.put_parts(&submission.user, vec![part])?;
         }

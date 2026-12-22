@@ -8,6 +8,7 @@
 
 use openecraft_dxf::dxf_import::{self, DxfImport, DxfOptions};
 use openecraft_core::model::Project;
+use acadrust::io::dwg::{checksum::magic_sequence, crc::crc32};
 use acadrust::io::dxf::code_page::{self, LegacyEncoding};
 use acadrust::objects::ObjectType;
 use acadrust::types::{DxfVersion, Handle};
@@ -28,7 +29,46 @@ pub fn is_dwg(bytes: &[u8]) -> bool {
 pub fn from_dxf(dxf: &str) -> Result<Vec<u8>, String> {
     let mut doc = DxfReader::from_reader(Cursor::new(dxf.as_bytes().to_vec())).and_then(|r| r.read()).map_err(|e| tr_fmt!("DWG export failed: {}", e))?;
     doc.version = VERSION;
-    DwgWriter::write_to_vec(&doc).map_err(|e| tr_fmt!("DWG export failed: {}", e))
+    written_dwg(&doc)
+}
+
+/// A drawing as a DWG file.
+fn written_dwg(doc: &CadDocument) -> Result<Vec<u8>, String> {
+    DwgWriter::write_to_vec(doc).map(with_second_header).map_err(|e| tr_fmt!("DWG export failed: {}", e))
+}
+
+/// Length of the encrypted file header of a drawing of AutoCAD 2004 and later: at 0x80
+/// and again at the end of the file, where its "second header address" points.
+const FILE_HEADER: usize = 0x6C;
+
+/// The empty system page header in front of the second copy of the file header.
+const EMPTY_PAGE: [u8; 20] = [0x3B, 0x0E, 0x63, 0x41, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0];
+
+/// The end of a drawing of AutoCAD 2004 and later as the ODA readers expect it (#1421):
+/// `acadrust` writes the second copy of the file header without the empty page header
+/// in front of it, which nanoCAD then reports as a drawing to repair. Inserts it and
+/// moves the address of the copy in both copies; other bytes are returned unchanged.
+fn with_second_header(mut dwg: Vec<u8>) -> Vec<u8> {
+    let magic = magic_sequence();
+    let xor = |bytes: &[u8]| bytes.iter().zip(magic).map(|(b, m)| b ^ m).collect::<Vec<u8>>();
+    let at = dwg.len().saturating_sub(FILE_HEADER);
+    if at < 0x100 + EMPTY_PAGE.len() || dwg[0x80..0x80 + FILE_HEADER] != dwg[at..] || dwg[at - EMPTY_PAGE.len()..at] == EMPTY_PAGE {
+        return dwg;
+    }
+    let mut header = xor(&dwg[at..]);
+    if !header.starts_with(b"AcFssFcAJMB\0") || header[0x34..0x3C] != (at as u64).to_le_bytes() {
+        return dwg;
+    }
+    header[0x34..0x3C].copy_from_slice(&((at + EMPTY_PAGE.len()) as u64).to_le_bytes());
+    header[0x68..].fill(0);
+    let crc = crc32(&header);
+    header[0x68..].copy_from_slice(&crc.to_le_bytes());
+    let header = xor(&header);
+    dwg[0x80..0x80 + FILE_HEADER].copy_from_slice(&header);
+    dwg.truncate(at);
+    dwg.extend_from_slice(&EMPTY_PAGE);
+    dwg.extend_from_slice(&header);
+    dwg
 }
 
 /// A DWG drawing as ASCII DXF text.
@@ -126,7 +166,7 @@ pub fn reference_drawing(prj: &Project, an: &openecraft_core::analysis::Analysis
 
 /// [`reference_drawing`] as a DWG file.
 pub fn reference_dwg(prj: &Project, an: &openecraft_core::analysis::Analysis, page: usize, id: u64, with_reference: bool, blocks: bool) -> Result<Vec<u8>, String> {
-    DwgWriter::write_to_vec(&reference_drawing(prj, an, page, id, with_reference, blocks)?).map_err(|e| tr_fmt!("DWG export failed: {}", e))
+    written_dwg(&reference_drawing(prj, an, page, id, with_reference, blocks)?)
 }
 
 /// [`pages_drawing`] as an ASCII DXF drawing of AutoCAD 2004.
@@ -136,7 +176,7 @@ pub fn pages_dxf_2004(prj: &Project, an: &openecraft_core::analysis::Analysis, p
 
 /// [`pages_drawing`] as a DWG drawing.
 pub fn pages_dwg_with(prj: &Project, an: &openecraft_core::analysis::Analysis, pages: &[usize], blocks: bool) -> Result<Vec<u8>, String> {
-    DwgWriter::write_to_vec(&pages_drawing(prj, an, pages, blocks)?).map_err(|e| tr_fmt!("DWG export failed: {}", e))
+    written_dwg(&pages_drawing(prj, an, pages, blocks)?)
 }
 
 /// An entity of another drawing, to be added to this one: without its handles.
@@ -285,7 +325,7 @@ pub fn ascii_dxf(doc: &CadDocument) -> Result<String, String> {
 
 /// [`sheets`] as a DWG drawing.
 pub fn sheets_dwg(prj: &Project, an: &openecraft_core::analysis::Analysis, pages: &[usize], blocks: bool) -> Result<Vec<u8>, String> {
-    DwgWriter::write_to_vec(&sheets(prj, an, pages, blocks)?).map_err(|e| tr_fmt!("DWG export failed: {}", e))
+    written_dwg(&sheets(prj, an, pages, blocks)?)
 }
 
 /// NC data of a sheet of an enclosure (face or leaf of the door) as DWG, like

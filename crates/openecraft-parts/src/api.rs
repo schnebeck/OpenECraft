@@ -158,6 +158,8 @@ pub struct ServerInfo {
     pub registration: bool,
     /// The dashboard is shown (`GET /api/v1/dashboard`).
     pub dashboard: bool,
+    /// The server holds the shared parts of OpenECraft: a suggested part states its licence.
+    pub shared_parts: bool,
 }
 
 impl ServerInfo {

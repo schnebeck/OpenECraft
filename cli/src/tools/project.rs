@@ -47,6 +47,13 @@ pub static TOOLS: &[Tool] = &[
         run: open_project,
     },
     Tool {
+        name: "open_shared_project",
+        help: tr_const!("Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy"),
+        params: &[param("name", Kind::Str, tr_const!("Name of the project on the project server")), DISCARD],
+        needs_project: false,
+        run: open_shared_project,
+    },
+    Tool {
         name: "import_project",
         help: tr_const!("Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path"),
         params: &[
@@ -190,6 +197,12 @@ fn open_project(s: &mut Session, a: &Args) -> Result<Value, String> {
     Ok(out)
 }
 
+fn open_shared_project(s: &mut Session, a: &Args) -> Result<Value, String> {
+    ensure_unsaved_ok(s, a)?;
+    s.open_shared(a.req("name"))?;
+    summary(s)
+}
+
 /// A project folder that looks like a copy made by hand of another one (`copy_of`, the
 /// manifest of the other), added to an answer with what to do about it (`copy_note`);
 /// an answer that is no object gets it on stderr. An MCP server confined to a folder
@@ -330,6 +343,10 @@ fn import_into(s: &mut Session, a: &Args) -> Result<Value, String> {
 fn save_project(s: &mut Session, a: &Args) -> Result<Value, String> {
     if a.flag("upgrade") {
         s.agree_upgrade();
+    }
+    // Another file than its own is a copy that leaves the project.
+    if a.str("path").is_some_and(|p| s.path.as_deref() != Some(std::path::Path::new(p))) {
+        s.plugins.may_export()?;
     }
     let path = s.save(a.str("path"))?;
     let mut out = json!({ "path": path.display().to_string() });

@@ -954,7 +954,7 @@ pub fn device_size(prj: &Project, tag: &str) -> Option<DeviceSize> {
         .filter_map(|r| project_part(prj, &r.number).map(|pd| (pd, r.quantity())))
         .collect();
     let parts: Vec<(&crate::parts::Part, u32)> = parts.iter().map(|(pd, n)| (&**pd, *n)).collect();
-    let (main, [mw, mh, _]) = parts.iter().find_map(|(pd, _)| pd.size().map(|dims| (*pd, dims)))?;
+    let (main, [mw, mh, _]) = main_part(&parts)?;
     let length: f32 = crate::strips::strip_layout(prj, tag).iter().map(|e| e.width).sum();
     let w = if length > 0.0 { length } else { mw };
     Some(DeviceSize { tag: tag.into(), part: main.number.clone(), w, h: mh, d: strip_depth(&parts), from_part: true })
@@ -1027,6 +1027,16 @@ pub(crate) fn is_strip_part(main: &crate::parts::Part) -> bool {
     !main.functions.is_empty() && main.functions.iter().all(|f| f.kind == FnKind::Terminal)
 }
 
+/// The main part of a device among its parts, with its size: for a terminal strip (a
+/// terminal part among them, and every part with functions one) its first terminal
+/// part, wherever end brackets, end plates and other parts without functions stand in
+/// the list; otherwise the first part with a size.
+pub(crate) fn main_part<'p>(parts: &[(&'p crate::parts::Part, u32)]) -> Option<(&'p crate::parts::Part, [f32; 3])> {
+    let sized = || parts.iter().filter_map(|(p, _)| p.size().map(|s| (*p, s)));
+    let strip = parts.iter().all(|(p, _)| p.functions.is_empty() || is_strip_part(p));
+    strip.then(|| sized().find(|(p, _)| is_strip_part(p))).flatten().or_else(|| sized().next())
+}
+
 /// Depth of a terminal strip: its parts stand side by side on the rail, the deepest
 /// counts.
 pub(crate) fn strip_depth(parts: &[(&crate::parts::Part, u32)]) -> f32 {
@@ -1057,7 +1067,7 @@ pub fn locate<'a>(prj: &'a Project, tag: &str) -> Option<(usize, &'a PanelItem)>
     let direct = |t: &str| {
         prj.layout.find_device(t).or_else(|| prj.fluid.groups.iter().find(|g| g.members.iter().any(|m| m == t)).and_then(|g| prj.layout.find_device(&g.tag)))
     };
-    direct(tag).or_else(|| crate::electrofluid::fluid_devices_of(prj, tag).into_iter().find_map(|f| direct(f)))
+    direct(tag).or_else(|| crate::electrofluid::fluid_devices_of(prj, tag).into_iter().find_map(direct))
 }
 
 /// Resolve a terminal by its designation, with legacy whole-strip placement as a
@@ -1090,10 +1100,11 @@ pub fn locate_symbol<'a>(prj:&'a Project,s:&crate::model::SymbolInst)->Option<(u
 /// (e.g. motors in the field) are not listed, nor members of a placed group and coils
 /// on a placed valve.
 pub fn devices_to_place(prj: &Project) -> Vec<DeviceSize> {
-    let groups = prj.fluid.groups.iter().map(|g| &g.tag).filter(|t| !t.is_empty() && !prj.devices.contains_key(*t));
+    let groups = prj.fluid.groups.iter().map(|g| g.tag.as_str()).filter(|t| !t.is_empty() && !prj.devices.contains_key(*t));
     let mut v: Vec<DeviceSize> = prj
         .devices
         .keys()
+        .map(String::as_str)
         .chain(groups)
         .filter(|t| locate(prj, t).is_none())
         .filter(|t| !prj.fluid.groups.iter().any(|g| g.tag == **t && g.members.iter().any(|m| prj.layout.find_device(m).is_some())))

@@ -156,8 +156,9 @@ pub fn structure_tree<T>(prj: &Project, groups: Vec<(String, Vec<T>)>) -> Vec<No
                 Some(p) => p,
                 None => {
                     let desc = prj.structures.entry(step.aspect, &step.id).map(|e| e.description.as_str()).filter(|d| !d.is_empty());
-                    let title = desc.map_or_else(|| step.label.clone(), |d| format!("{}  {d}", step.label));
-                    level.push(Node { structure: step.structure, label: step.label, title, items: Vec::new(), children: Vec::new() });
+                    let label = prj.structures.notation.label(step.aspect, &step.label);
+                    let title = desc.map_or_else(|| label.clone(), |d| format!("{label}  {d}"));
+                    level.push(Node { structure: step.structure, label, title, items: Vec::new(), children: Vec::new() });
                     level.len() - 1
                 }
             };
@@ -172,13 +173,9 @@ pub fn structure_tree<T>(prj: &Project, groups: Vec<(String, Vec<T>)>) -> Vec<No
 }
 
 /// The name of a device in a list grouped by structure: without the structure when
-/// the list has groups.
-pub fn device_title(tag: &str, structured: bool) -> String {
-    if structured {
-        Dt::parse(tag).name
-    } else {
-        tag.to_string()
-    }
+/// the list has groups; in the notation of the project.
+pub fn device_title(prj: &Project, tag: &str, structured: bool) -> String {
+    prj.structures.notation.show(&if structured { Dt::parse(tag).name } else { tag.to_string() })
 }
 
 /// How a device is shown at a place.
@@ -346,7 +343,7 @@ fn device_view(prj: &Project, idx: &Index, lang: Lang) -> Vec<DeviceGroupView> {
                 })
                 .map(|tag| DeviceView {
                     tag: tag.clone(),
-                    title: device_title(tag, node.structured),
+                    title: device_title(prj, tag, node.structured),
                     places: places(prj, &idx.devices[tag]).iter().map(|p| PlaceView { page: prj.pages[p.loc.page].id, text: p.text(|t| translate(t, lang)) }).collect(),
                 })
                 .collect();

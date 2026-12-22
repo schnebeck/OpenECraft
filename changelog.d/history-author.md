@@ -1,0 +1,1 @@
+- **Author in the project history:** every change kept in the history of a project folder names its author: the identity set in the editor (Settings › General), else the login name, or `--author` of a command line run. `project_history --author` lists the changes of one author. Changes kept before have none and still read.

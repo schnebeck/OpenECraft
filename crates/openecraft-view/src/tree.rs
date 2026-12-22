@@ -3,6 +3,7 @@
 //! by the inputs and a work area and groups them level by level, running none. The titles and
 //! cells of rows are made one by one for those shown ([`row_title`], [`cells`]).
 
+use crate::messages::{comment_rows, issue_rows, CommentRow, IssueRow};
 use crate::project::{device_title, sort_groups, structure_tree, Node};
 use openecraft_core::analysis::Analysis;
 use openecraft_core::block_format::{self, compare, describe, evaluate_text, ERROR_TEXT};
@@ -23,12 +24,69 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row {
     pub object: Object,
-    /// What the row of a numbering unit shows and leads to (root `wire_unit`).
-    pub unit: Option<Box<WireUnit>>,
+    /// What a row of a numbering unit, a message or a comment shows and leads to.
+    pub item: Option<Box<Item>>,
     /// The group keys of each level; several only for further designations, the own one first.
     keys: Vec<Vec<String>>,
     /// The texts of each input, lower case.
     search: Vec<Vec<String>>,
+}
+
+/// What a row of a kind outside the properties of the project carries: its names are read without
+/// the interpreter.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Item {
+    /// Root `wire_unit`.
+    Unit(WireUnit),
+    /// Root `issue`.
+    Issue(IssueRow),
+    /// Root `comment`.
+    Comment(CommentRow),
+}
+
+impl Item {
+    /// The value of one of its names ([`WIRE_NAMES`], [`crate::ISSUE_NAMES`], [`crate::COMMENT_NAMES`]).
+    fn value(&self, text: &str) -> Option<Value> {
+        match self {
+            Item::Unit(u) => u.value(text),
+            Item::Issue(i) => i.value(text),
+            Item::Comment(c) => c.value(text),
+        }
+    }
+
+    fn title(&self) -> String {
+        match self {
+            Item::Unit(u) => u.title(),
+            Item::Issue(i) => i.issue.message(),
+            Item::Comment(c) => c.title(),
+        }
+    }
+}
+
+impl Row {
+    /// The numbering unit of a row of the root `wire_unit`.
+    pub fn unit(&self) -> Option<&WireUnit> {
+        match self.item.as_deref() {
+            Some(Item::Unit(u)) => Some(u),
+            _ => None,
+        }
+    }
+
+    /// The message of a row of the root `issue`.
+    pub fn issue(&self) -> Option<&IssueRow> {
+        match self.item.as_deref() {
+            Some(Item::Issue(i)) => Some(i),
+            _ => None,
+        }
+    }
+
+    /// The comment of a row of the root `comment`.
+    pub fn comment(&self) -> Option<&CommentRow> {
+        match self.item.as_deref() {
+            Some(Item::Comment(c)) => Some(c),
+            _ => None,
+        }
+    }
 }
 
 /// A numbering unit of the connections (root `wire_unit`, `wirenum::units`) with the texts its row
@@ -150,7 +208,7 @@ impl TreeNode {
 
 /// Refuses a definition that no view can show, with the reason.
 pub fn check(def: &ViewDef) -> Result<(), String> {
-    if !matches!(def.root, ReportRoot::Device | ReportRoot::Page | ReportRoot::Cable | ReportRoot::WireUnit) {
+    if !matches!(def.root, ReportRoot::Device | ReportRoot::Page | ReportRoot::Cable | ReportRoot::WireUnit | ReportRoot::Issue | ReportRoot::Comment) {
         return Err(tr("A view cannot list this kind of object yet").into());
     }
     let of_pages = |by: &LevelKey| matches!(by, LevelKey::PageTree | LevelKey::Section | LevelKey::PanelLayout);
@@ -234,25 +292,38 @@ pub fn rows(prj: &Project, idx: &Index, def: &ViewDef) -> Result<ViewRows, Strin
     rows_in(prj, idx, None, def)
 }
 
-/// Whether the rows of the view come from an analysis of the project: the numbering units.
+/// Whether the rows of the view come from an analysis of the project: the numbering units and the
+/// messages of its check ([`Analysis::issues`]).
 pub fn needs_analysis(def: &ViewDef) -> bool {
-    def.root == ReportRoot::WireUnit
+    matches!(def.root, ReportRoot::WireUnit | ReportRoot::Issue)
 }
 
-/// [`rows`] with the analysis `an` of `prj`, which a view of numbering units needs.
+/// [`rows`] with the analysis `an` of `prj`, which a view of numbering units or messages needs.
 pub fn rows_in(prj: &Project, idx: &Index, an: Option<&Analysis>, def: &ViewDef) -> Result<ViewRows, String> {
+    rows_with(prj, idx, an, &HashMap::new(), def)
+}
+
+/// [`rows_in`] with the titles of the checks by their names (`checks`), which a message shows and
+/// is found by; a check without one shows its name.
+pub fn rows_with(prj: &Project, idx: &Index, an: Option<&Analysis>, checks: &HashMap<String, String>, def: &ViewDef) -> Result<ViewRows, String> {
     check(def)?;
-    let objects: Vec<(Object, Option<Box<WireUnit>>)> = match def.root {
+    let item = |i: Item| Some(Box::new(i));
+    let objects: Vec<(Object, Option<Box<Item>>)> = match def.root {
         ReportRoot::WireUnit => {
             let an = an.ok_or_else(|| tr("A view of numbering units needs the analysis of the project").to_string())?;
-            wire_units(prj, an).into_iter().map(|u| (Object::Wire(u.wires[0].1), Some(Box::new(u)))).collect()
+            wire_units(prj, an).into_iter().map(|u| (Object::Wire(u.wires[0].1), item(Item::Unit(u)))).collect()
         }
+        ReportRoot::Issue => {
+            let an = an.ok_or_else(|| tr("A view of messages needs the check of the project").to_string())?;
+            issue_rows(prj, &an.issues, checks).into_iter().map(|i| (Object::Issue(i.issue.finding_key()), item(Item::Issue(i)))).collect()
+        }
+        ReportRoot::Comment => comment_rows(prj).into_iter().map(|c| (Object::Comment(c.id), item(Item::Comment(c)))).collect(),
         ReportRoot::Cable => prj.cables.iter().map(|c| (Object::Cable(c.tag.clone()), None)).collect(),
         ReportRoot::Page => prj.pages.iter().map(|p| (Object::Page(p.id), None)).collect(),
         _ => idx.sorted_tags().into_iter().map(|t| (Object::Device(t.clone()), None)).collect(),
     };
     let mut error = None;
-    let mut sorted: Vec<(Row, Vec<Value>)> = objects.into_iter().filter_map(|(object, unit)| row(prj, def, object, unit, &mut error)).collect();
+    let mut sorted: Vec<(Row, Vec<Value>)> = objects.into_iter().filter_map(|(object, item)| row(prj, def, object, item, &mut error)).collect();
     sorted.sort_by(|a, b| {
         let mut orders = def.sorts.iter().zip(a.1.iter().zip(&b.1)).map(|(s, (x, y))| if s.descending { compare(y, x) } else { compare(x, y) });
         orders.find(|o| o.is_ne()).unwrap_or(Ordering::Equal)
@@ -262,9 +333,9 @@ pub fn rows_in(prj: &Project, idx: &Index, an: Option<&Analysis>, def: &ViewDef)
 
 /// The row of `object` with its sort values; none when the filter leaves it out. The first failure
 /// of a format goes to `error`.
-fn row(prj: &Project, def: &ViewDef, object: Object, unit: Option<Box<WireUnit>>, error: &mut Option<String>) -> Option<(Row, Vec<Value>)> {
+fn row(prj: &Project, def: &ViewDef, object: Object, item: Option<Box<Item>>, error: &mut Option<String>) -> Option<(Row, Vec<Value>)> {
     let mut read = |object: &Object, text: &str| -> Value {
-        let v = unit.as_ref().and_then(|u| u.value(text)).unwrap_or_else(|| value(prj, object, text));
+        let v = item.as_ref().and_then(|u| u.value(text)).unwrap_or_else(|| value(prj, object, text));
         if let (Value::Error(message), None) = (&v, &*error) {
             *error = Some(message.clone());
         }
@@ -294,7 +365,7 @@ fn row(prj: &Project, def: &ViewDef, object: Object, unit: Option<Box<WireUnit>>
     };
     let search = def.inputs.iter().map(|i| i.of.iter().map(&mut text).collect()).collect();
     let by = def.sorts.iter().map(|s| read(&object, &s.format)).collect();
-    Some((Row { object, unit, keys, search }, by))
+    Some((Row { object, item, keys, search }, by))
 }
 
 /// Whether a row of the view reads nothing but its device's tag and row of the device table (and
@@ -515,11 +586,11 @@ pub fn row_title(prj: &Project, def: &ViewDef, row: &Row, structured: bool) -> S
     if !def.leaf.trim().is_empty() {
         return shown(value_of(prj, row, &def.leaf));
     }
-    if let Some(unit) = &row.unit {
-        return unit.title();
+    if let Some(item) = &row.item {
+        return item.title();
     }
     match &row.object {
-        Object::Device(tag) => device_title(tag, structured),
+        Object::Device(tag) => device_title(prj, tag, structured),
         other => other.title(prj),
     }
 }
@@ -529,17 +600,21 @@ pub fn cells(prj: &Project, def: &ViewDef, row: &Row) -> Vec<String> {
     def.columns.iter().map(|c| if c.format.trim().is_empty() { String::new() } else { shown(value_of(prj, row, &c.format)) }).collect()
 }
 
-/// The value of a format at a row: the names of a numbering unit from the unit ([`WIRE_NAMES`]).
+/// The value of a format at a row: the names of a numbering unit, a message or a comment from its
+/// [`Item`].
 fn value_of(prj: &Project, row: &Row, text: &str) -> Value {
-    row.unit.as_ref().and_then(|u| u.value(text)).unwrap_or_else(|| value(prj, &row.object, text))
+    row.item.as_ref().and_then(|u| u.value(text)).unwrap_or_else(|| value(prj, &row.object, text))
 }
 
 /// The place a row leads to, as page and item: the first main function of a device, else its
 /// first auxiliary or other one, its first overview symbol or device box; the first wire of a
-/// numbering unit; the first core of a cable.
+/// numbering unit; the first core of a cable; the target of a message.
 pub fn target(idx: &Index, row: &Row) -> Option<(usize, u64)> {
-    if let Some(unit) = &row.unit {
-        return unit.wires.first().copied();
+    match row.item.as_deref() {
+        Some(Item::Unit(unit)) => return unit.wires.first().copied(),
+        Some(Item::Issue(i)) => return i.issue.target,
+        Some(Item::Comment(_)) => return None,
+        None => {}
     }
     let tag = match &row.object {
         Object::Device(tag) => tag,

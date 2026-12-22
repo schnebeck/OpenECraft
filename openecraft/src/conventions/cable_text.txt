@@ -1,10 +1,8 @@
 # Assignments `x.cable = …`, borrows `&mut x.cable` and `x.cable.clear()` outside tests, per file (checked by openecraft/src/conventions/tests.rs; the counts may only fall).
-# The cable of a wire, a connection definition and a cable definition is set with `set_cable` (plan 2.2b PR 3); what is left
-# are the setters themselves, the side tables of the next pull request (routes, accessories, bus connections) and the field editor's own state.
-crates/openecraft-design/src/ops.rs 2
-crates/openecraft-design/src/plc_hw.rs 1
+# The cable of a wire, a connection definition and a cable definition is set with `set_cable` (plan 2.2b PR 3), that of a
+# bus connection, a field route and a cable accessory with `CableText::set` (PR 4); what is left are the setters themselves
+# and the field editor's own state.
 crates/openecraft-model/src/identity.rs 6
 crates/openecraft-model/src/model.rs 3
-crates/openecraft-model/src/model/field.rs 2
-crates/openecraft-model/src/structure/tag_fields.rs 9
-openecraft/src/app/field_ui.rs 4
+crates/openecraft-model/src/structure/tag_fields.rs 6
+openecraft/src/app/field_ui.rs 3

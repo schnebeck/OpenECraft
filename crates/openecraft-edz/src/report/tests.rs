@@ -80,6 +80,23 @@ fn the_facts_of_a_part_list_what_it_got() {
 }
 
 #[test]
+fn the_facts_count_accessories_required_ones_and_components() {
+    let part = Part {
+        number: "A.2".into(),
+        accessories: vec!["A.SUP".into(), "A.AUX".into()],
+        required_accessories: vec!["A.SUP".into()],
+        components: vec![openecraft_parts::Component { number: "A.C".into(), quantity: 2.0 }],
+        ..Default::default()
+    };
+    let facts = PartFacts::of(&part, Kind::EplanXml, &no_front_views());
+    assert_eq!(facts.items[2..], [Item::Accessories(2), Item::RequiredAccessories(1), Item::Components(1)]);
+    assert_eq!(Item::RequiredAccessories(1).text(), "Required accessories: 1");
+    // Without required ones there is no line for them.
+    let optional = Part { required_accessories: Vec::new(), ..part };
+    assert!(!PartFacts::of(&optional, Kind::EplanXml, &no_front_views()).items.iter().any(|i| matches!(i, Item::RequiredAccessories(_))));
+}
+
+#[test]
 fn a_macro_the_file_lacks_is_a_problem_of_eplan_data_only() {
     let part = Part { number: "A.1".into(), eplan_macro: r"$(MD_MACROS)\Vendor\A1.ema".into(), ..Default::default() };
     assert_eq!(PartFacts::of(&part, Kind::EplanXml, &no_front_views()).problems, [Problem::MacroMissing("A1.ema".into())]);

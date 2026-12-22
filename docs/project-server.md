@@ -210,6 +210,19 @@ As a container: `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKE
   the project, a dialog offers to retry, to
   sign in, to choose another project or to go on with the local copy; unsaved changes
   of the copy are saved or discarded first, never overwritten silently.
+- **Folders**: the projects of the server are sorted in folders and subfolders that
+  all users and clients share (`folders.json` in the data directory). In the
+  *Project server* pane, *New folder…* makes a folder at the top level and the menu of a
+  folder makes one in it (*New folder in it…*), renames it (*Rename folder…*, which
+  also moves it with what it holds) or deletes it (*Delete folder*, only once no project
+  is left in it or its subfolders). A project is moved by dragging it onto a folder or
+  onto *Top level*, or with *Move to* in its menu; a folder is dragged the same way.
+  Folders open and close with a click, and the search field searches all folders
+  (folder names included). The welcome page and the web page show the folders too.
+  Changing the folders needs the right to create projects on the whole server, moving
+  a project the right to edit its project data; the access rights of the projects stay
+  as they are, and a copy lies beside its original. Projects of earlier versions are at
+  the top level.
 - REST API (`/api/v1`): `GET /info` (name, version and the number of projects the
   caller may see; answered without token too), `GET|POST /projects` (`POST` needs the
   `project`), `GET|PUT|DELETE /projects/{name}`,
@@ -222,6 +235,10 @@ As a container: `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKE
   `revision` the source must still have – `412` otherwise –, its `info` and `records`;
   needs the right to view the source and to create the new name, answers like opening
   a project),
+  `PUT /projects/{name}/folder` (`folder`: moves the project, empty for the top level),
+  `GET|POST /folders`, `POST /folders/rename` (`from`, `to`), `POST /folders/delete`
+  (`path`; `POST /folders` takes the `path` of the new folder, folders separated by `/`;
+  all answer with the `folders` of the server, `FolderList`),
   `GET|PUT /projects/{name}/inspection?lang=de` (the inspection and test report as
   saved: the data of the report, the visual inspection, the circuits with the data of
   the schematic, their limits, results and verdicts, and the verdict of the report,

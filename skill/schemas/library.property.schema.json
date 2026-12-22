@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "format": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "id": {
+      "type": "string"
+    },
+    "item": {
+      "properties": {
+        "class": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "format": {
+          "properties": {
+            "bindings": {
+              "items": {
+                "properties": {
+                  "end": {
+                    "type": "number"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "start": {
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "text": {
+              "type": "string"
+            },
+            "version": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "group": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "override_levels": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "type": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "unit_group": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "key": {
+      "type": "string"
+    },
+    "kind": {
+      "const": "property"
+    },
+    "name": {
+      "type": "string"
+    },
+    "standard": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "standard",
+    "key",
+    "name",
+    "item"
+  ],
+  "title": "library.property",
+  "type": "object"
+}

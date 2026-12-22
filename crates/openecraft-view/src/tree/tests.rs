@@ -82,7 +82,7 @@ fn navigator_lines(nodes: &[Node<&String>]) -> Vec<String> {
     let mut out = Vec::new();
     for n in nodes {
         out.push(format!("1:{}", n.structure));
-        out.extend(n.items.iter().map(|t| format!("  {}", device_title(t, true))));
+        out.extend(n.items.iter().map(|t| format!("  {}", device_title(&Project::default(), t, true))));
         out.extend(navigator_lines(&n.children).into_iter().map(|l| format!("  {l}")));
     }
     out

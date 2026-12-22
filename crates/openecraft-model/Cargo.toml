@@ -5,11 +5,6 @@ edition = "2021"
 description = "The data model of an OpenECraft project: pages, symbols, devices, structure, properties, the object engine and the undo history; no UI, no analysis"
 license = "MIT OR Apache-2.0"
 
-[features]
-# The Rust tables the shipped symbol files were generated from (roadmap 3.32), for the
-# generator and the tests of openecraft-core.
-tables = []
-
 [dependencies]
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["raw_value"] }

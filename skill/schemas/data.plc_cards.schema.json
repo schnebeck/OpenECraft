@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": {
+    "properties": {
+      "description": {
+        "type": "string"
+      },
+      "rack": {
+        "type": "string"
+      },
+      "slot": {
+        "type": "string"
+      },
+      "start_byte": {
+        "type": "number"
+      }
+    },
+    "type": "object"
+  },
+  "minProperties": 1,
+  "title": "data.plc_cards",
+  "type": "object"
+}

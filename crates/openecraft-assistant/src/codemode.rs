@@ -82,9 +82,9 @@ impl CommandBridge for CheckedBatchBridge<'_, '_> {
             }
             let plugins = self.plugins;
             if eff == Effect::Read {
-                return self.batch.read(|prj| (t.run)(plugins, Some(prj), &Args(&args), &mut NoFiles));
+                return self.batch.read(|prj| output::run(t, plugins, Some(prj), &Args(&args), &mut NoFiles));
             }
-            return self.batch.step_change(t.name, |prj| (t.run)(plugins, Some(prj), &Args(&args), &mut NoFiles));
+            return self.batch.step_change(self.plugins, t.name, |prj| output::run(t, plugins, Some(prj), &Args(&args), &mut NoFiles));
         }
 
         if let Some(t) = output::HOSTED.iter().find(|t| t.name == name) {
@@ -102,13 +102,13 @@ impl CommandBridge for CheckedBatchBridge<'_, '_> {
                 }
                 "set_project_info" => {
                     let logo = a.str("logo").map(|_| None);
-                    self.batch.step_change(t.name, |prj| output::set_project_info(prj, &a, logo.clone()).map(|_| Value::Null))
+                    self.batch.step_change(self.plugins, t.name, |prj| output::set_project_info(prj, &a, logo.clone()).map(|_| Value::Null))
                 }
                 "assign_part" => {
                     let (prj, number) = (self.batch.project(), a.req("number"));
                     devices::check_tag(prj, a.req("tag"))?;
                     let part = devices::find_part(prj, number).ok_or_else(|| devices::unknown_part(Some(prj), number, None))?;
-                    self.batch.step_change(t.name, |prj| devices::assign_part(prj, part.clone(), &a))
+                    self.batch.step_change(self.plugins, t.name, |prj| devices::assign_part(prj, part.clone(), &a))
                 }
                 _ => Err(coded(ErrorKind::Refused, format!("{name} cannot be called inside run_code"))),
             };

@@ -84,8 +84,10 @@ fn the_site_has_the_pages_and_the_drawings() {
     let paths: BTreeSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
     assert_eq!(paths.len(), files.len());
     // The overview and the categories in every language, the library for KiCad; of
-    // every symbol two drawings, its KiCad symbol and a page in the required languages.
-    assert_eq!(files.len(), (categories().len() + 1) * Lang::ALL.len() + 1 + library().len() * (3 + Lang::REQUIRED.len()));
+    // every symbol two drawings, its KiCad symbol and a page in the required languages; the
+    // other drawings of a key without a page of their own.
+    let unnamed: usize = library().iter().map(|def| other_drawings(def).iter().filter(|other| other.page.is_none()).count()).sum();
+    assert_eq!(files.len(), (categories().len() + 1) * Lang::ALL.len() + 1 + library().len() * (3 + Lang::REQUIRED.len()) + unnamed);
     for path in ["symbols/index.html", "symbols/de.html", "symbols/contacts/index.html", "symbols/contacts/ko.html", "symbols/art/no.svg", "symbols/art/no.dxf", "symbols/art/no.kicad_sym", "symbols/kicad/OpenECraft.kicad_sym", "symbols/no-contact/index.html", "symbols/no-contact/es.html"] {
         assert!(paths.contains(path), "{path}");
     }
@@ -162,5 +164,43 @@ fn every_symbol_page_has_a_title_and_a_description_search_engines_show_whole() {
                 assert!(titles.insert(page.title.clone()), "{}: {} twice", lang.code(), page.title);
             }
         });
+    }
+}
+
+/// The page of a key shows its drawings in the other standards (3.32 PR 5), each linked to the
+/// page of the old key that names it; an old key shows none.
+#[test]
+fn a_symbol_page_shows_the_drawings_of_its_key_in_the_other_standards() {
+    let coil = library().iter().find(|def| def.key == "coil").unwrap();
+    let others = other_drawings(coil);
+    assert_eq!(others.iter().map(|o| o.standard).collect::<Vec<_>>(), ["nfpa"]);
+    let nfpa = others[0].page.expect("nfpa_coil names it");
+    assert_eq!(nfpa.key, "nfpa_coil");
+    assert_eq!(other_drawing_file(&others[0]), "art/nfpa_coil.svg");
+    let english = openecraft_i18n::with_lang(Lang::En, || symbol_page(coil, Lang::En));
+    let section = english.main.split("<h2>In other standards</h2>").nth(1).expect("the section").split("</section>").next().unwrap();
+    assert!(section.contains("src=\"../../symbols/art/nfpa_coil.svg\""), "{section}");
+    assert!(section.contains(&format!("href=\"../../symbols/{}/\"", symbol_slug(nfpa))), "{section}");
+    assert!(section.contains("<h3>") && section.contains(Category::Nfpa.title()));
+    assert!(english.main.contains("<dt>Standard</dt><dd>IEC 60617</dd>"));
+    let german = openecraft_i18n::with_lang(Lang::De, || symbol_page(coil, Lang::De));
+    assert!(german.main.contains("<h2>In anderen Normen</h2>"));
+    // The Swiss terminals, and a page without other drawings.
+    let term = library().iter().find(|def| def.key == "term").unwrap();
+    assert_eq!(other_drawings(term).iter().map(|o| (o.standard, o.page.map(|p| p.key))).collect::<Vec<_>>(), [("ch", Some("ch_term"))]);
+    let plain = library().iter().find(|def| def.key == "no_early").unwrap();
+    assert!(other_drawings(plain).is_empty());
+    assert!(!openecraft_i18n::with_lang(Lang::En, || symbol_page(plain, Lang::En)).main.contains("In other standards"));
+    assert!(other_drawings(nfpa).is_empty(), "an old key");
+    // A drawing no old key names lies in the folder of its standard, written by the site.
+    let unnamed = Other { page: None, ..others[0] };
+    assert_eq!(other_drawing_file(&unnamed), "art/nfpa/coil.svg");
+    assert_eq!(standard_title("acme"), "ACME");
+    // Every drawing a page shows is a file of the site.
+    let files: BTreeSet<String> = site().into_iter().map(|f| f.path).collect();
+    for def in library() {
+        for other in other_drawings(def) {
+            assert!(files.contains(&format!("{FOLDER}/{}", other_drawing_file(&other))), "{}: {}", def.key, other.standard);
+        }
     }
 }

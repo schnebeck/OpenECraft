@@ -54,6 +54,8 @@ impl Source {
 pub struct ImportPreviewUi {
     pub open: bool,
     pub source: Option<Source>,
+    /// The imports that read the file, to choose from when there are more than one.
+    pub mergers: Vec<Merger>,
     /// The values typed for the parameters of the import, one per parameter.
     pub texts: Vec<String>,
     /// The records of the file as the import read them with `read_with`, or why it cannot.
@@ -159,7 +161,15 @@ fn action_color(a: Action) -> Color32 {
 impl ImportPreviewUi {
     /// Shows the proposal of a file that finished loading.
     pub fn set_file(&mut self, merger: Merger, name: &str, bytes: Vec<u8>) {
-        self.set_source(Source { reader: Reader::Merger(merger), name: name.to_string(), bytes });
+        self.set_file_of(vec![merger], name, bytes);
+    }
+
+    /// Shows the proposal of a file read by the first of `mergers`; the others can be chosen
+    /// instead ([`ImportPreviewUi::choose_merger`]).
+    pub fn set_file_of(&mut self, mergers: Vec<Merger>, name: &str, bytes: Vec<u8>) {
+        let Some(first) = mergers.first().cloned() else { return };
+        self.set_source(Source { reader: Reader::Merger(first), name: name.to_string(), bytes });
+        self.mergers = mergers;
     }
 
     /// Shows what importing an AutomationML file would change in the PLC hardware.
@@ -167,10 +177,37 @@ impl ImportPreviewUi {
         self.set_source(Source { reader: Reader::AutomationMl, name: name.to_string(), bytes });
     }
 
+    /// Reads the file again with the import of the name among those that read it; the
+    /// parameters start empty and the rows are ticked as proposed again.
+    pub fn choose_merger(&mut self, name: &str) {
+        let Some(merger) = self.mergers.iter().find(|m| m.name == name).cloned() else { return };
+        let Some(src) = &mut self.source else { return };
+        if matches!(&src.reader, Reader::Merger(m) if m.name == name) {
+            return;
+        }
+        src.reader = Reader::Merger(merger);
+        self.texts = src.params().iter().map(|_| String::new()).collect();
+        self.draft = None;
+        self.read = None;
+        self.proposal = None;
+        self.dirty = true;
+        self.fresh = true;
+        self.checked.clear();
+    }
+
+    /// The name of the import the file is read with, if it is one of the registry.
+    pub fn merger_name(&self) -> Option<&str> {
+        match &self.source.as_ref()?.reader {
+            Reader::Merger(m) => Some(&m.name),
+            Reader::AutomationMl => None,
+        }
+    }
+
     fn set_source(&mut self, src: Source) {
         self.texts = src.params().iter().map(|_| String::new()).collect();
         self.scheme.clear();
         self.draft = None;
+        self.mergers.clear();
         self.source = Some(src);
         self.read = None;
         self.proposal = None;
@@ -330,6 +367,7 @@ pub fn import_preview_pane(session: &mut Session, st: &mut ImportPreviewUi, ui: 
     let mut out = ImportPreviewOut::default();
     let mut apply = false;
     let mut discard = false;
+    let mut chosen = None;
     openecraft_ui::ui_kit::toolbar(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             if icons::text_button(ui, Icon::FolderOpen, tr("File…")).clicked() {
@@ -337,10 +375,18 @@ pub fn import_preview_pane(session: &mut Session, st: &mut ImportPreviewUi, ui: 
             }
             if let Some(src) = &st.source {
                 ui.label(RichText::new(&src.name).strong());
-                ui.weak(src.title());
+                if st.mergers.len() > 1 {
+                    chosen = merger_choice(ui, &st.mergers, st.merger_name(), src.title());
+                } else {
+                    ui.weak(src.title());
+                }
             }
         });
     });
+    if let Some(name) = chosen {
+        st.choose_merger(&name);
+        st.refresh(session);
+    }
     let Some(src) = &st.source else {
         ui.weak(tr("Choose a file of another system, e.g. a device list, to see what importing it into the open project would change."));
         return out;
@@ -490,6 +536,22 @@ pub fn import_preview_pane(session: &mut Session, st: &mut ImportPreviewUi, ui: 
     out
 }
 
+/// The choice among the imports that read the file; gives the name of the one chosen.
+fn merger_choice(ui: &mut egui::Ui, mergers: &[Merger], current: Option<&str>, shown: String) -> Option<String> {
+    let mut chosen = None;
+    ui.label(tr("Read with"));
+    egui::ComboBox::from_id_salt("import_merger").selected_text(shown).show_ui(ui, |ui| {
+        for m in mergers {
+            if ui.selectable_label(current == Some(m.name.as_str()), text(&m.title).to_string()).clicked() {
+                chosen = Some(m.name.clone());
+            }
+        }
+    })
+    .response
+    .on_hover_text(tr("More than one import reads files of this kind: choose the one that fits the file"));
+    chosen
+}
+
 /// The choice of the import scheme and its editor; saves and removals go to `out`.
 fn scheme_bar(session: &mut Session, st: &mut ImportPreviewUi, ui: &mut egui::Ui, out: &mut ImportPreviewOut) {
     let mut chosen = None;
@@ -587,7 +649,7 @@ fn scheme_editor(ui: &mut egui::Ui, s: &mut ImportScheme, columns: &[String], st
     egui::ScrollArea::horizontal().id_salt("import_scheme_editor_scroll").auto_shrink([false, true]).show(ui, |ui| {
         egui::Grid::new("import_scheme_editor").num_columns(4).spacing([10.0, 4.0]).show(ui, |ui| {
             ui.label(tr("Name"));
-            ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(160.0));
+            ui.add(openecraft_ui::ui_kit::text_field(ui, &mut s.name, 160.0));
             ui.end_row();
             ui.label(tr("System"));
             ui.add(egui::TextEdit::singleline(&mut s.system).hint_text(tr("e.g. erp; empty: as the import says")).desired_width(160.0));

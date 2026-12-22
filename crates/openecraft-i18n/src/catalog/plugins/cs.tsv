@@ -164,7 +164,6 @@ Check the entire project whatever the scope says	Zkontrolovat celý projekt bez 
 Checks the panel layout: collisions, clearances (mounting, ventilation, EMC), service space, heights above the floor, collision classes, temperatures and manufacturability	Zkontroluje rozvržení rozváděče: kolize, odstupy (montážní, větrací, EMC), servisní prostor, výšky nad podlahou, třídy kolizí, teploty a vyrobitelnost
 Checks the project (errors, warnings, hints), or a part of it: pages, a structure node, a device or objects	Zkontroluje projekt (chyby, upozornění, tipy) nebo jeho část: stránky, uzel struktury, zařízení nebo objekty
 Checks the project and explains its errors and warnings	Zkontroluje projekt a vysvětlí jeho chyby a varování
-Chooses how the changes since a revision are marked on the pages and in the exports: the revision style by its name (empty: the built-in style) and the revision they are marked since (empty: the last released one). Without parameters it only reports the setting	Volí, jak se změny od revize označují na stránkách a v exportech: styl revize podle názvu (prázdné: vestavěný styl) a revizi, od které se označují (prázdné: poslední uvolněná). Bez parametrů jen oznámí nastavení
 Chooses how wire ends are terminated: bare, with a ferrule or a crimped terminal; at a connection point, at all connection points of a device or for one wire only	Volí zakončení konců vodičů: odizolované, s dutinkou nebo lisovaným okem; v připojovacím bodě, ve všech připojovacích bodech zařízení nebo jen pro jeden vodič
 Chosen value	Zvolená hodnota
 Class name	Název třídy
@@ -542,7 +541,6 @@ Interruption point {} is not vertical: its texts already run along the conductor
 Interruption points refer to: all (default), star, pairs or chain	Body přerušení odkazují na: all (výchozí), star, pairs nebo chain
 Invalid answer of the plugin: {}	Neplatná odpověď pluginu: {}
 Invalid form: {}	Neplatný formulář: {}
-Invalid item number: {}	Neplatné číslo položky: {}
 Invalid region type: {}	Neplatný typ oblasti: {}
 Invalid report definition: {}	Neplatná definice sestavy: {}
 Invalid title block elements: {}	Neplatné prvky rohového razítka: {}
@@ -1054,6 +1052,7 @@ Plugin id '{}' is not snake_case	ID pluginu '{}' není snake_case
 Plugin {} is loaded twice	Plugin {} je načten dvakrát
 Plugin {} needs a newer OpenECraft (API {})	Plugin {} vyžaduje novější OpenECraft (API {})
 Plugin {}: command {} needs no project but may change it; only a command with the effect read can run without a project	Plugin {}: příkaz {} nepotřebuje projekt, ale může ho změnit; bez projektu může běžet jen příkaz s účinkem read
+Plugin {}: command {} needs the right {}, which does not exist	Plugin {}: příkaz {} vyžaduje právo {}, které neexistuje
 Plugin {}: the name '{}' is invalid or already taken	Plugin {}: název '{}' je neplatný nebo již použitý
 Plugin {}: the ribbon button {} starts the command {}, which the plugin does not have	Plugin {}: tlačítko pásu karet {} spouští příkaz {}, který plugin nemá
 Plugin {}: the symbol key '{}' must start with user: and be its own	Plugin {}: klíč symbolu '{}' musí začínat user: a být vlastní
@@ -1430,7 +1429,7 @@ The counters this computer kept for the project, by client number	Čítače, kte
 The counting step must be at least 1	Krok číslování musí být alespoň 1
 The cross references (default: shown)	Křížové odkazy (výchozí: zobrazeny)
 The cycle time has to be between 1 and 10000 ms	Doba cyklu musí být mezi 1 a 10000 ms
-The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	Definice jako JSON s názvem (snake_case) a titulkem: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout nebo {\"format\": \"…\"}), leaf (titulek objektu jako formát), sorts (format, descending), columns (header, format, width) a inputs (name, label, of: prohledávané formáty)
+The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	Definice jako JSON s názvem (snake_case) a titulkem: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout nebo {\"format\": \"…\"}), leaf (titulek objektu jako formát), sorts (format, descending), columns (header, format, width) a inputs (name, label, of: prohledávané formáty)
 The definition as JSON with its name (snake_case) and title: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (a step of list_report_steps)	Definice jako JSON s názvem (snake_case) a titulkem: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip nebo strip_element), filter, each, sorts (format, descending) a columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (krok z list_report_steps)
 The definition as JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total	Definice jako JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip nebo strip_element), filter, each, sorts (format, descending) a columns (header, format, width, optional, aggregate, tags, device_links), groups, total
 The devices do not fit onto rail {}	Přístroje se nevejdou na lištu {}
@@ -1562,7 +1561,6 @@ Unknown insulation: {}	Neznámá izolace: {}
 Unknown jump style: {}	Neznámý styl přeskoku: {}
 Unknown jumper kind: {}	Neznámý druh propojky: {}
 Unknown jumping wire: {}	Neznámý přeskakující vodič: {}
-Unknown kind of library item: {}	Neznámý druh položky knihovny: {}
 Unknown kind of library item: {} (one of {})	Neznámý druh položky knihovny: {} (jeden z {})
 Unknown kind of mounting plane: {}	Neznámý druh montážní roviny: {}
 Unknown kind: {}	Neznámý druh: {}

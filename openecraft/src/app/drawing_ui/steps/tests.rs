@@ -534,3 +534,20 @@ fn a_region_value_is_one_step_of_update_region_and_checked_by_it() {
     one_step(&mut session, "update_region", |s| run(s, Step::RegionValue { page, id, key: "user.zone".into(), value: String::new() }));
     assert_eq!(value(&session), None);
 }
+
+#[test]
+fn a_suggestion_chosen_for_a_free_text_sets_it_and_takes_its_translations_in_one_step() {
+    let mut session = session();
+    let page = session.page;
+    edit(&mut session, |prj| {
+        prj.languages.targets = vec!["de".into()];
+        prj.pages[page].texts.push(TextItem { id: 777_002, text: "Ma".into(), ..Default::default() });
+    });
+    let before = session.prj.pages[page].texts.iter().find(|t| t.id == 777_002).unwrap().clone();
+    let after = TextItem { text: "Main switch".into(), ..before.clone() };
+    let chosen = openecraft_core::translation::Suggestion { text: "Main switch".into(), translations: [("de".to_string(), "Hauptschalter".to_string())].into(), system: true };
+    one_step(&mut session, "take_translation_suggestion", |s| run(s, Step::Suggestion { page, before: Object::Text(Box::new(before.clone())), after: Object::Text(Box::new(after.clone())), chosen: chosen.clone() }));
+    assert_eq!(session.prj.languages.lookup("Main switch", "de"), Some("Hauptschalter"));
+    assert_eq!(session.prj.pages[page].texts.iter().find(|t| t.id == 777_002).unwrap().text, "Main switch");
+    refused(&mut session, Step::Suggestion { page, before: Object::Text(Box::new(before)), after: Object::Text(Box::new(after)), chosen });
+}

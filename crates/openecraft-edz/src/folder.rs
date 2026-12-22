@@ -52,7 +52,7 @@ fn attribute_values<'a>(text: &'a str, name: &str) -> Vec<&'a str> {
     text.match_indices(&key).filter_map(|(i, _)| text[i + key.len()..].split('"').next()).filter(|v| !v.is_empty()).collect()
 }
 
-/// The connection point and drilling pattern documents the parts XML `text` refers to,
+/// The connection point, drilling pattern and accessory list documents the parts XML `text` refers to,
 /// also the further drilling patterns of its parts (`constructionPosition` names), from
 /// the XML files next to it named after a reference or a part (as in EDZ files:
 /// `SIE.LOGO.connectionpoints.xml`, `SIE.LOGO_71.5x90.construction.xml`).
@@ -76,6 +76,8 @@ fn companions_among(path: &Path, source: &str, candidates: impl FnOnce(&[String]
         refs.extend(attribute_values(source, reference).into_iter().map(|v| (v, definition)));
     }
     refs.extend(pattern_refs(source).into_iter().map(|n| (n, "P_PART_CONSTRUCTION_NAME")));
+    // Accessory lists (`<accessoryposition partnr>` names a list or a part).
+    refs.extend(accessory_refs(source).into_iter().map(|n| (n, "P_PART_ACCESSORYLIST_NAME")));
     if refs.is_empty() {
         return Vec::new();
     }
@@ -93,6 +95,12 @@ fn companions_among(path: &Path, source: &str, candidates: impl FnOnce(&[String]
         }
     }
     found
+}
+
+/// The names the accessory positions of an EPLAN parts XML text give (`<accessoryposition
+/// partnr="…">`): accessory lists or parts.
+fn accessory_refs(text: &str) -> Vec<&str> {
+    text.split("<accessoryposition").skip(1).filter_map(|tag| attribute_values(tag.split('>').next()?, " partnr").into_iter().next()).filter(|n| !n.trim().is_empty()).collect()
 }
 
 /// The names of the further drilling patterns the parts of an EPLAN parts XML text list
@@ -211,15 +219,24 @@ fn document_refs(text: &str) -> Vec<(String, String)> {
     root.descendants("part", &mut parts);
     let mut refs = Vec::new();
     for p in parts {
-        let Some(number) = p.attribute("P_ARTICLE_PARTNR").map(openecraft_parts::language_text) else { continue };
-        for (name, value) in p.attributes.iter().chain(p.all("variant").flat_map(|v| v.attributes.iter())) {
-            let reference = value.split('\n').next().unwrap_or_default().trim();
-            if name.starts_with("P_ARTICLE_EXTERNAL_DOCUMENT_") && reference.to_lowercase().starts_with("$(md_documents)") && !refs.iter().any(|(n, r)| *n == number && r == reference) {
-                refs.push((number.clone(), reference.to_string()));
+        for (variant, number) in variants(p) {
+            for (name, value) in p.attributes.iter().chain(variant.into_iter().flat_map(|v| v.attributes.iter())) {
+                let reference = value.split('\n').next().unwrap_or_default().trim();
+                if name.starts_with("P_ARTICLE_EXTERNAL_DOCUMENT_") && reference.to_lowercase().starts_with("$(md_documents)") && !refs.iter().any(|(n, r)| *n == number && r == reference) {
+                    refs.push((number.clone(), reference.to_string()));
+                }
             }
         }
     }
     refs
+}
+
+/// Each variant of a `<part>` (none for a part without variants) with the part number the import
+/// gives it ([`openecraft_parts::variant_numbers`]).
+fn variants(part: &openecraft_parts::xml::Element) -> Vec<(Option<&openecraft_parts::xml::Element>, String)> {
+    let numbers = openecraft_parts::variant_numbers(part).into_iter().map(|(_, n)| n);
+    let elements: Vec<_> = part.all("variant").map(Some).collect();
+    if elements.is_empty() { vec![None] } else { elements }.into_iter().zip(numbers).filter(|(_, n)| !n.is_empty()).collect()
 }
 
 /// The files the parts of an EPLAN parts XML text name in `attribute` (on the part or
@@ -228,14 +245,17 @@ fn article_refs(text: &str, attribute: &str) -> Vec<(String, String)> {
     let Ok(root) = openecraft_parts::xml::parse(text.trim_start_matches('\u{feff}')) else { return Vec::new() };
     let mut parts = Vec::new();
     root.descendants("part", &mut parts);
-    parts
-        .into_iter()
-        .filter_map(|p| {
-            let number = openecraft_parts::language_text(p.attribute("P_ARTICLE_PARTNR")?);
-            let picture = p.attribute(attribute).or_else(|| p.all("variant").find_map(|v| v.attribute(attribute)))?;
-            Some((number, picture.to_string()))
-        })
-        .collect()
+    let mut refs = Vec::new();
+    for p in parts {
+        for (variant, number) in variants(p) {
+            // A variant's own file, otherwise the part's, otherwise that of another variant.
+            let file = variant.and_then(|v| v.attribute(attribute)).or_else(|| p.attribute(attribute)).or_else(|| p.all("variant").find_map(|v| v.attribute(attribute)));
+            if let Some(file) = file {
+                refs.push((number, file.to_string()));
+            }
+        }
+    }
+    refs
 }
 
 /// Fails for a file [`bytes`] would not read.
@@ -583,7 +603,9 @@ impl Folder {
         let mut found = Vec::new();
         for path in &self.xml {
             let source = text(&bytes(path)?);
-            if !source.contains(number) || !openecraft_parts::is_eplan_xml(&source) {
+            // A further variant's number (`<part number>-V2`) is in no file.
+            let named = number.rsplit_once("-V").map_or(number, |(partnr, _)| partnr);
+            if !source.contains(named) || !openecraft_parts::is_eplan_xml(&source) {
                 continue;
             }
             let parts = openecraft_parts::from_eplan_xml(&source).map_err(|e| format!("{}: {e}", path.display()))?;

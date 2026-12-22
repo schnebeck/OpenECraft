@@ -250,8 +250,11 @@ ci-dessous peuvent y être essayées.
   l'éditeur par Ctrl + clic ou un double-clic sur le repère à sa page. Une ligne de la
   Liste des appareils dont l'appareil n'a pas de Fonction principale mène, comme avant,
   à sa page dans son ensemble.
-- *Fichier › Imprimer* ouvre toutes les pages ou la page courante dans le navigateur avec
-  sa boîte de dialogue d'impression.
+- *Fichier › Imprimer* ouvre la boîte de dialogue d'impression du système avec toutes les
+  pages ou la page courante ; son étendue de pages choisit ce qui est imprimé. Chaque page
+  est ajustée au papier et tournée là où elle y gagne en taille. Dans le navigateur, et
+  sur un bureau Linux sans portail d'impression, c'est la boîte de dialogue d'impression
+  du navigateur qui s'ouvre.
 - *Données de projet › Exporter en PDF dans la langue* écrit le PDF dans l'une des
   langues du projet (*Données de projet › Langues du projet*).
 

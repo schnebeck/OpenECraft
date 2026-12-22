@@ -68,7 +68,7 @@ fn assert_same_hits(index: &PartsIndex, prj: &Project) {
 }
 
 fn numbers(index: &PartsIndex) -> Vec<&str> {
-    let mut numbers: Vec<&str> = index.files.values().map(|e| e.number.as_str()).collect();
+    let mut numbers: Vec<&str> = index.files.values().flatten().map(|e| e.number.as_str()).collect();
     numbers.sort();
     numbers
 }
@@ -166,15 +166,15 @@ fn an_index_with_wrong_text_for_a_file_is_read_again_when_the_file_changes() {
     let file = index_file(&manifest);
     let (mut index, _) = index_of(&manifest);
     // A stamp that no longer holds: the file is hashed, and the hash differs.
-    let rel = index.files.iter().find(|(_, e)| e.number == "ACME.CB-16").map(|(rel, _)| rel.clone()).unwrap();
-    let entry = index.files.get_mut(&rel).unwrap();
+    let rel = index.files.iter().find(|(_, e)| e[0].number == "ACME.CB-16").map(|(rel, _)| rel.clone()).unwrap();
+    let entry = &mut index.files.get_mut(&rel).unwrap()[0];
     entry.stamp.len += 1;
     entry.stamp.hash = "other".into();
     entry.text = "nothing".into();
     std::fs::write(&file, index.encode().unwrap()).unwrap();
     let (index, refresh) = index_of(&manifest);
     assert!(refresh.read >= 1);
-    assert!(index.files[&rel].text.contains("quokka breaker"));
+    assert!(index.files[&rel][0].text.contains("quokka breaker"));
     assert_same_hits(&index, &prj);
 }
 
@@ -437,7 +437,35 @@ fn a_part_file_changed_before_1970_keeps_the_index() {
     assert_eq!(index.files.len(), numbers(&index).len());
     assert_same_hits(&index, &prj);
     // Its entry has no time, so that file is read again at every refresh; the index stays.
-    assert!(index.files.values().any(|e| e.stamp.modified.is_none()));
+    assert!(index.files.values().flatten().any(|e| e.stamp.modified.is_none()));
     let (_, refresh) = index_of(&manifest);
     assert!(!refresh.rebuilt);
+}
+
+#[test]
+fn the_variants_in_a_part_file_are_entries_of_their_own() {
+    use crate::store::parts_folder;
+    let memory = MemoryFs::shared();
+    let dir = PathBuf::from("/catalog");
+    memory.create_dir_all(&dir.join("parts")).unwrap();
+    let base = part("ACME.K1", "Quokka contactor");
+    let v2 = Part { number: "ACME.K1-V2".into(), variant_of: "ACME.K1".into(), variant: "2".into(), voltage: "230 V".into(), ..base.clone() };
+    let v3 = Part { number: "OTHER.9".into(), variant: "3".into(), description: "Numbat".into(), ..v2.clone() };
+    parts_folder::write(&*memory, &dir, &[base.clone(), v2, v3.clone()]).unwrap();
+    memory.advance(Duration::from_secs(1));
+    let (index, refresh) = open_in(&*memory, &dir, "parts/").unwrap();
+    assert_eq!((refresh.read, index.files.len()), (1, 1));
+    let entries = &index.files["parts/ACME/K1.json"];
+    assert_eq!(entries.iter().map(|e| e.number.as_str()).collect::<Vec<_>>(), ["ACME.K1", "ACME.K1-V2", "OTHER.9"]);
+    assert!(entries[1].text.contains("quokka") && entries[2].text.contains("numbat"));
+    let summary = entries[2].summary.clone().part("OTHER.9");
+    assert_eq!((summary.variant_of.as_str(), summary.variant.as_str()), ("ACME.K1", "3"));
+    let (again, refresh) = open_in(&*memory, &dir, "parts/").unwrap();
+    assert_eq!((refresh.read, again), (0, index));
+    // One taken out of the file is an entry gone, though the file is still there.
+    parts_folder::update(&*memory, &dir, &[], &[], &["ACME.K1-V2".into()], &|_| "ACME.K1".into()).unwrap();
+    memory.advance(Duration::from_secs(1));
+    let (index, _, gone) = open_index_gone::<Entry>(&*memory, &dir, "parts/").unwrap();
+    assert_eq!(index.values().flatten().count(), 2);
+    assert_eq!(gone.iter().map(|e| e.number.as_str()).collect::<Vec<_>>(), ["ACME.K1-V2"]);
 }

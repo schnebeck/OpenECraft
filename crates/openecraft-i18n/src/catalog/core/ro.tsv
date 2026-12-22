@@ -38,6 +38,7 @@ A let line is a variable, not an element	O linie let este o variabilă, nu un el
 A letter code has the letters A to Z only: {}	Un cod de litere conține doar literele de la A la Z: {}
 A level, a sort and an input of a view need a format	Un nivel, o sortare și o intrare ale unei vizualizări au nevoie de un format
 A limit of the glare rating lies between 10 and 40; 0 takes that of the use	O limită a indicelui de orbire se află între 10 și 40; 0 preia pe cea a utilizării
+A list of devices outside the pages shows a tag other than the name of its device	O listă de dispozitive din afara paginilor afișează un identificator diferit de numele dispozitivului său
 A luminaire turns in steps of 90°	Un corp de iluminat se rotește în pași de 90°
 A name expected at the end of the program	Se așteaptă un nume la sfârșitul programului
 A name expected instead of {}	Se așteaptă un nume în loc de {}
@@ -74,7 +75,7 @@ A value expected instead of {}	Se așteaptă o valoare în loc de {}
 A variable needs a name	O variabilă are nevoie de un nume
 A view cannot list this kind of object yet	O vizualizare nu poate lista încă acest tip de obiect
 A whole number expected instead of {}	Se așteaptă un număr întreg în loc de {}
-A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Un conductor, un simbol de cablu, o definiție de conexiune sau o definiție de cablu afișează un identificator diferit de numele cablului său
+A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	Un conductor, un simbol de cablu, o definiție de conexiune, o definiție de cablu, o conexiune de magistrală sau un cablu de câmp afișează un identificator diferit de numele cablului său
 A0 landscape	A0 vedere
 A1 landscape	A1 vedere
 A2 landscape	A2 vedere
@@ -512,6 +513,7 @@ Description of the page's location (structure management)	Descrierea locului de 
 Designer	Proiectant
 Desk	Birou
 Device connection box	Doză de conectare a aparatului
+Device connection box three-phase	Doză de conectare a aparatului trifazată
 Device connection diagram	Schemă de conectare a dispozitivelor
 Device data of {} without symbol or panel item	Date de dispozitiv pentru {} fără simbol sau element de tablou
 Device description file	Fișier de descriere a dispozitivului
@@ -612,7 +614,9 @@ Earth electrode	Electrod de pământare
 Earth rod	Electrod vertical de pământ
 East-west on a flat roof	Est-vest pe acoperiș plat
 Edit pages	Editare pagini
+Edit parts	Editare articole
 Edit project data	Editare date proiect
+Edit the library	Editare bibliotecă
 Efficiency	Randament
 Efficiency class	Clasă de eficiență
 Electrical data	Date electrice
@@ -780,6 +784,8 @@ Full page name (=A1+CAB1&EFS/3)	Nume complet al paginii (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Porțiunea cea mai plină (mm)
 Function and location	Funcție și loc de montare
 Function category	Categorie de funcție
+Function definition {} has the item number {} of the built-in definition {}	Definiția de funcție {} are numărul de element {} al definiției livrate {}
+Function definitions {} and {} have the same item number {}	Definițiile de funcție {} și {} au același număr de element {}
 Function of the page	Funcția paginii
 Function text shown	Text de funcție afișat
 Function, installation site and location	Funcție, amplasament și loc de montare
@@ -1007,12 +1013,20 @@ Isolating and switching devices in the right places	Dispozitive de separare și 
 It holds data of a newer version of OpenECraft: open the project again	Conține date ale unei versiuni mai noi de OpenECraft: deschideți din nou proiectul
 Item	Element
 Item ID	ID articol
+Item number {} has {} segments, the numbering scheme of its kind has {}	Numărul de element {} are {} segmente, schema de numerotare a tipului său are {}
+Item number {} of function definition {} does not fit the numbering scheme of function definitions	Numărul de element {} al definiției de funcție {} nu se potrivește schemei de numerotare a definițiilor de funcție
+Item number {} of function definition {} names {} connection points, the definition has {}	Numărul de element {} al definiției de funcție {} indică {} puncte de conexiune, definiția are {}
+Item number {} of symbol {} does not fit the numbering scheme of symbols	Numărul de element {} al simbolului {} nu se potrivește schemei de numerotare a simbolurilor
+Item number {} of symbol {} names {} connection points, the symbol has {}	Numărul de element {} al simbolului {} indică {} puncte de conexiune, simbolul are {}
+Item numbers of the project's symbols and function definitions	Numerele de element ale simbolurilor și definițiilor de funcție ale proiectului
 Items	Elemente
 Items from standards further down the list	Elemente din standarde mai jos în listă
 JIS (JIS C 0617)	JIS (JIS C 0617)
 Joule	Joule
 Jumpers	Punți
 Junction box	Doză de derivație
+Junction box with terminals	Doză de derivație cu cleme
+Junction box with terminals three-phase	Doză de derivație cu cleme trifazată
 Keep a backup of a project file when it is saved	Păstrează o copie de rezervă a fișierului de proiect la salvare
 Keep free	Păstrare liber
 Kelvin	Kelvin
@@ -1077,6 +1091,7 @@ Line reactor	Bobină de rețea
 Linear motor 3-phase	Motor liniar trifazat
 Lines of the type {} are drawn dashed.	Liniile de tipul {} sunt desenate întrerupt.
 List of values	Listă de valori
+Lists of devices outside the pages bound to the device of their tag	Liste de dispozitive din afara paginilor legate de dispozitivul identificatorului lor
 Literal braces	Acolade literale
 Litre per minute	Litru pe minut
 Litre per second	Litru pe secundă
@@ -1284,6 +1299,7 @@ Names section {}, which the files do not have	Numește secțiunea {}, pe care fi
 Names snapshot {}, which the files do not have	Numește instantaneul {}, pe care fișierele nu îl au
 Names structure identifier row {}, which the files do not have	Numește rândul {} al identificatorilor de structură, pe care fișierele nu îl au
 Names {}, which the files do not have	Numește {}, pe care fișierele nu îl au
+Needs the right {}	Necesită dreptul {}
 Net {}	Rețeaua {}
 Nets	Rețele
 Network (m)	Rețea (m)
@@ -2134,6 +2150,7 @@ Switching frequency	Frecvență de comutare
 Switching output	Ieșire de comutare
 Symbol {} belongs to no device: it is no placement of a function	Simbolul {} nu aparține niciunui dispozitiv: nu este o plasare a unei funcții
 Symbols as single lines and texts instead of blocks with their device tags and connection points as attributes	Simboluri ca linii și texte separate în loc de blocuri cu identificatorii echipamentelor și punctele de conexiune ca atribute
+Symbols {} and {} have the same item number {}	Simbolurile {} și {} au același număr de element {}
 Syntax error in the formula at {}	Eroare de sintaxă în formulă la {}
 T-junction on page {} does not fit its wires: it needs one wire in its direction, two across and no connection point there	Piesa T de pe pagina {} nu se potrivește firelor sale: are nevoie de un fir în direcția ei, două transversal și niciun punct de conexiune acolo
 Tabloid landscape	Tabloid vedere
@@ -2541,7 +2558,7 @@ Wire number {} is used for {} different potentials	Numărul de conductor {} este
 Wire refers to unknown connection class {}	Conexiunea se referă la clasa de conexiune necunoscută {}
 Wire {} – {} changed after it was wired	Conductorul {} – {} a fost modificat după cablare
 Wires at connection points	Conductoare la punctele de conexiune
-Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag	Conductoare, simboluri de cablu, definiții de conexiune și definiții de cablu legate de cablul identificatorului lor
+Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag	Conductoare, simboluri de cablu, definiții de conexiune, definiții de cablu, conexiuni de magistrală și cabluri de câmp legate de cablul identificatorului lor
 Wires, cables and tubes	Conductoare, cabluri și tuburi
 Wiring machine	Automat de prelucrare a conductoarelor
 Wiring machine job list (CSV)	Listă de lucrări pentru automatul de prelucrare a conductoarelor (CSV)

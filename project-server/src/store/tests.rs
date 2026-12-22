@@ -255,3 +255,23 @@ fn a_project_of_a_newer_format_is_not_accepted_and_not_opened() {
     assert!(reopened.get("Newer").is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_folders_are_kept_and_a_deleted_project_leaves_them() {
+    let dir = temp_dir("folders");
+    let mut store = Store::open(&dir).unwrap();
+    for name in ["Plant 1", "Plant 2"] {
+        store.create(name, Project::default(), "anna", 100, None).unwrap();
+    }
+    let mut folders = store.folders().clone();
+    folders.create("Customers/Customer A").unwrap();
+    folders.place("Plant 1", "Customers/Customer A").unwrap();
+    folders.place("Plant 2", "Customers").unwrap();
+    store.set_folders(folders).unwrap();
+    store.delete("Plant 2").unwrap();
+    let reloaded = Store::open(&dir).unwrap();
+    assert_eq!(reloaded.folders().list(), ["Customers", "Customers/Customer A"]);
+    assert_eq!(reloaded.folders().of("Plant 1"), "Customers/Customer A");
+    assert!(!reloaded.folders().projects.contains_key("Plant 2"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

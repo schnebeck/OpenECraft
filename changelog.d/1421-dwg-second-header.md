@@ -1,0 +1,1 @@
+- **DWG files open in nanoCAD without repair:** the copy of the file header at the end of an exported DWG drawing now follows the empty page header that ODA-based programs such as nanoCAD expect, so they no longer report the drawing as needing recovery (#1421).

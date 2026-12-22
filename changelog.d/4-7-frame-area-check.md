@@ -1,0 +1,1 @@
+- **Check of the path areas of plot frames (roadmap 4.7):** the new check *Path areas of the plot frames* (`plot_frame_areas`) warns about a column or row area of a plot frame that overlaps another, lies outside the border, or has no width or height. The message is shown on the first page that uses the frame.

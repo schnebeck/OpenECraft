@@ -48,6 +48,21 @@ what you need, or when you resolve a merge conflict of git.
 | `data/clients/<number>.json` | [client.md](files/client.md) |
 | `library/<standard>/<kind>/<stem>.json` | [library-item.md](files/library-item.md) |
 
+## Schemas
+
+`schemas/<kind>.schema.json` is a JSON Schema (draft 2020-12) of each kind of file:
+`manifest`, `index`, `page`, `graphics`, `order`, `data.<field>` (the folder or file
+under `data/`) and `library.<kind>` (the folder under `library/general/`). Each holds
+the frame of its file (the one key of a map file, the `client.counter` keys of a group
+file, the envelope of a library item) around the record, whose keys and types are learnt
+from the demo and the example projects: a key they never write is allowed, so a schema
+catches a wrong type or frame, not every mistake. The values of
+`data.property_rows` are keyed by property ID: the schema names each built-in one with
+its key, type, choices and unit. For a project with its own properties run
+`file_schemas --project <folder>`: it writes the schemas with them into
+`<folder>/.cache/schemas/` and, if the folder has none, a `.vscode/settings.json` that
+maps every file to its schema, so VS Code checks and completes a file while you edit it.
+
 ## Commands
 
 - `check_files`: problems of the files with file and line
@@ -56,4 +71,5 @@ what you need, or when you resolve a merge conflict of git.
 - `show_file`: a file with the name of every ID in it
 - `find_device`: the files and lines of a device tag
 - `list_examples`: example projects to learn the files from
+- `file_schemas`: write the schemas of the kinds of file (`--path <dir>`, or `--project <folder>` with its own properties)
 - `new_project`: write an example as a project folder (`--example <name> --path <dir>/<name>.oecproj`)

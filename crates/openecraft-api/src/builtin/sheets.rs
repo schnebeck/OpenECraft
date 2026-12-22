@@ -95,6 +95,9 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("strips", Kind::Bool, tr_const!("Column and row strips")),
             optional("right_strip", Kind::Bool, tr_const!("Row labels also on the right of the drawing area")),
             optional("bottom_strip", Kind::Bool, tr_const!("Column labels also below the drawing area")),
+            optional("ladder", Kind::Bool, tr_const!("The rows are numbered rungs of a ladder diagram, one ladder per column (NFPA 79): cross references and device numbers name the rung")),
+            optional("first_rung", Kind::Int, tr_const!("The number of the first rung of a page: 0 or 1")),
+            optional("rungs_after_page", Kind::Bool, tr_const!("The rung numbers start with the page name (page 20: 2001)")),
             optional("artwork", Kind::Object, tr_const!("Frame drawing primitives in paper millimetres in an items array")),
             optional("title_block", Kind::Str, tr_const!("Title block of the pages with this frame that do not choose one; empty: the project default")),
             optional("title_height", Kind::Num, tr_const!("Height of the title block in mm on a 400 mm wide border; 0: the standard 32 mm")),
@@ -189,6 +192,18 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: save_page_template,
     },
     CtxSpec {
+        name: "copy_page_template",
+        help: tr_const!("Copies a page template, a built-in one too, as a template of the project under a new name, to be changed: a copy of a cover sheet with the built-in layout gets that layout as texts and a box that are edited like any other (their values special texts such as {company})"),
+        params: &[param("name", Kind::Str, tr_const!("Name of the template")), param("new_name", Kind::Str, tr_const!("Name of the copy"))],
+        run: copy_page_template,
+    },
+    CtxSpec {
+        name: "edit_cover_layout",
+        help: tr_const!("Puts the built-in layout of a cover sheet on the page as texts and a box to edit, move or delete like any other (their values special texts that follow the project) and switches the built-in layout off (page property page.cover_layout)"),
+        params: &[PAGE],
+        run: edit_cover_layout,
+    },
+    CtxSpec {
         name: "delete_page_template",
         help: tr_const!("Deletes a page template of the project"),
         params: &[param("name", Kind::Str, tr_const!("Name of the template"))],
@@ -279,6 +294,7 @@ fn frame_json(f: &PlotFrame) -> Value {
         "strips": f.strips,
         "right_strip": f.right_strip,
         "bottom_strip": f.bottom_strip,
+        "ladder": f.ladder.map(|l| json!({ "first_rung": l.first, "rungs_after_page": l.page_prefix })),
         "artwork": f.artwork,
         "title_block": f.title_block,
         "title_height": f.title_height(),
@@ -368,6 +384,16 @@ fn set_frame(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         }
         if let Some(st) = a.value("strips").and_then(Value::as_bool) {
             f.strips = st;
+        }
+        if let Some(on) = a.value("ladder").and_then(Value::as_bool) {
+            f.ladder = on.then(|| f.ladder.unwrap_or_default());
+        }
+        if let Some(first) = a.value("first_rung").and_then(Value::as_u64) {
+            let ladder = f.ladder.as_mut().ok_or_else(|| tr("The frame has no ladder rungs: give ladder true").to_string())?;
+            ladder.first = u32::try_from(first).ok().filter(|n| *n <= 1).ok_or_else(|| tr("The first rung is 0 or 1").to_string())?;
+        }
+        if let Some(after) = a.value("rungs_after_page").and_then(Value::as_bool) {
+            f.ladder.as_mut().ok_or_else(|| tr("The frame has no ladder rungs: give ladder true").to_string())?.page_prefix = after;
         }
         if let Some(st) = a.value("right_strip").and_then(Value::as_bool) {
             f.right_strip = st;
@@ -644,6 +670,24 @@ fn save_page_template(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let items = t.content.symbols.len() + t.content.wires.len() + t.content.texts.len() + t.content.shapes.len();
         page_templates::save(prj, t)?;
         Ok(json!({ "name": name, "items": items }))
+    })
+}
+
+fn copy_page_template(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let t = openecraft_core::cover::copy_template(prj, a.req("name"), a.req("new_name")).map_err(|e| crate::coded(crate::ErrorKind::NameConflict, e))?;
+        let items = t.content.symbols.len() + t.content.wires.len() + t.content.texts.len() + t.content.shapes.len();
+        let name = t.name.clone();
+        page_templates::save(prj, t)?;
+        Ok(json!({ "name": name, "items": items }))
+    })
+}
+
+fn edit_cover_layout(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let i = page_index(prj, a.req("page"))?;
+        let ids = openecraft_core::cover::edit_layout(prj, i)?;
+        Ok(json!({ "page": prj.pages[i].name, "items": ids }))
     })
 }
 

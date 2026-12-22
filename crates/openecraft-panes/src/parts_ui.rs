@@ -199,12 +199,11 @@ impl PartsUi {
     /// was requested for.
     pub fn assign_model(&mut self, name: &str, model: pe::Model, db: &mut PartsDb, prj: &mut Project) -> Result<String, String> {
         let (source, number) = self.model_target.take().ok_or("no part selected for the model")?;
-        let part = match source {
-            Source::Database => db.get_mut(&number),
-            Source::Project => prj.parts.iter_mut().find(|p| p.number == number),
+        let assigned = match source {
+            Source::Database => db.change(&number, |part| pe::assign_model(part, name, model)),
+            Source::Project => prj.parts.iter_mut().find(|p| p.number == number).map(|part| pe::assign_model(part, name, model)),
         };
-        let part = part.ok_or(tr_fmt!("part {} not found", number))?;
-        Ok(pe::assign_model(part, name, model))
+        assigned.ok_or(tr_fmt!("part {} not found", number))
     }
 
     /// Applies finished parts server requests (call every frame). Downloaded parts
@@ -276,7 +275,14 @@ impl PartsUi {
             self.portal.drag_parts = true;
             if let Some(BrowserEvent::ApplyUpdates) = portal::browser(ui, &mut self.portal, &mut self.server, db.summaries()) {
                 if let Some(updates) = &self.portal.updates {
+                    let given = self.portal.remote.iter().map(|p| p.number.clone()).collect();
+                    let bases: Vec<Part> = self.portal.remote.iter().filter(|p| db.has_variants(&p.number)).filter_map(|p| db.get(&p.number).cloned()).collect();
                     let n = parts::portal::apply_updates(db.parts_mut(), &self.portal.remote, updates);
+                    for old in bases {
+                        if let Some(new) = db.get(&old.number).filter(|new| **new != old).cloned() {
+                            db.follow_except(&old, &new, &given);
+                        }
+                    }
                     actions.push(PartsAction::Message(tr_fmt!("{} parts of the database updated – synchronize the project parts in parts management", n)));
                 }
                 self.portal.updates_applied();
@@ -488,6 +494,7 @@ impl PartsUi {
                 card(ui, |ui| {
                     let selected = self.selected.clone().unwrap_or_default();
                     let duplicate = listed(source, db, prj).iter().filter(|p| p.number == selected).count() > 1;
+                    let before = (source == Source::Database && db.has_variants(&selected)).then(|| db.get(&selected).cloned()).flatten();
                     // Only the part shown in the editor is read.
                     let part = match source {
                         Source::Database => db.get_mut(&selected),
@@ -510,6 +517,16 @@ impl PartsUi {
                                 Source::Database => ui.label(tr("The parts database is shared by all projects. Parts are copied into a project when they are assigned to a device.")),
                                 Source::Project => ui.label(tr("Project parts are the copies stored in this project; they are used for the bill of materials and the project check.")),
                             };
+                        }
+                    }
+                    if let Some(number) = self.selected.as_deref().filter(|_| source == Source::Database) {
+                        // The variants of the part take what was changed.
+                        if let Some((old, new)) = before.and_then(|old| Some((old, db.get(number)?.clone()))).filter(|(old, new)| old != new) {
+                            db.follow(&old, &new);
+                        }
+                        // A base that is typed in counts once the field is left.
+                        if ui.memory(|m| m.focused().is_none()) {
+                            db.adopt(number);
                         }
                     }
                 });

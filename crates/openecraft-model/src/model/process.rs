@@ -14,5 +14,5 @@ pub struct PctLoop {
     pub range: String,
     /// Device tags of the loop besides its instruments (e.g. the transmitter).
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub devices: Vec<String>,
+    pub devices: Vec<super::device_ref::DeviceText>,
 }

@@ -38,6 +38,7 @@ A let line is a variable, not an element	En let-linje er en variabel, ikke et el
 A letter code has the letters A to Z only: {}	En bogstavkode har kun bogstaverne A til Z: {}
 A level, a sort and an input of a view need a format	Et niveau, en sortering og et input i en visning skal have et format
 A limit of the glare rating lies between 10 and 40; 0 takes that of the use	En grænse for blændingsvurderingen ligger mellem 10 og 40; 0 bruger den for anvendelsen
+A list of devices outside the pages shows a tag other than the name of its device	En liste over enheder uden for siderne viser en anden betegnelse end navnet på sin enhed
 A luminaire turns in steps of 90°	En armatur drejes i trin på 90°
 A name expected at the end of the program	Der forventes et navn i slutningen af programmet
 A name expected instead of {}	Der forventes et navn i stedet for {}
@@ -74,7 +75,7 @@ A value expected instead of {}	Der forventes en værdi i stedet for {}
 A variable needs a name	En variabel skal have et navn
 A view cannot list this kind of object yet	En visning kan endnu ikke vise denne slags objekter
 A whole number expected instead of {}	Der forventes et heltal i stedet for {}
-A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	En ledning, et kabelsymbol, en forbindelsesdefinition eller en kabeldefinition viser en anden betegnelse end navnet på sit kabel
+A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	En ledning, et kabelsymbol, en forbindelsesdefinition, en kabeldefinition, en busforbindelse eller et feltkabel viser en anden betegnelse end navnet på sit kabel
 A0 landscape	A0 liggende
 A1 landscape	A1 liggende
 A2 landscape	A2 liggende
@@ -512,6 +513,7 @@ Description of the page's location (structure management)	Beskrivelse af sidens 
 Designer	Konstruktør
 Desk	Skrivebord
 Device connection box	Apparattilslutningsdåse
+Device connection box three-phase	Apparattilslutningsdåse trefaset
 Device connection diagram	Enhedstilslutningsdiagram
 Device data of {} without symbol or panel item	Enhedsdata for {} uden symbol eller layoutelement
 Device description file	Enhedsbeskrivelsesfil
@@ -612,7 +614,9 @@ Earth electrode	Jordelektrode
 Earth rod	Jordspyd
 East-west on a flat roof	Øst-vest på fladt tag
 Edit pages	Redigér sider
+Edit parts	Redigér artikler
 Edit project data	Redigér projektdata
+Edit the library	Redigér biblioteket
 Efficiency	Virkningsgrad
 Efficiency class	Effektivitetsklasse
 Electrical data	Elektriske data
@@ -780,6 +784,8 @@ Full page name (=A1+CAB1&EFS/3)	Fuldt sidenavn (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Fyldeste strækning (mm)
 Function and location	Funktion og placering
 Function category	Funktionskategori
+Function definition {} has the item number {} of the built-in definition {}	Funktionsdefinition {} har elementnummer {} fra den medfølgende definition {}
+Function definitions {} and {} have the same item number {}	Funktionsdefinitionerne {} og {} har samme elementnummer {}
 Function of the page	Sidens funktion
 Function text shown	Vist funktionstekst
 Function, installation site and location	Funktion, opstillingssted og placering
@@ -1007,12 +1013,20 @@ Isolating and switching devices in the right places	Adskillelses- og koblingsuds
 It holds data of a newer version of OpenECraft: open the project again	Den indeholder data fra en nyere version af OpenECraft: åbn projektet igen
 Item	Element
 Item ID	Vare-id
+Item number {} has {} segments, the numbering scheme of its kind has {}	Elementnummer {} har {} segmenter, nummereringsskemaet for dets type har {}
+Item number {} of function definition {} does not fit the numbering scheme of function definitions	Elementnummer {} for funktionsdefinition {} passer ikke til funktionsdefinitionernes nummereringsskema
+Item number {} of function definition {} names {} connection points, the definition has {}	Elementnummer {} for funktionsdefinition {} angiver {} tilslutningspunkter, definitionen har {}
+Item number {} of symbol {} does not fit the numbering scheme of symbols	Elementnummer {} for symbol {} passer ikke til symbolernes nummereringsskema
+Item number {} of symbol {} names {} connection points, the symbol has {}	Elementnummer {} for symbol {} angiver {} tilslutningspunkter, symbolet har {}
+Item numbers of the project's symbols and function definitions	Elementnumre for projektets symboler og funktionsdefinitioner
 Items	Elementer
 Items from standards further down the list	Elementer fra standarder længere nede i listen
 JIS (JIS C 0617)	JIS (JIS C 0617)
 Joule	Joule
 Jumpers	Broer
 Junction box	Samledåse
+Junction box with terminals	Samledåse med klemmer
+Junction box with terminals three-phase	Samledåse med klemmer trefaset
 Keep a backup of a project file when it is saved	Behold en sikkerhedskopi af projektfilen, når den gemmes
 Keep free	Hold fri
 Kelvin	Kelvin
@@ -1077,6 +1091,7 @@ Line reactor	Netdrossel
 Linear motor 3-phase	Lineærmotor 3-faset
 Lines of the type {} are drawn dashed.	Linjer af typen {} tegnes stiplede.
 List of values	Liste med værdier
+Lists of devices outside the pages bound to the device of their tag	Lister over enheder uden for siderne bundet til enheden for deres betegnelse
 Literal braces	Krøllede parenteser (bogstaveligt)
 Litre per minute	Liter pr. minut
 Litre per second	Liter pr. sekund
@@ -1284,6 +1299,7 @@ Names section {}, which the files do not have	Nævner afsnittet {}, som filerne 
 Names snapshot {}, which the files do not have	Nævner snapshottet {}, som filerne ikke har
 Names structure identifier row {}, which the files do not have	Nævner række {} i strukturbetegnelserne, som filerne ikke har
 Names {}, which the files do not have	Nævner {}, som filerne ikke har
+Needs the right {}	Kræver rettigheden {}
 Net {}	Net {}
 Nets	Net
 Network (m)	Net (m)
@@ -2134,6 +2150,7 @@ Switching frequency	Koblingshyppighed
 Switching output	Koblingsudgang
 Symbol {} belongs to no device: it is no placement of a function	Symbol {} hører ikke til nogen enhed: det er ikke en placering af en funktion
 Symbols as single lines and texts instead of blocks with their device tags and connection points as attributes	Symboler som enkelte linjer og tekster i stedet for blokke med enhedsbetegnelser og tilslutningspunkter som attributter
+Symbols {} and {} have the same item number {}	Symbolerne {} og {} har samme elementnummer {}
 Syntax error in the formula at {}	Syntaksfejl i formlen ved {}
 T-junction on page {} does not fit its wires: it needs one wire in its direction, two across and no connection point there	T-stykket på side {} passer ikke til sine ledere: det kræver en leder i dets retning, to på tværs og intet tilslutningspunkt der
 Tabloid landscape	Tabloid liggende
@@ -2540,7 +2557,7 @@ Wire number {} is used for {} different potentials	Ledningsnummeret {} bruges ti
 Wire refers to unknown connection class {}	Forbindelsen henviser til den ukendte forbindelsesklasse {}
 Wire {} – {} changed after it was wired	Ledningen {} – {} blev ændret, efter at den blev trukket
 Wires at connection points	Ledninger ved tilslutningspunkter
-Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag	Ledninger, kabelsymboler, forbindelsesdefinitioner og kabeldefinitioner bundet til kablet for deres betegnelse
+Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag	Ledninger, kabelsymboler, forbindelsesdefinitioner, kabeldefinitioner, busforbindelser og feltkabler bundet til kablet for deres betegnelse
 Wires, cables and tubes	Ledninger, kabler og slanger
 Wiring machine	Ledningsbearbejdningsmaskine
 Wiring machine job list (CSV)	Ordreliste til ledningsbearbejdningsmaskine (CSV)

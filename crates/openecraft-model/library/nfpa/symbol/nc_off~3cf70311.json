@@ -1,0 +1,80 @@
+{
+  "id": "17c530490c130158ace19c292053418f",
+  "name": "NC contact, timed closing (NFPA)",
+  "format": 1,
+  "kind": "symbol",
+  "standard": "nfpa",
+  "key": "nc_off",
+  "item": {
+    "name": "NC contact, timed closing (NFPA)",
+    "key": "nc_off",
+    "library": "",
+    "letter": "K",
+    "func": {
+      "Aux": "Nc"
+    },
+    "domain": "Electrical",
+    "default_label": "",
+    "auto_number": true,
+    "show_tag": true,
+    "show_pin_labels": true,
+    "prims": [
+      {
+        "Line": {
+          "a": {"x": 0, "y": -4},
+          "b": {"x": 0, "y": -1},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": -2.2, "y": -1},
+          "b": {"x": 2.2, "y": -1},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": -2.2, "y": 1},
+          "b": {"x": 2.2, "y": 1},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": 0, "y": 1},
+          "b": {"x": 0, "y": 4},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": -2.4, "y": 2.4},
+          "b": {"x": 2.4, "y": -2.4},
+          "dashed": false
+        }
+      },
+      {
+        "Text": {
+          "pos": {"x": 3, "y": 0},
+          "text": "TC",
+          "size": 1.4,
+          "anchor": "Left"
+        }
+      }
+    ],
+    "pins": [
+      {
+        "pos": {"x": 0, "y": -4},
+        "label": "15"
+      },
+      {
+        "pos": {"x": 0, "y": 4},
+        "label": "16"
+      }
+    ],
+    "bridges": [],
+    "category": "nfpa",
+    "function_kind": "NcOffDelay"
+  }
+}

@@ -100,7 +100,7 @@ pub(super) fn groups(prj: &Project, idx: &Index) -> Table {
         (tr_const!("Part"), 1.0),
     ]);
     for g in &prj.fluid.groups {
-        t.push(vec![g.tag.clone(), g.kind.title().into(), String::new(), String::new(), g.description.clone(), String::new(), String::new(), g.part.clone()], None);
+        t.push(vec![g.tag.to_string(), g.kind.title().into(), String::new(), String::new(), g.description.clone(), String::new(), String::new(), g.part.clone()], None);
         for (i, m) in g.members.iter().enumerate() {
             let main = electrofluid::main_of(prj, idx, m);
             let function = main
@@ -111,9 +111,9 @@ pub(super) fn groups(prj: &Project, idx: &Index) -> Table {
                 })
                 .unwrap_or_default();
             let location = main.as_ref().map(|(_, _, l)| l.reference(prj)).unwrap_or_else(|| "?".into());
-            let parts: Vec<String> = prj.devices.get(m).map(|d| d.parts.iter().map(|p| p.number.clone()).collect()).unwrap_or_default();
+            let parts: Vec<String> = prj.devices.get(m.as_str()).map(|d| d.parts.iter().map(|p| p.number.clone()).collect()).unwrap_or_default();
             t.push(
-                vec![String::new(), String::new(), (i + 1).to_string(), m.clone(), function, electrofluid::linked(prj, m).join(", "), location, parts.join(", ")],
+                vec![String::new(), String::new(), (i + 1).to_string(), m.to_string(), function, electrofluid::linked(prj, m).join(", "), location, parts.join(", ")],
                 main.map(|(_, _, l)| (l.page, l.sym_id)),
             );
         }

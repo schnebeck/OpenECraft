@@ -409,6 +409,7 @@ impl App {
                 ui.weak(keys.clone());
             }
         });
+        let resp = self.refusal_tip(resp, cmd);
         if def.kind == Kind::Menu {
             if self.cmd_enabled(cmd) {
                 let popup = egui::Popup::menu(&resp);
@@ -429,6 +430,7 @@ impl App {
         let enabled = self.cmd_enabled(cmd);
         let on = self.cmd_checked(cmd).unwrap_or(false);
         let r = ui.add_enabled_ui(enabled, |ui| icons::toggle_button(ui, def.icon, &label, on)).inner;
+        let r = self.refusal_tip(r, cmd);
         if r.clicked() {
             let ctx = ui.ctx().clone();
             self.run(&ctx, cmd);
@@ -475,14 +477,14 @@ impl App {
         let enabled = cmds.iter().any(|(_, c)| self.plugin_command_enabled(c));
         let r = self.large_widget(ui, Icon::Plugin, title, false, enabled, true);
         if !enabled {
-            r.on_hover_text(tr("Open or create a project first"));
+            r.on_hover_text(cmds.first().map(|(_, c)| self.plugin_command_refusal(c)).unwrap_or_default());
             return None;
         }
         let mut start = None;
         egui::Popup::menu(&r).show(|ui| {
             for (label, c) in cmds {
                 let r = ui.add_enabled_ui(self.plugin_command_enabled(c), |ui| icons::text_button(ui, Icon::Plugin, label)).inner;
-                if r.on_hover_text(text(&c.help)).on_disabled_hover_text(tr("Open or create a project first")).clicked() {
+                if r.on_hover_text(text(&c.help)).on_disabled_hover_text(self.plugin_command_refusal(c)).clicked() {
                     start = Some(c.clone());
                     ui.close();
                 }
@@ -530,7 +532,7 @@ impl App {
                             ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0);
                             for (label, c) in chunk {
                                 let r = ui.add_enabled_ui(self.plugin_command_enabled(c), |ui| icons::text_button(ui, Icon::Plugin, label)).inner;
-                                if r.on_hover_text(text(&c.help)).on_disabled_hover_text(tr("Open or create a project first")).clicked() {
+                                if r.on_hover_text(text(&c.help)).on_disabled_hover_text(self.plugin_command_refusal(c)).clicked() {
                                     start = Some(c.clone());
                                 }
                             }

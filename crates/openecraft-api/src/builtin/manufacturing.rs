@@ -40,6 +40,7 @@ impl Plugin for PanelManufacturing {
     fn register(&self, reg: &mut Registry) -> Result<(), String> {
         add_ctx_commands(reg, CTX_COMMANDS)?;
         reg.check("panel_manufacturing", tr_const!("Panel manufacturing"), |prj, _| Ok(issues(prj)))
+            .check_trade("mechanical")
             .report("cnc_operations", tr_const!("CNC operations"), |prj, _| operations_report(prj))
             .report("copper_bar_cutting", tr_const!("Copper bar cutting list"), |prj, _| Ok(cutting_report(prj)))
             .report("production_status", tr_const!("Production status"), |prj, _| Ok(status_report(prj)))
@@ -582,7 +583,7 @@ fn place_bar(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let joint = |k: &str, or: String| a.str(k).map_or(or, |s| s.trim().to_string());
     let (start_joint, end_joint) = (joint("start_joint", start_joint), joint("end_joint", String::new()));
     let bar = &mut prj.layout.manufacturing.bars[bi];
-    bar.place = Some(BarPlace { face, at, along, across, pitch, start_joint, end_joint });
+    bar.place = Some(BarPlace { face, at, along, across, pitch, start_joint: start_joint.into(), end_joint: end_joint.into() });
     Ok(bar_json(prj, &prj.layout.manufacturing.bars[bi]))
 }
 

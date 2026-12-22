@@ -186,6 +186,7 @@ Name of the import (default: chosen by the extension)	Tuonnin nimi (oletus: vali
 Name of the importer (default: chosen by the extension)	Tuojan nimi (oletus: valitaan tiedostopäätteen mukaan)
 Name of the knowledge vault (default Vault)	Vaultin nimi (oletus Vault)
 Name of the pane	Ruudun nimi
+Name of the project on the project server	Projektin nimi projektipalvelimella
 Name of the scheme to choose; none = the letters of the symbols, unchecked	Valittavan järjestelmän nimi; none = symbolien kirjaimet, tarkistamatta
 Name of the template (default: its template name, otherwise the project name)	Mallin nimi (oletus: sen mallinimi, muuten projektin nimi)
 Name of the workspace	Työtilan nimi
@@ -201,6 +202,7 @@ No importer reads {} (importers: {})	Mikään tuoja ei lue kohdetta {} (tuojat: 
 No parts server chosen: changes are only sent to a server named with --server, OPENECRAFT_SERVER or parts_connect --url (nothing was sent to {})	Osapalvelinta ei ole valittu: muutoksia lähetetään vain palvelimelle, joka on määritetty valitsimella --server, muuttujalla OPENECRAFT_SERVER tai komennolla parts_connect --url (kohteeseen {} ei lähetetty mitään)
 No parts server chosen: sign-in data are only sent to a server named with --server, OPENECRAFT_SERVER or parts_connect --url (nothing was sent to {})	Osapalvelinta ei ole valittu: kirjautumistietoja lähetetään vain palvelimelle, joka on määritetty valitsimella --server, muuttujalla OPENECRAFT_SERVER tai komennolla parts_connect --url (kohteeseen {} ei lähetetty mitään)
 No profile named {}	Profiilia nimeltä {} ei ole
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	Projektipalvelinta ei ole valittu: anna se valitsimella --project-server tai muuttujalla OPENECRAFT_PROJECT_SERVER
 No role {} defined	Roolia {} ei ole määritetty
 No simulation is running: simulation_step starts one	Simulaatio ei ole käynnissä: simulation_step käynnistää sen
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	Ei mallikansiota: anna --templates <kansio> tai aseta OPENECRAFT_TEMPLATES
@@ -225,6 +227,7 @@ Open it with upgrade and save it, or convert it with convert_project	Avaa se val
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	Avaa itse malli muuttaaksesi sitä: paikkamerkit, parametrit ja sivuehdot säilyvät (save_project_template tallentaa sen)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	Avaa projektitiedoston tai arkiston (vanhemmassa tiedostomuodossa oleva tallennetaan vain valinnalla upgrade)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Avaa projektitiedoston tai arkiston Vaultista; vault_upload ilman kohdetta kirjaa siitä sisään uuden version
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	Avaa projektipalvelimen projektin (--project-server, OPENECRAFT_PROJECT_SERVER) palvelimen antamilla oikeuksilla; muutoksia ei lähetetä takaisin, save_project polun kanssa kirjoittaa kopion
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Avaa toisen ohjelman, esim. Elektroplanungin (.epr), projektitiedoston uutena projektina; sillä ei ole tiedostoa ennen kuin save_project saa polun
 Order: Number, Manufacturer, Description, Price or Modified	Järjestys: Number, Manufacturer, Description, Price tai Modified
 Output file	Tulostiedosto
@@ -362,6 +365,7 @@ The folder has no EPLAN window macros	Kansiossa ei ole EPLAN-ikkunamakroja
 The history of the project folder cannot be written: {}	Projektikansion historiaa ei voi kirjoittaa: {}
 The open project has unsaved changes: save it first or pass discard	Avoimessa projektissa on tallentamattomia muutoksia: tallenna se ensin tai anna discard
 The part number must not be empty	Osanumero ei saa olla tyhjä
+The parts are meant for the shared parts of OpenECraft: each needs its licence	Osat on tarkoitettu OpenECraftin yhteisiin osiin: jokainen tarvitsee lisenssinsä
 The parts have {} errors:	Osissa on {} virhettä:
 The parts server has no form library yet	Osapalvelimella ei ole vielä lomakekirjastoa
 The parts server has no grid operator profiles yet	Osapalvelimella ei ole vielä verkkoyhtiöprofiileja
@@ -370,6 +374,7 @@ The project brings no grid operator profiles along	Projektin mukana ei ole verkk
 The project has no file yet: pass a path	Projektilla ei ole vielä tiedostoa: anna polku
 The project has no title blocks, report schemes or plot frames of its own	Projektilla ei ole omia nimiöitä, raporttimalleja tai piirustuskehyksiä
 The project is not a project folder or split project	Projekti ei ole projektikansio eikä jaettu projekti
+The project server has no project {} for this user	Projektipalvelimella ei ole projektia {} tälle käyttäjälle
 The repository is shallow, so the objects that were pushed cannot be told: fetch its history first (git fetch --unshallow)	Tietovarasto on matala, joten lähetettyjä objekteja ei voi tunnistaa: hae ensin sen historia (git fetch --unshallow)
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	Käynnissä olevan simulaation tila: laitteet jännitteineen, virtoineen ja tehoineen, potentiaalit ja tähänastiset tilanmuutokset
 The steps are a list: [{\"command\": …, \"args\": {…}}, …]	Vaiheet ovat luettelo: [{\"command\": …, \"args\": {…}}, …]
@@ -390,6 +395,7 @@ Unknown letter code scheme: {}	Tuntematon kirjaintunnusskeema: {}
 Unknown library: {}	Tuntematon kirjasto: {}
 Unknown pane: {}	Tuntematon ruutu: {}
 Unknown plugin: {}	Tuntematon laajennus: {}
+Unknown role: {}	Tuntematon rooli: {}
 Unknown structure template: {}	Tuntematon rakennemalli: {}
 Unknown template {}: give a built-in one ({}) or a project file	Tuntematon malli {}: anna sisäänrakennettu malli ({}) tai projektitiedosto
 Unknown {}: {} (possible: {})	Tuntematon {}: {} (mahdolliset: {})
@@ -455,6 +461,7 @@ user or group	user tai group
 user, workstation or company	user, workstation tai company
 wire {} on page {}	johto {} sivulla {}
 {} error: {} ({})	{} virhe: {} ({})
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} on jaettu projekti: komentorivi ei lähetä muutoksia projektipalvelimelle, mitään ei muutettu. Muuta se editorissa
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} on arkisto eikä muutu: tallenna projekti projektitiedostona (save_project --path <file>.oec) tai muunna arkisto (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} on arkisto: anna polku tallentaaksesi projektin projektitiedostona
 {} is in file format {} and is not written: the project now needs file format {}, which earlier versions of OpenECraft cannot open; pass upgrade to write it (the original is kept beside it)	{} on tiedostomuodossa {} eikä sitä kirjoiteta: projekti tarvitsee nyt tiedostomuodon {}, jota OpenECraftin aiemmat versiot eivät voi avata; anna upgrade kirjoittaaksesi sen (alkuperäinen säilyy sen vieressä)

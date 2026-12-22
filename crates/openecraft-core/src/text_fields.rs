@@ -754,5 +754,69 @@ enum Kept {
     Core(Option<P>),
 }
 
+impl FieldKey {
+    /// The name of the field for the command line and agents: `tag`, `prop:<i>`, `pin:<i>`,
+    /// `only_pin`, `name`, `cross_reference`, `contact_image`, `label:<i>`, `core`, `cable`.
+    pub fn id(self) -> String {
+        match self {
+            FieldKey::Tag => "tag".into(),
+            FieldKey::Prop(i) => format!("prop:{i}"),
+            FieldKey::Pin(i) => format!("pin:{i}"),
+            FieldKey::OnlyPin => "only_pin".into(),
+            FieldKey::Intr(IntrText::Label) => "name".into(),
+            FieldKey::Intr(IntrText::Xref) => "cross_reference".into(),
+            FieldKey::ContactImage => "contact_image".into(),
+            FieldKey::Label(i) => format!("label:{i}"),
+            FieldKey::Core(CoreText::Core) => "core".into(),
+            FieldKey::Core(CoreText::Cable) => "cable".into(),
+            FieldKey::ItemLabel => "item_label".into(),
+            FieldKey::Element => "element".into(),
+        }
+    }
+
+    /// The field named `id` ([`Self::id`]) of a symbol or a wire.
+    pub fn parse(id: &str) -> Option<FieldKey> {
+        let (kind, index) = match id.trim().split_once(':') {
+            Some((k, i)) => (k, Some(i.trim().parse::<usize>().ok()?)),
+            None => (id.trim(), None),
+        };
+        Some(match (kind, index) {
+            ("tag", None) => FieldKey::Tag,
+            ("prop", Some(i)) => FieldKey::Prop(i),
+            ("pin", Some(i)) => FieldKey::Pin(i),
+            ("only_pin", None) => FieldKey::OnlyPin,
+            ("name", None) => FieldKey::Intr(IntrText::Label),
+            ("cross_reference", None) => FieldKey::Intr(IntrText::Xref),
+            ("contact_image", None) => FieldKey::ContactImage,
+            ("label", Some(i)) => FieldKey::Label(i),
+            ("core", None) => FieldKey::Core(CoreText::Core),
+            ("cable", None) => FieldKey::Core(CoreText::Cable),
+            _ => return None,
+        })
+    }
+}
+
+/// The text fields of the symbols and wires `owners` of page `page_i` (all of the page without
+/// owners), with the netlists and the cable core texts worked out here: for front ends that do
+/// not draw the page (the command line, agents).
+pub fn page_fields(prj: &Project, page_i: usize, owners: Option<&BTreeSet<u64>>) -> Vec<TextField> {
+    let page = &prj.pages[page_i];
+    let all: BTreeSet<u64> = page.symbols.iter().map(|s| s.id).chain(page.wires.iter().map(|w| w.id)).collect();
+    let owners = owners.unwrap_or(&all);
+    let idx = Index::build(prj);
+    let (netlist, open) = (Netlist::build(prj, true), Netlist::build(prj, false));
+    let cores = render::core_labels_with_index(prj, &idx, page_i);
+    fields(prj, &idx, (&netlist, &open), page_i, owners, &cores)
+}
+
+/// Moves field `key` of the symbol or wire `owner` of page `page_i` by `delta` (mm) from where
+/// it is now, as a drag of text mode does.
+pub fn move_by(prj: &mut Project, page_i: usize, owner: u64, key: FieldKey, delta: P) {
+    let idx = Index::build(prj);
+    let cores = render::core_labels_with_index(prj, &idx, page_i);
+    let from = origin(prj, &idx, page_i, owner, key, &cores);
+    place(prj, &idx, page_i, owner, key, from, delta);
+}
+
 #[cfg(test)]
 mod tests;

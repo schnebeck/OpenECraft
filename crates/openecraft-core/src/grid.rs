@@ -11,7 +11,7 @@
 //! point zone, room for additional devices, meter wiring, selective main circuit
 //! breakers, main switches, surge arrester, transformer-rated metering above the limit
 //! of direct metering, the network system, a control field and the free module
-//! spaces of the distribution.
+//! spaces of the distribution; then the rule-set checks a profile carries ([`Profile::checks`]).
 
 use crate::issue::{Issue, Severity};
 use crate::model::electrical::Earthing;
@@ -386,6 +386,9 @@ pub fn problems(prj: &Project) -> Vec<Issue> {
             out.push(crate::issue!(Severity::Warning, None, "{} % of the module spaces of the distribution are free, {} % are to be kept free", free.round(), prj.grid.reserve));
         }
     }
+    // The checks of the profiles beyond the fixed fields; none of them looks at connections.
+    let sets: Vec<crate::rules::RuleSet> = r.national.iter().chain(&r.operator).filter(|p| !p.checks.is_empty()).map(|p| crate::rules::RuleSet { name: p.name.clone(), checks: p.checks.clone(), ..Default::default() }).collect();
+    out.extend(crate::rules::issues(&crate::rules::verify_sets(prj, &[], &sets)));
     if !r.verified() && !out.is_empty() {
         out.push(crate::issue!(Severity::Info, None, "The rules of {} have not been compared with their documents: check them there", name));
     }

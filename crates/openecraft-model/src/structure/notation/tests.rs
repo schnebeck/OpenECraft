@@ -88,3 +88,36 @@ fn the_notation_is_kept_in_the_file_by_aspect_id_and_absent_by_default() {
     other.merge(&broken);
     assert!(other.notation.is_empty());
 }
+
+#[test]
+fn tags_are_shown_and_read_in_the_notation() {
+    let mut n = Notation::default();
+    assert_eq!(n.show("=A1.P2+CAB1-K1"), "=A1.P2+CAB1-K1");
+    n.set(Aspect::Function, None, Some("="));
+    n.set(Aspect::Location, Some("@"), None);
+    n.set(Aspect::Product, Some("~"), Some("_"));
+    let stored = "==PRD=A1.P2++H1+CAB1#S1-U1-K1.2";
+    let shown = "==PRD=A1=P2++H1@CAB1#S1~U1~K1_2";
+    assert_eq!(n.show(stored), shown);
+    assert_eq!(n.read(shown), stored);
+    // `==` is the longest match, not a level of the function.
+    assert_eq!(n.read("=A1==X"), "=A1==X");
+    // What is no tag passes, and the labels of the structure tree follow.
+    assert_eq!(n.show("?12"), "?12");
+    assert_eq!(n.label(Aspect::Function, ".P2"), "=P2");
+    assert_eq!(n.label(Aspect::Location, "+CAB1"), "@CAB1");
+}
+
+#[test]
+fn the_signs_of_the_notation_are_reserved() {
+    let mut n = Notation::default();
+    assert_eq!(n.reserved_in("A_1@"), None);
+    n.set(Aspect::Location, Some("@"), None);
+    n.set(Aspect::Function, None, Some("_"));
+    assert_eq!(n.reserved_in("A_1"), Some('_'));
+    assert_eq!(n.reserved_in("CAB@1"), Some('@'));
+    // The signs of the default keep their meaning in a stored tag.
+    assert_eq!(n.reserved_in("=A1.P2+CAB1-K1"), None);
+    assert!(crate::structure::check_identifier_in(&n, Aspect::Location, "CAB@1").unwrap_err().contains('@'));
+    assert_eq!(crate::structure::check_identifier_in(&n, Aspect::Location, "CAB1"), Ok("CAB1".into()));
+}

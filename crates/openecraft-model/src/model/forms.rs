@@ -582,6 +582,12 @@ pub enum ReportRoot {
     /// ([`crate::properties::Object::Wire`]): what the Connections pane lists. Views only, so not in
     /// [`ReportRoot::ALL`].
     WireUnit,
+    /// The messages of the project check, each by the key of its finding
+    /// ([`crate::properties::Object::Issue`]): what the Messages pane lists. Views only.
+    Issue,
+    /// The comments of the review that are not deleted, each by its id
+    /// ([`crate::properties::Object::Comment`]): what the Review pane lists. Views only.
+    Comment,
     /// The name of a kind of a newer version, saved as it was read: refusing it would keep the whole
     /// project from being opened for one definition. New kinds therefore are plain names.
     #[serde(untagged)]
@@ -619,6 +625,8 @@ impl ReportRoot {
             ReportRoot::FieldCable => tr("Field cables"),
             ReportRoot::Bonding => tr("Equipotential bonding"),
             ReportRoot::WireUnit => tr("Numbering units"),
+            ReportRoot::Issue => tr("Messages"),
+            ReportRoot::Comment => tr("Comments"),
             ReportRoot::Unknown(name) => name,
         }
     }
@@ -641,6 +649,8 @@ impl ReportRoot {
             | ReportRoot::TerminalStrip
             | ReportRoot::StripElement
             | ReportRoot::WireUnit
+            | ReportRoot::Issue
+            | ReportRoot::Comment
             | ReportRoot::Unknown(_) => return None,
         })
     }

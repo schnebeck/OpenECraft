@@ -332,10 +332,10 @@ pub fn text(refs: &[Reference]) -> String {
 
 /// Linked devices of the other discipline, shared with electro-fluid annotations.
 pub fn fluid(prj: &Project, idx: &Index, page_i: usize, tag: &str) -> Vec<(String, Option<usize>)> {
-    let forward = prj.fluid.links.get(tag).into_iter().flatten();
-    let reverse = prj.fluid.links.iter().filter(|(_, tags)| tags.iter().any(|t| t == tag)).map(|(t, _)| t);
+    let forward = prj.fluid.links.get(tag).into_iter().flatten().map(|t| t.as_str());
+    let reverse = prj.fluid.links.iter().filter(|(_, tags)| tags.iter().any(|t| t == tag)).map(|(t, _)| t.as_str());
     forward.chain(reverse).map(|other| {
-        let rel = crate::structure::relative(&prj.pages[page_i], other);
+        let rel = prj.structures.notation.show(&crate::structure::relative(&prj.pages[page_i], other));
         match idx.devices.get(other).and_then(|d| d.mains.first()) {
             Some(m) => (format!("{rel} {}", m.reference_from(prj, page_i)), Some(m.page)),
             None => (format!("{rel} ?"), None),
@@ -371,8 +371,8 @@ pub fn interruption_text(prj: &Project, idx: &Index, page_i: usize, symbol: &Sym
             "page" => prj.pages[loc.page].name.clone(),
             "column" => crate::frame::column_at(prj, loc.page, loc.pos).unwrap_or_default(),
             "label" => prj.pages[loc.page].symbols.iter().find(|s| s.id == loc.sym_id).map(|s| s.label.clone()).unwrap_or_default(),
-            "device" => device().unwrap_or_default(),
-            "device.short" => device().map(|tag| crate::structure::relative_at(&prj.pages[page_i], symbol.pos, &tag)).unwrap_or_default(),
+            "device" => device().map(|tag| prj.structures.notation.show(&tag)).unwrap_or_default(),
+            "device.short" => device().map(|tag| prj.structures.notation.show(&crate::structure::relative_at(&prj.pages[page_i], symbol.pos, &tag))).unwrap_or_default(),
             "pin" => landed().map(|pin| pin_text(prj, pin)).unwrap_or_default(),
             _ => return None,
         })

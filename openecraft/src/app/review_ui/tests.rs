@@ -362,3 +362,58 @@ fn another_project_in_the_window_starts_with_no_selection_and_no_reply() {
     assert_eq!((app.review_ui.selected, app.review_ui.reply.as_str(), app.review_ui.reply_for), (None, "", None));
     assert_eq!(app.review_ui.selected_comment(&app.session.prj.review), None);
 }
+
+/// The lines of the comments the pane listed before it read the view `comments`, from the same
+/// code: number, status, page, author, first line and row.
+fn former_comments(prj: &Project, st: &ReviewUi, page: usize) -> Vec<(usize, Status, String, String, String, usize)> {
+    let page_id = prj.pages[page].id;
+    let selected = st.selected_comment(&prj.review);
+    let mut n = 0;
+    let mut out = Vec::new();
+    for (row, c) in prj.review.comments.iter().enumerate().filter(|(_, c)| !c.deleted) {
+        n += 1;
+        let this = selected == Some(Target::Comment { id: c.id, row });
+        if !st.all_pages && c.page != page_id || !st.show_done && c.status.is_done() && !this {
+            continue;
+        }
+        let at = prj.pages.iter().position(|p| p.id == c.page);
+        let page_name = at.map(|i| openecraft_core::structure::page_full_name(&prj.pages[i])).unwrap_or_default();
+        out.push((n, c.status, page_name, c.author.clone(), c.text.lines().next().unwrap_or("").to_string(), row));
+    }
+    out
+}
+
+#[test]
+fn the_switches_of_the_list_of_comments_equal_those_before_the_view() {
+    let mut session = session();
+    let pages: Vec<u64> = session.prj.pages.iter().take(3).map(|p| p.id).collect();
+    session.edit(openecraft_core::engine::Origin::Editor, "comments", |prj| {
+        for k in 0..12u32 {
+            let page = if k % 5 == 4 { 0 } else { pages[k as usize % pages.len()] };
+            let id = review::add_comment(prj, page, p(k as f32, 1.0), &format!("user {}", k % 3), "2026-12-21", &format!("Comment {k}\nmore"));
+            let c = prj.review.comments.iter_mut().find(|c| c.id == id).unwrap();
+            c.status = Status::ALL[k as usize % 4];
+            c.deleted = k % 7 == 3;
+        }
+    });
+    let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
+    let mut st = ReviewUi::default();
+    let ids: Vec<(u64, usize)> = session.prj.review.comments.iter().enumerate().map(|(row, c)| (c.id, row)).collect();
+    let mut compared = 0;
+    for page in 0..pages.len() {
+        for switches in 0..4u32 {
+            for &(id, row) in ids.iter().step_by(3) {
+                (st.all_pages, st.show_done) = (switches & 1 != 0, switches & 2 != 0);
+                st.select_comment(id, row);
+                let selected = st.selected_comment(&session.prj.review);
+                st.shown_comments(page, selected);
+                st.update(&mut session, &plugins);
+                assert!(st.is_current(&session));
+                let now: Vec<_> = st.shown_comments(page, selected).into_iter().map(|c| (c.number, c.status, c.page_name.clone(), c.author.clone(), c.first_line().to_string(), c.row)).collect();
+                assert_eq!(now, former_comments(&session.prj, &st, page), "page {page}, switches {switches:b}, selected {id}");
+                compared += 1;
+            }
+        }
+    }
+    assert_eq!(compared, pages.len() * 4 * ids.len().div_ceil(3));
+}

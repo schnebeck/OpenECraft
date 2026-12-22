@@ -191,7 +191,7 @@ impl App {
                     [one] => openecraft_core::projects::file_name(one, "json"),
                     _ => "workspaces.json".into(),
                 };
-                self.export(ctx, name, (tr("Workspaces (JSON)"), "json"), file::to_file(&list));
+                self.save_bytes(ctx, name, (tr("Workspaces (JSON)"), "json"), file::to_file(&list).as_bytes());
             }
             Err(e) => self.notify_error(ctx, e),
         }

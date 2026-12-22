@@ -8,8 +8,13 @@
 //!
 //! Measured: the build of the scene (the first frame), the processor time of a frame while the
 //! camera orbits (UI pass and tessellation; the time of the graphics card itself is not
-//! measured, as in `frame.rs`), a frame that selects an item by a click (the scene is built
-//! again with the selection) and picking the item under the pointer at 1,000 places of the view.
+//! measured, as in `frame.rs`), picking the item under the pointer at 1,000 places of the view,
+//! and clicks on items with the frame that shows them selected: one in the current enclosure
+//! selects it, one in another enclosure switches to it too (the camera is fitted again), one
+//! that meets a wire in front of the item selects the wire; the scene stays, only the colours
+//! of the selection change. The bytes of the vertices the
+//! graphics card gets are reported, and the memory taken: what the scene holds and the
+//! most taken while it is built and while items are clicked (counted by the allocator).
 
 use egui::epaint::Primitive;
 use egui::{pos2, vec2, Event, Pos2, RawInput, Rect, Vec2};
@@ -18,7 +23,62 @@ use openecraft_core::analysis::Analysis;
 use openecraft_core::model::Project;
 use openecraft_core::parts::PartsDb;
 use openecraft_core::sample::{layout_bench_project, BENCH_SEED, LAYOUT_BENCH_PAGES};
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
+
+/// The system allocator, counting the bytes taken now and the most taken since
+/// [`Heap::mark`].
+struct Heap;
+
+static NOW: AtomicUsize = AtomicUsize::new(0);
+static PEAK: AtomicUsize = AtomicUsize::new(0);
+
+impl Heap {
+    fn took(n: usize) {
+        let now = NOW.fetch_add(n, Ordering::Relaxed) + n;
+        PEAK.fetch_max(now, Ordering::Relaxed);
+    }
+
+    /// Megabytes taken now.
+    fn now() -> f64 {
+        NOW.load(Ordering::Relaxed) as f64 / 1e6
+    }
+
+    /// Megabytes taken at most since the last mark; marks again.
+    fn mark() -> f64 {
+        let peak = PEAK.swap(NOW.load(Ordering::Relaxed), Ordering::Relaxed);
+        peak as f64 / 1e6
+    }
+}
+
+// SAFETY: every call goes on to the system allocator unchanged; only sizes are counted.
+unsafe impl GlobalAlloc for Heap {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        let p = unsafe { System.alloc(layout) };
+        if !p.is_null() {
+            Heap::took(layout.size());
+        }
+        p
+    }
+
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        unsafe { System.dealloc(ptr, layout) };
+        NOW.fetch_sub(layout.size(), Ordering::Relaxed);
+    }
+
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        let p = unsafe { System.realloc(ptr, layout, new_size) };
+        if !p.is_null() {
+            NOW.fetch_sub(layout.size(), Ordering::Relaxed);
+            Heap::took(new_size);
+        }
+        p
+    }
+}
+
+#[global_allocator]
+static HEAP: Heap = Heap;
 
 const SCREEN: Vec2 = vec2(1920.0, 1080.0);
 
@@ -35,7 +95,9 @@ struct Budget {
 const BUILD: Budget = Budget { name: "scene build", unit: "ms", target: None, limit: 8_000.0 };
 const ORBIT: Budget = Budget { name: "orbit, frame p95", unit: "ms", target: Some(16.0), limit: 5.0 };
 const ZOOM: Budget = Budget { name: "zoom at the pointer, frame median", unit: "ms", target: Some(16.0), limit: 10.0 };
-const SELECT: Budget = Budget { name: "select by click, 2 frames median", unit: "ms", target: None, limit: 8_000.0 };
+const SELECT: Budget = Budget { name: "select an item, 2 frames median", unit: "ms", target: Some(33.0), limit: 50.0 };
+const SWITCH: Budget = Budget { name: "switch enclosure, 2 frames median", unit: "ms", target: Some(33.0), limit: 50.0 };
+const WIRE: Budget = Budget { name: "select a wire, 2 frames median", unit: "ms", target: Some(33.0), limit: 50.0 };
 const PICK: Budget = Budget { name: "pick p95", unit: "ms", target: Some(1.0), limit: 2.0 };
 
 fn percentile(v: &[f64], p: f64) -> f64 {
@@ -90,10 +152,15 @@ impl Harness {
         (ms, vertices)
     }
 
-    /// Frames until the wires, cables and tubes are laid out on their thread: how many.
+    /// Frames until the wires, cables and tubes are laid out on their thread: how many. It
+    /// gives up after 10 minutes and says so.
     fn settle(&mut self) -> usize {
-        let mut n = 0;
-        while self.ui.busy() && n < 10_000 {
+        let (mut n, start) = (0, Instant::now());
+        while self.ui.laying_out_3d() {
+            if start.elapsed().as_secs() >= 600 {
+                eprintln!("the wires were not laid out after {n} frames: the results are of the scene without them");
+                break;
+            }
             std::thread::sleep(std::time::Duration::from_millis(5));
             self.frame(Vec::new());
             n += 1;
@@ -134,24 +201,61 @@ fn pick(h: &mut Harness, n: usize) -> (Vec<f64>, usize) {
     (times, found)
 }
 
-/// `n` clicks (10) on different items of the view, each found where the view is then: the
-/// times of the frame of each click and the next one, which shows the item selected, and
-/// how many changed the selection.
-fn select(h: &mut Harness, n: usize) -> (Vec<f64>, usize) {
+/// What clicks on items do.
+#[derive(Default)]
+struct Clicks {
+    /// Times (ms) of the frame of each click and the next one, which shows the item
+    /// selected: of those in the current enclosure and of those in another one.
+    select: Vec<f64>,
+    switch: Vec<f64>,
+    /// Of those that picked a wire in front of the item.
+    wire: Vec<f64>,
+    /// Clicks that picked something else.
+    other: usize,
+}
+
+/// `n` clicks (10) of each kind on different items of the view, each found where the view is
+/// then: first in the enclosure that most of the items in view are in (made the current one),
+/// then in other enclosures (the view is zoomed in again after each, as it was).
+fn clicks(h: &mut Harness, n: usize) -> Clicks {
     let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
-    let (mut times, mut changed, mut clicked) = (Vec::new(), 0, Vec::new());
-    for _ in 0..n {
-        let rect = h.rect;
-        let Some((at, item)) = places(rect, 1000).into_iter().find_map(|at| h.ui.item_at_3d(&h.ctx, &h.prj, &h.an, rect, at).filter(|i| !clicked.contains(i)).map(|i| (at, i))) else { break };
-        clicked.push(item);
-        h.frame(vec![Event::PointerMoved(at)]);
-        h.frame(vec![button(at, true)]);
-        let before = h.ui.selection.clone();
-        let click = h.frame(vec![button(at, false)]).0;
-        times.push(click + h.frame(Vec::new()).0);
-        changed += usize::from(h.ui.selection != before);
+    let rect = h.rect;
+    let mut seen: Vec<usize> = places(rect, 1000).into_iter().filter_map(|at| h.ui.item_at_3d(&h.ctx, &h.prj, &h.an, rect, at)).map(|i| i.0).collect();
+    seen.sort_unstable();
+    let most = seen.chunk_by(|a, b| a == b).max_by_key(|c| c.len()).map_or(0, |c| c[0]);
+    h.ui.enclosure = most;
+    h.frame(Vec::new());
+    let (mut out, mut clicked) = (Clicks::default(), Vec::new());
+    for here in [true, false] {
+        for _ in 0..4 * n {
+            if (if here { &out.select } else { &out.switch }).len() == n {
+                break;
+            }
+            let (rect, current) = (h.rect, h.ui.enclosure);
+            let found = places(rect, 1000).into_iter().find_map(|at| h.ui.item_at_3d(&h.ctx, &h.prj, &h.an, rect, at).filter(|i| !clicked.contains(i) && (i.0 == current) == here).map(|i| (at, i)));
+            let Some((at, (k, id))) = found else { break };
+            clicked.push((k, id));
+            h.frame(vec![Event::PointerMoved(at)]);
+            h.frame(vec![button(at, true)]);
+            let click = h.frame(vec![button(at, false)]).0;
+            let ms = click + h.frame(Vec::new()).0;
+            // A new scene may lay its wires out again: done before the next click.
+            h.settle();
+            if h.ui.selected_wire.is_some() {
+                out.wire.push(ms);
+            } else if h.ui.selection.iter().copied().collect::<Vec<_>>() != [id] || h.ui.enclosure != k {
+                out.other += 1;
+            } else if here {
+                out.select.push(ms);
+            } else {
+                out.switch.push(ms);
+            }
+            if !here {
+                zoom_in(h, 12);
+            }
+        }
     }
-    (times, changed)
+    out
 }
 
 /// `n` frames (12) zooming in at the middle of the view, onto the face under the pointer.
@@ -186,9 +290,15 @@ fn main() {
     let items: usize = prj.layout.enclosures.iter().map(|e| e.items.len()).sum();
     println!("{what}: {} enclosures, {items} items, {} devices", prj.layout.enclosures.len(), prj.devices.len());
     let mut h = Harness::new(prj);
+    let before = Heap::now();
+    Heap::mark();
     let (build, _) = h.frame(Vec::new());
     let settled = h.settle();
     let mut ok = report(&what, enforced, &BUILD, build, &format!("   (wires laid out after {settled} more frames)"));
+    let built = Heap::mark();
+    println!("{what:<10} {:<30} {:>10.1} MB   (at most {:.1} MB more while it was built; {before:.1} MB before: project, analysis)", "memory of the scene", Heap::now() - before, built - before);
+    let (instanced, plain) = h.ui.vertex_bytes_3d();
+    println!("{what:<10} {:<30} {:>10.1} MB   ({:.1} MB without instances)", "vertices for the graphics card", instanced as f64 / 1e6, plain as f64 / 1e6);
     let times = orbit(&mut h, 120);
     ok &= report(&what, enforced, &ORBIT, percentile(&times, 0.95), &format!("   (median {:.2} ms)", median(&times)));
     let picks = |h: &mut Harness, ok: &mut bool, view: &str| {
@@ -200,8 +310,19 @@ fn main() {
     let times = zoom_in(&mut h, 12);
     ok &= report(&what, enforced, &ZOOM, median(&times), &format!("   (max {:.2} ms)", times.iter().copied().fold(0.0, f64::max)));
     picks(&mut h, &mut ok, "zoomed in");
-    let (times, changed) = select(&mut h, 10);
-    ok &= report(&what, enforced, &SELECT, median(&times), &format!("   ({} clicks, {changed} changed the selection, max {:.1} ms)", times.len(), times.iter().copied().fold(0.0, f64::max)));
+    Heap::mark();
+    let c = clicks(&mut h, 10);
+    println!("{what:<10} {:<30} {:>10.1} MB   (most memory taken while clicking, all included)", "memory while clicking", Heap::mark());
+    for (budget, times) in [(&SELECT, &c.select), (&SWITCH, &c.switch), (&WIRE, &c.wire)] {
+        if times.is_empty() {
+            println!("{what:<10} {:<30} no item to click", budget.name);
+            continue;
+        }
+        ok &= report(&what, enforced, budget, median(times), &format!("   ({} clicks, max {:.1} ms)", times.len(), times.iter().copied().fold(0.0, f64::max)));
+    }
+    if c.other > 0 {
+        println!("{what:<10} {} clicks picked something else and are left out", c.other);
+    }
     if !ok {
         eprintln!("3D view budget exceeded");
         std::process::exit(1);

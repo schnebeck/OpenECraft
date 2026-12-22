@@ -72,22 +72,11 @@ pub fn load(id: &str) -> Result<Bundle, String> {
     let (_, head, files) = FILES.iter().find(|(i, _, _)| i.eq_ignore_ascii_case(id)).ok_or_else(|| format!("unknown catalog {id} (bundled: {})", ids().join(", ")))?;
     let mut bundle: Bundle = serde_json::from_str(head).map_err(|e| format!("catalog {id}: {e}"))?;
     for file in *files {
-        bundle.parts.push(read_part(file).ok_or_else(|| format!("catalog {id}: a part file holds no part"))?);
+        bundle.parts.extend(crate::variant::read_parts(file.as_bytes()).ok_or_else(|| format!("catalog {id}: a part file holds no part"))?);
     }
     fill(&mut bundle);
     bundle.logo = logo(id);
     Ok(bundle)
-}
-
-/// The part of a part file: the library file of a part as a project folder writes it (an
-/// envelope of `kind` `part` with the part as its `item`); none for another file.
-pub fn read_part(text: &str) -> Option<Part> {
-    #[derive(Deserialize)]
-    struct File {
-        kind: String,
-        item: Part,
-    }
-    serde_json::from_str::<File>(text).ok().filter(|file| file.kind == "part").map(|file| file.item)
 }
 
 /// A catalog in one file (`{ catalog, part_links, parts }`), its parts filled in as [`load`]

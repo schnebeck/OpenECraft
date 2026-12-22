@@ -2,6 +2,7 @@ use super::*;
 use crate::session::Session;
 use openecraft_api::Plugins;
 use openecraft_core::model::Project;
+use openecraft_integration::integration::Profile;
 use serde_json::Value;
 
 fn project(session: &Session) -> Project {
@@ -54,24 +55,32 @@ fn changed_file(session: &mut Session) -> String {
 }
 
 #[test]
-fn drawing_the_pane_writes_nothing() {
-    let ctx = egui::Context::default();
-    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+fn drawing_the_pane_writes_nothing_and_needs_no_app() {
     let mut prj = openecraft_core::sample::demo_project();
     prj.integration.profiles.push(profile("SAP"));
-    app.replace_project(prj, None);
-    let text = changed_file(&mut app.session);
-    app.integration_review("pdm", "file.json", text);
-    let (before, rev) = (project(&app.session), app.session.history.rev);
+    let mut session = Session::new(prj, None);
+    let text = changed_file(&mut session);
+    let connector = CONNECTORS.iter().position(|c| c.id == "pdm").unwrap();
+    let mut st = IntegrationUi { connector, ..Default::default() };
+    st.import = Some(Import { connector, name: "file.json".into(), text, mapping: Default::default(), preview: Ok(Preview::default()), rev: u64::MAX, checked: Default::default() });
+    let (before, rev) = (project(&session), session.history.rev);
+    let ctx = egui::Context::default();
     for tab in [Tab::Exchange, Tab::Profiles, Tab::Linked, Tab::Log] {
-        app.integration_ui.tab = tab;
+        st.tab = tab;
         for _ in 0..2 {
-            ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| app.integration_pane(ui)).drop_without_applying_deltas();
-            app.session.commit(true);
+            let mut out = None;
+            ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| out = Some(integration_pane(&mut session, &plugins(), &mut st, ui))).drop_without_applying_deltas();
+            let out = out.unwrap();
+            assert!(out.actions.is_empty() && out.error.is_none());
+            session.commit(true);
         }
     }
-    assert_eq!(app.session.history.rev, rev);
-    assert_eq!(project(&app.session), before);
+    // The review read the file: the changed document number is one change to take over.
+    let imp = st.import.as_ref().unwrap();
+    assert_eq!(imp.rev, session.history.rev);
+    assert!(!imp.preview.as_ref().unwrap().changes.is_empty());
+    assert_eq!(session.history.rev, rev);
+    assert_eq!(project(&session), before);
 }
 
 #[test]

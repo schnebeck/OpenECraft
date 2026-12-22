@@ -1,0 +1,1 @@
+- **GUIDs in the files of the enterprise connectors:** the ECAD, MCAD, PDM and PLM exports and the neutral exchange file write the GUID of each device, panel layout place and page, so an import finds a device or page that was renamed since the export.

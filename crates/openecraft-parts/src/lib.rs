@@ -63,7 +63,7 @@ pub use bmecat::{from_bmecat, is_bmecat};
 pub use catalog::{add_generated_models, default_catalog, nozzles, shaft, Nozzle, Shaft, GLAND_GAP};
 pub use connection::{default_connection_points, points_from_text, points_to_text, upper_side, ConnectionPoint, Exit};
 pub use csv::{csv_escape, from_csv, import, parse_csv, to_csv};
-pub use eplan::{awg_mm2, from_eplan_documents, from_eplan_xml, from_project_properties, function_templates_from_export, is_eplan_xml, language_entries, language_text, to_eplan_xml};
+pub use eplan::{awg_mm2, from_eplan_documents, from_eplan_xml, from_project_properties, function_templates_from_export, is_eplan_xml, language_entries, language_text, to_eplan_xml, variant_number, variant_numbers};
 pub use filter::{complete_enclosure, count_value, CategoryOrder, distinct_counts, distinct_values, enclosure_on_floor, is_enclosure, is_enclosure_body, opening_size, set_mounting_plate, side_openings, size_from_text, EnclosureFilter, EnclosureMounting, EnclosureSort, Grouping, PartFilter, SideOpening, SizeRange};
 pub use ifc::parse_ifc;
 pub use link::{check_links, links_from_text, links_to_text, percent_encode, LinkKind, PartLink, MAX_LINKS, MAX_LINK_LEN, MAX_LINK_TITLE_LEN};

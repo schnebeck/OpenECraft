@@ -97,6 +97,7 @@ impl Default for UserSymbol {
             name: "New symbol".into(),
             library: "User".into(),
             sort_key: String::new(),
+            number: String::new(),
             letter: "A".into(),
             class: String::new(),
             func: Func::Main { mirror: false },
@@ -552,6 +553,7 @@ pub fn from_def(def: &SymbolDef, existing: &[UserSymbol]) -> UserSymbol {
         name,
         library: "User".into(),
         sort_key: String::new(),
+        number: String::new(),
         letter: def.letter.into(),
         class: existing.iter().find(|u| u.key == def.key).map(|u| u.class.clone()).unwrap_or_default(),
         func: def.func,
@@ -799,19 +801,49 @@ pub fn snap(q: P, step: f32) -> P {
 /// `storage::library::shipped_symbol_file`: under the key `shipped_key` (none: [`shipped_key_of`]), without its
 /// library, sort key and the built-in symbol it copies, in the category `category` (none: its own, else the one its
 /// domain gives; never User symbols), of the function kind `function_kind` (none: its own, else that of the built-in
-/// symbol it copies, whose class and latching it takes too when it has none). Refused for a key a shipped symbol has,
-/// one of a user symbol, a symbol with [`problems`] and a device symbol without a function kind.
-pub fn shipped_symbol(prj: &Project, key: &str, shipped_key: Option<&str>, category: Option<Category>, function_kind: Option<openecraft_parts::FnKind>) -> Result<UserSymbol, String> {
+/// symbol it copies, whose class and latching it takes too when it has none). A key a shipped symbol has in another
+/// standard than `standard` gives another drawing of it: with its connection points (designations and places), its
+/// function kind and its class; General draws only keys no other standard has. Refused for a key `standard` draws already, an old key of a national set or of NFPA
+/// ([`symbols::alias`]), one of a user symbol, a symbol with [`problems`] and a device symbol without a function kind.
+pub fn shipped_symbol(prj: &Project, key: &str, shipped_key: Option<&str>, standard: &str, category: Option<Category>, function_kind: Option<openecraft_parts::FnKind>) -> Result<UserSymbol, String> {
     let mut symbol = prj.symbols.iter().find(|s| s.key == key).cloned().ok_or_else(|| tr_fmt!("No symbol {} in the project", key))?;
     let shipped_key = shipped_key.map(str::trim).filter(|k| !k.is_empty()).map_or_else(|| shipped_key_of(key), str::to_string);
     if !(shipped_key.starts_with(|c: char| c.is_ascii_lowercase()) && shipped_key.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')) {
         return Err(tr_fmt!("{} is no key of a shipped symbol: lowercase letters, digits and _", shipped_key));
     }
-    if symbols::builtin(&shipped_key).is_some() {
+    if symbols::alias(&shipped_key).is_some() {
         return Err(tr_fmt!("A shipped symbol has the key {} already", shipped_key));
+    }
+    if symbols::drawing(standard, &shipped_key).is_some() {
+        return Err(tr_fmt!("The standard {} has a drawing of {} already", standard, shipped_key));
+    }
+    if standard == GENERAL && symbols::builtin(&shipped_key).is_some() {
+        return Err(tr_fmt!("{} is drawn in {} already: General holds the symbols no other standard draws", shipped_key, symbols::standards_of(&shipped_key).join(", ")));
     }
     if let Some(problem) = problems(&symbol).into_iter().next() {
         return Err(problem);
+    }
+    // Another drawing of a shipped key: a project that changes its standard keeps its wires and its functions.
+    let mut function_kind = function_kind;
+    if let Some(shipped) = symbols::builtin(&shipped_key) {
+        let same = symbol.pins.len() == shipped.pins.len() && symbol.pins.iter().zip(&shipped.pins).all(|(a, b)| a.pos == b.pos && a.label == b.label);
+        if !same {
+            return Err(tr_fmt!("Another drawing of {} needs its connection points: the same designations in the same places", shipped_key));
+        }
+        let given = function_kind.or(symbol.function_kind);
+        if let (Some(kind), Some(given)) = (symbols::iec_kind(&shipped_key), given) {
+            // Both as the connection points make them: a 4-pole main switch is written as a 3-pole one.
+            let points: Vec<&str> = symbol.pins.iter().map(|p| p.label.as_str()).collect();
+            if given.for_points(points.iter().copied()) != kind.for_points(points.iter().copied()) {
+                return Err(tr_fmt!("{} has the function kind {} in every standard, not {}", shipped_key, tr(kind.title()), tr(given.title())));
+            }
+        }
+        // The kind as its first drawing names it.
+        function_kind = symbols::iec_kind(&shipped_key).or(given);
+        symbol.function_kind = function_kind;
+        if let Some(class) = symbols::shipped_class(&shipped_key) {
+            symbol.class = class.to_string();
+        }
     }
     let category = category.or(symbol.category).unwrap_or_else(|| to_def(&symbol).category);
     if category == Category::User {
@@ -834,6 +866,8 @@ pub fn shipped_symbol(prj: &Project, key: &str, shipped_key: Option<&str>, categ
     symbol.key = shipped_key;
     symbol.library.clear();
     symbol.sort_key.clear();
+    // A shipped symbol has its number in `item_schemes/symbols.tsv`.
+    symbol.number.clear();
     symbol.based_on.clear();
     Ok(symbol)
 }

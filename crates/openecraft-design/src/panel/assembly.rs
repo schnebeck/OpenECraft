@@ -95,7 +95,8 @@ pub fn assembly<'a>(prj: &'a Project, tag: &str) -> Option<Assembly<'a>> {
     let all: Vec<(Cow<Part>, u32)> = data.parts.iter().filter(|r|r.quantity()>0).filter_map(|r| super::project_part(prj, &r.number).map(|p| (p, r.quantity()))).collect();
     let parts: Vec<(Cow<Part>, [f32; 3], u32)> = all.iter().filter_map(|(p, n)| p.size().map(|s| (p.clone(), s, *n))).collect();
     let (main, size, _) = parts.iter().find(|(p, _, _)| !p.accessory).or(parts.first())?.clone();
-    if super::is_strip_part(&main) {
+    let listed: Vec<(&Part, u32)> = all.iter().map(|(p, n)| (&**p, *n)).collect();
+    if super::is_strip_part(&main) || super::main_part(&listed).is_some_and(|(p, _)| super::is_strip_part(p)) {
         return None;
     }
     let mut a = Assembly {

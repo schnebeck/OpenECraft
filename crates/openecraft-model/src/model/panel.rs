@@ -58,7 +58,7 @@ pub struct Layout {
     /// How single cables, wires and tubes are laid in rooms (by the key of their route),
     /// where not as the routing rules say ([`super::routing3d::RoutingRules::laying`]).
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub laying: std::collections::BTreeMap<String, super::routing3d::Laying>,
+    pub laying: std::collections::BTreeMap<super::device_ref::RouteText, super::routing3d::Laying>,
     /// Cell temperatures the strings of the PV arrays are designed for.
     #[serde(skip_serializing_if = "PvDesign::is_default")]
     pub pv_design: PvDesign,
@@ -141,20 +141,20 @@ pub enum Termination {
 /// The termination of the wire ends at a connection point.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WireTermination {
-    /// Connection point (`-K1:13`), or a device (`-K1`: all its connection points).
-    pub at: String,
+    /// Connection point (`-K1:13`), or a device (`-K1`: all its connection points); bound to the device by id in memory.
+    pub at: super::device_ref::DeviceText,
     /// The other end of the wire (`-X1:3`): only that wire; empty: every wire at `at`.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub to: String,
+    #[serde(default, skip_serializing_if = "str::is_empty")]
+    pub to: super::device_ref::DeviceText,
     pub kind: Termination,
 }
 
 /// The source and the target of a connection, set by exchanging its ends: connection
-/// points (`-K1:13`, `-X1:3`) as `netlist::pin_designation` writes them.
+/// points (`-K1:13`, `-X1:3`) as `netlist::pin_designation` writes them, bound to their devices by id in memory.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ConnectionSource {
-    pub source: String,
-    pub target: String,
+    pub source: super::device_ref::DeviceText,
+    pub target: super::device_ref::DeviceText,
 }
 
 impl ConnectionSource {
@@ -320,13 +320,13 @@ pub struct Electrode {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub part: String,
     /// Device (main earthing busbar) it is connected to, e.g. "=GRID+HR-X1".
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub busbar: String,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    pub busbar: super::device_ref::DeviceText,
 }
 
 impl Default for Electrode {
     fn default() -> Self {
-        Electrode { id: 0, name: String::new(), kind: ElectrodeKind::Foundation, distance: 100.0, depth: 500.0, mesh: 20_000.0, x: 0.0, z: 0.0, length: 3000.0, material: None, diameter: 0.0, part: String::new(), busbar: String::new() }
+        Electrode { id: 0, name: String::new(), kind: ElectrodeKind::Foundation, distance: 100.0, depth: 500.0, mesh: 20_000.0, x: 0.0, z: 0.0, length: 3000.0, material: None, diameter: 0.0, part: String::new(), busbar: Default::default() }
     }
 }
 
@@ -573,17 +573,17 @@ pub struct PvArray {
     pub system: String,
     /// Device (PV generator) the modules belong to, e.g. "=PV+ROOF-G1"; its parts then
     /// count the modules in the bill of materials.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub device: String,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    pub device: super::device_ref::DeviceText,
     /// Device the earthing conductor of its mounting runs to (an earthing or equipotential
     /// bonding busbar), e.g. "=PV-PE1"; the rails or mounting bases are bonded to it at
     /// their earthing points.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub earthing: String,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    pub earthing: super::device_ref::DeviceText,
     /// Generator junction box (device) its strings run to, e.g. "=PV-U1"; from there a
     /// DC main cable runs to each inverter. Empty: the strings run to their inverters.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub combiner: String,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    pub combiner: super::device_ref::DeviceText,
     /// The strings its modules are connected in.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub strings: Vec<PvString>,
@@ -615,14 +615,14 @@ pub struct PvString {
     /// Strings of this kind in parallel.
     pub parallel: u32,
     /// Device tag of the inverter or charge controller.
-    pub inverter: String,
+    pub inverter: super::device_ref::DeviceText,
     /// Its MPP tracker (input), from 1.
     pub mppt: u32,
 }
 
 impl Default for PvString {
     fn default() -> Self {
-        PvString { id: 0, name: String::new(), series: 1, parallel: 1, inverter: String::new(), mppt: 1 }
+        PvString { id: 0, name: String::new(), series: 1, parallel: 1, inverter: Default::default(), mppt: 1 }
     }
 }
 
@@ -671,9 +671,9 @@ impl Default for PvArray {
             span: 1200.0,
             ballast: 20.0,
             system: String::new(),
-            device: String::new(),
-            earthing: String::new(),
-            combiner: String::new(),
+            device: Default::default(),
+            earthing: Default::default(),
+            combiner: Default::default(),
             strings: Vec::new(),
         }
     }

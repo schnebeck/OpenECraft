@@ -165,6 +165,10 @@ pub struct CheckScheme {
     /// every kind offline.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub types: BTreeMap<String, CheckType>,
+    /// The trades whose checks run (F15.2, `Check::trade`: `electrical`, `fluid`, …); empty: every trade. A check
+    /// of no trade runs under every scheme.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub trades: Vec<String>,
 }
 
 impl CheckScheme {
@@ -351,6 +355,11 @@ impl CheckSettings {
     /// The check runs.
     pub fn is_enabled(&self, check: &str) -> bool {
         !self.disabled.iter().any(|d| d == check) && self.active().map_or(on_by_default(check), |s| s.enabled(check))
+    }
+
+    /// The checks of `trade` run under the scheme the project uses ([`CheckScheme::trades`]); a check of no trade always does.
+    pub fn keeps_trade(&self, trade: &str) -> bool {
+        trade.is_empty() || self.active().is_none_or(|s| s.trades.is_empty() || s.trades.iter().any(|t| t == trade))
     }
 
     /// The level messages of code `code` are shown with, none: their own.

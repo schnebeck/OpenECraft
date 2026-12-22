@@ -203,3 +203,146 @@ fn a_counter_is_raised_once_and_never_taken_back() {
     let behind = replay_all(&mut p, &[line(3, vec![allocate(Some(3), Some(4))])]);
     assert_eq!((counter(&p), behind.merged), (Some(4), 1));
 }
+
+/// A line of version 2 names devices by id: the replay names them by the tags the project has
+/// for them, after the ops before them; an id the project lacks is a conflict (roadmap 2.2b PR 5).
+#[test]
+fn devices_named_by_id_are_replayed_by_their_tags() {
+    let mut p = project();
+    p.names.insert("-K1".into(), 77);
+    p.names.insert("-K2".into(), 78);
+    p.pages[0].symbols[0].set_tag("-K1");
+    let row = crate::model::DeviceData { description: "Pump".into(), ..Default::default() };
+    let text = line(1, vec![
+        TypedOp::Device { tag: "-K1".into(), id: None, before: None, after: Some(Box::new(row.clone())) },
+        TypedOp::SetProp { object: 11, page: PAGE, prop: PropRef::SymbolTag, before: Value::Text("-K1".into()), after: Value::Text("-K2".into()) },
+        TypedOp::Device { tag: "-K9".into(), id: None, before: None, after: Some(Box::new(row.clone())) },
+    ])
+    .to_json();
+    let mut v: serde_json::Value = serde_json::from_str(&text).unwrap();
+    v["v"] = 2.into();
+    v["ops"][0]["typed"]["device"]["tag"] = 77.into();
+    v["ops"][1]["typed"]["set_prop"]["after"]["text"] = 78.into();
+    v["ops"][2]["typed"]["device"]["tag"] = 99.into();
+    let read: Line = serde_json::from_value(v).unwrap();
+    let report = replay_all(&mut p, std::slice::from_ref(&read));
+    assert_eq!(p.devices.get("-K1"), Some(&row));
+    assert_eq!(p.pages[0].symbols[0].tag, "-K2");
+    assert_eq!((report.applied, report.conflicts.len()), (2, 1));
+    assert_eq!((report.conflicts[0].target.as_str(), report.conflicts[0].property.as_str()), ("device:?99", "id"));
+    assert!(p.devices.get("?99").is_none() && p.devices.len() == 1, "no row under an id the project lacks");
+    let again = replay_all(&mut p, &[read]);
+    assert_eq!((again.applied, again.already), (0, 2), "replayed twice, the same project");
+}
+
+/// A project with the device -K1 (id 77) and its row.
+fn with_device() -> Project {
+    let mut p = project();
+    p.names.insert("-K1".into(), 77);
+    p.devices.insert("-K1".into(), crate::model::DeviceData { description: "Pump".into(), ..Default::default() });
+    p.adopt_device_id("-K1");
+    p
+}
+
+/// A line of version 1 names the device row by its tag only: it replays as before the id form.
+#[test]
+fn a_device_row_of_a_line_of_version_1_is_replayed_by_its_tag() {
+    let mut p = with_device();
+    let v1 = r#"{"v":1,"seq":1,"client":"1","session":"a1b2","time":"2026-12-03T14:05:09.120Z","front_end":"editor","command":"test","ops":[{"typed":{"device":{"tag":"-K1","before":{"description":"Pump"},"after":{"description":"Fan"}}}}]}"#;
+    let read: Line = serde_json::from_str(v1).unwrap();
+    assert!(matches!(&read.ops[0], LineOp::Typed(TypedOp::Device { id: None, .. })));
+    let report = replay_all(&mut p, std::slice::from_ref(&read));
+    assert_eq!((report.applied, report.conflicts.len()), (1, 0));
+    assert_eq!(p.devices.get("-K1").unwrap().description, "Fan");
+}
+
+/// A line of version 2 carries the id of the device of a row op: a device renamed between the
+/// write and the replay is still the one changed, deleted or given back by an undo, and a second
+/// replay finds all done (roadmap 2.2b PR 5).
+#[test]
+fn a_device_row_of_version_2_follows_its_id_to_a_renamed_device() {
+    let base = with_device();
+    let mut changed = base.clone();
+    changed.devices.get_mut("-K1").unwrap().description = "Fan".into();
+    let edit = line_between(1, &base, &changed);
+    assert!(edit.to_json().contains(r#""tag":"-K1","id":77"#), "{}", edit.to_json());
+    let mut gone = changed.clone();
+    gone.devices.remove("-K1");
+    gone.names.remove("-K1");
+    let delete = line_between(2, &changed, &gone);
+    let undo = line(3, delete.ops.iter().rev().map(|op| match op {
+        LineOp::Typed(op) => op.inverse(),
+        _ => unreachable!(),
+    }).collect());
+    let read = |l: &Line| serde_json::from_str::<Line>(&l.to_json()).unwrap();
+    let (edit, delete, undo) = (read(&edit), read(&delete), read(&undo));
+
+    let mut p = base.clone();
+    TypedOp::RenameDevice { id: 77, before: "-K1".into(), after: "-K2".into() }.apply(&mut p).unwrap();
+    let report = replay_all(&mut p, std::slice::from_ref(&edit));
+    assert_eq!((report.applied, report.conflicts.len()), (1, 0), "{:?}", report.conflicts);
+    assert_eq!((p.devices.get("-K2").unwrap().description.as_str(), p.devices.get("-K1")), ("Fan", None));
+    assert_eq!(replay_all(&mut p, std::slice::from_ref(&edit)).already, 1, "replayed twice, the same project");
+
+    let report = replay_all(&mut p, std::slice::from_ref(&delete));
+    assert_eq!((report.applied, report.conflicts.len()), (2, 0), "{:?}", report.conflicts);
+    assert!(p.devices.get("-K2").is_none() && p.names.get("-K2").is_none());
+    let again = replay_all(&mut p, std::slice::from_ref(&delete));
+    assert_eq!((again.applied, again.already, again.conflicts.len()), (0, 2, 0), "{:?}", again.conflicts);
+
+    // The undo gives the device back under the tag of the line: its id is free again.
+    let report = replay_all(&mut p, std::slice::from_ref(&undo));
+    assert_eq!((report.applied, report.conflicts.len()), (2, 0), "{:?}", report.conflicts);
+    assert_eq!((p.names.get("-K1"), p.devices.get("-K1").map(|d| d.description.as_str())), (Some(&77), Some("Fan")));
+}
+
+/// A row op of version 2 whose device is gone while another device holds its tag is a conflict,
+/// not a change of that other device.
+#[test]
+fn a_device_row_of_version_2_never_changes_another_device_of_its_tag() {
+    let base = with_device();
+    let mut changed = base.clone();
+    changed.devices.get_mut("-K1").unwrap().description = "Fan".into();
+    let edit = line_between(1, &base, &changed);
+    let mut p = base.clone();
+    p.names.insert("-K1".into(), 88);
+    p.adopt_device_id("-K1");
+    let report = replay_all(&mut p, &[edit]);
+    assert_eq!((report.applied, report.conflicts.len()), (0, 1));
+    assert_eq!(p.devices.get("-K1").unwrap().description, "Pump");
+}
+
+/// A row created in a step carries the id the step binds to its tag: the create line replayed again
+/// after the device was renamed finds it done, rather than creating a second row under the old tag.
+#[test]
+fn a_created_device_row_replayed_after_a_rename_is_not_created_again() {
+    let base = project();
+    let create = line_between(1, &base, &with_device());
+    assert!(create.to_json().contains(r#""tag":"-K1","id":77"#), "{}", create.to_json());
+    let create: Line = serde_json::from_str(&create.to_json()).unwrap();
+    let mut p = base.clone();
+    let report = replay_all(&mut p, std::slice::from_ref(&create));
+    assert_eq!((report.applied, report.conflicts.len()), (2, 0), "{:?}", report.conflicts);
+    TypedOp::RenameDevice { id: 77, before: "-K1".into(), after: "-K2".into() }.apply(&mut p).unwrap();
+    let again = replay_all(&mut p, std::slice::from_ref(&create));
+    assert_eq!((again.applied, again.already, again.conflicts.len()), (0, 2, 0), "{:?}", again.conflicts);
+    assert!(p.devices.get("-K1").is_none() && p.names.get("-K1").is_none());
+    assert_eq!(p.devices.get("-K2").map(|d| d.description.as_str()), Some("Pump"));
+}
+
+/// Only the tag of a symbol may name a device by id: an id read for the text of another property
+/// is a conflict, never a text with the mark of an id in the project.
+#[test]
+fn an_id_in_the_text_of_another_property_is_a_conflict() {
+    let mut p = project();
+    p.names.insert("-K1".into(), 77);
+    let text = line(1, vec![TypedOp::SetProp { object: 11, page: PAGE, prop: PropRef::SymbolLabel, before: Value::Text(String::new()), after: Value::Text("-K1".into()) }]).to_json();
+    let mut v: serde_json::Value = serde_json::from_str(&text).unwrap();
+    v["v"] = 2.into();
+    v["ops"][0]["typed"]["set_prop"]["after"]["text"] = 77.into();
+    let read: Line = serde_json::from_value(v).unwrap();
+    let report = replay_all(&mut p, &[read]);
+    assert_eq!((report.applied, report.conflicts.len()), (0, 1));
+    assert_eq!(report.conflicts[0].target, "device:?77");
+    assert_eq!(p.pages[0].symbols[0].label, "");
+}

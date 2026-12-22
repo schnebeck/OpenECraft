@@ -197,7 +197,7 @@ async fn main() {
     if let Some(shown) = args.dashboard {
         log::info!("dashboard {} (start options)", if shown { "shown" } else { "hidden" });
     }
-    let mut state = routes::AppState::new(store, token, access).with_registration(args.registration).with_dashboard(args.dashboard).with_legal(args.legal).with_trusted_proxies(args.trusted_proxies);
+    let mut state = routes::AppState::new(store, token, access).with_registration(args.registration).with_dashboard(args.dashboard).with_shared_parts(args.shared_parts).with_legal(args.legal).with_trusted_proxies(args.trusted_proxies);
     let importer = args.importer.clone().unwrap_or_else(uploads::default_importer);
     if importer.is_file() {
         let config = uploads::Config {
@@ -218,6 +218,11 @@ async fn main() {
     if let Some(verifier) = state.cloudflare.clone() {
         tokio::spawn(async move { verifier.prefetch().await });
     }
+    if let Some(interval) = args.parts_check {
+        let store = state.store.clone();
+        std::thread::spawn(move || storage::outside::watch(&store, interval));
+    }
+    let store = state.store.clone();
     let listener = tokio::net::TcpListener::bind(args.bind).await.unwrap_or_else(|e| fail(format!("cannot listen on {}: {e}", args.bind)));
     match &args.base_path {
         Some(base) => log::info!("listening on http://{} (also under {base})", args.bind),
@@ -231,4 +236,7 @@ async fn main() {
     if let Err(e) = axum::serve(listener, app).with_graceful_shutdown(shutdown).await {
         fail(format!("server error: {e}"));
     }
+    // A look for outside changes that is storing some finishes first; none starts any more. The
+    // store has no Drop that writes: every change is stored when it is made.
+    std::mem::forget(store.lock());
 }

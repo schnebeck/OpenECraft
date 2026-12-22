@@ -435,6 +435,19 @@ impl Assistant {
         self.token = openecraft_ui::io::random_token();
         let _ = assistant_keys::save_endpoint_token(&self.token);
         self.endpoint = None;
+        // Started again with the new token, also after a start that failed.
+        self.endpoint_error = None;
+        // Changes asked for with the old token do not run either.
+        self.refuse_external();
+    }
+
+    /// Refuses the changes agents of the endpoint asked for that still wait for the
+    /// user: the endpoint stopped or its token changed.
+    pub fn refuse_external(&mut self) {
+        for e in self.external.drain(..) {
+            let id = e.incoming.message.get("id").cloned().unwrap_or_default();
+            e.incoming.answer(Some(openecraft_assistant::mcp::error(id, -32000, "the editor stopped its MCP endpoint")));
+        }
     }
 
     /// Starts or stops the endpoint as the settings say (desktop only).
@@ -442,10 +455,7 @@ impl Assistant {
         let wanted = self.settings.endpoint && openecraft_ui::io::has_file_system() && !self.token.is_empty();
         let port_changed = self.endpoint.as_ref().is_some_and(|e| e.port() != self.settings.port);
         if (!wanted || port_changed) && self.endpoint.take().is_some() {
-            for e in self.external.drain(..) {
-                let id = e.incoming.message.get("id").cloned().unwrap_or_default();
-                e.incoming.answer(Some(openecraft_assistant::mcp::error(id, -32000, "the editor stopped its MCP endpoint")));
-            }
+            self.refuse_external();
         }
         if wanted && self.endpoint.is_none() && self.endpoint_error.is_none() {
             let c = ctx.clone();

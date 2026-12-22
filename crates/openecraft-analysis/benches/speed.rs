@@ -10,6 +10,7 @@
 //!     cargo bench -p openecraft-analysis --bench speed -- all        # 1,000 and 5,000 pages
 //!     cargo bench -p openecraft-analysis --bench speed -- 5000       # one size
 //!     cargo bench -p openecraft-analysis --bench speed -- scaling    # the own edit on 500 and 2,000 pages only
+//!     cargo bench -p openecraft-analysis --bench speed -- block      # the block properties only
 //!
 //! No benchmark crate: each measurement is the median of a few runs of a closure (one run
 //! at 5,000 pages).
@@ -73,6 +74,16 @@ const OWN_EDIT_GROWTH_FLOOR_MS: f64 = 1.0;
 const REIMPORT: Budget = Budget { name: "re-import 100,000 rows", target_ms: None, limit_ms: [20_000.0, 20_000.0] };
 const EXPORT_KEYS: Budget = Budget { name: "device list with keys", target_ms: None, limit_ms: [20_000.0, 20_000.0] };
 const REIMPORT_ROWS: usize = 100_000;
+const BLOCK_FULL: Budget = Budget { name: "block values, all computed", target_ms: None, limit_ms: [500.0, 500.0] };
+const BLOCK_ONE: Budget = Budget { name: "block values, one read edited", target_ms: None, limit_ms: [200.0, 200.0] };
+const BLOCK_PAGE: Budget = Budget { name: "  a page of them, all edited", target_ms: Some(100.0), limit_ms: [50.0, 50.0] };
+const BLOCK_ALL: Budget = Budget { name: "block values, all reads edited", target_ms: None, limit_ms: [400.0, 400.0] };
+const BLOCK_TABLE_PLAIN: Budget = Budget { name: "devices table, every value computed", target_ms: None, limit_ms: [300.0, 300.0] };
+const BLOCK_TABLE: Budget = Budget { name: "devices table, block values kept", target_ms: None, limit_ms: [300.0, 300.0] };
+const BLOCK_TABLE_EDIT: Budget = Budget { name: "  the same after an edit of one", target_ms: None, limit_ms: [300.0, 300.0] };
+const BLOCK_ROWS: usize = 10_000;
+/// The block properties a page shows in [`block_budgets`].
+const BLOCK_PAGE_ROWS: usize = 200;
 const COMMIT_WHOLE: Budget = Budget { name: "commit one edit (whole compare)", target_ms: None, limit_ms: [5_000.0, 50_000.0] };
 const PAGE: Budget = Budget { name: "page to Draw", target_ms: Some(16.0), limit_ms: [100.0, 100.0] };
 const SWITCH: Budget = Budget { name: "switch page (cold)", target_ms: Some(50.0), limit_ms: [250.0, 250.0] };
@@ -510,6 +521,110 @@ fn reimport_budgets() -> bool {
     ok
 }
 
+/// [`BLOCK_ROWS`] devices with a block property each that reads the device's code and a value of the project
+/// (roadmap 2.7 PR 7): every value computed, then brought up to date by `BlockValues` after an edit of one code
+/// (one value computed again) and after an edit of the project's value (all of them), each time all asked for; the
+/// budget of speed.md is the edit of the project's value with only the values of a page asked for.
+fn block_budgets() -> bool {
+    use openecraft_core::block_format::queries::BlockValues;
+    use openecraft_core::properties::{define, set, FormatDef, Group, Object, ObjectClass, PropDef};
+    let user = |key: &str, class| PropDef { key: key.into(), name: key.into(), class, group: Group::User, ..Default::default() };
+    let mut prj = Project { pages: Vec::new(), ..Default::default() };
+    define(&mut prj, user("user.code", ObjectClass::Device)).expect("define");
+    define(&mut prj, user("user.prefix", ObjectClass::Project)).expect("define");
+    let format = FormatDef { text: "project.user.prefix & \"-\" & user.code".into(), ..Default::default() };
+    define(&mut prj, PropDef { format, ..user("user.label", ObjectClass::Device) }).expect("define");
+    let objects: Vec<Object> = (0..BLOCK_ROWS).map(|i| Object::Device(format!("-K{i}"))).collect();
+    for (i, o) in objects.iter().enumerate() {
+        prj.devices.insert(format!("-K{i}"), DeviceData::default());
+        set(&mut prj, o, "user.code", &format!("C{i}")).expect("code");
+    }
+    let mut values = BlockValues::new();
+    let all = |values: &mut BlockValues, prj: &Project| objects.iter().map(|o| values.get(prj, o, "user.label").len()).sum::<usize>();
+    let mut ok = report_on("    block", 0, &BLOCK_FULL, median_ms(3, || {
+        let mut fresh = BlockValues::new();
+        assert!(all(&mut fresh, &prj) > BLOCK_ROWS);
+    }));
+    values.sync(&prj);
+    all(&mut values, &prj);
+    let mut n = 0;
+    ok &= report_on("    block", 0, &BLOCK_ONE, median_ms(5, || {
+        n += 1;
+        set(&mut prj, &Object::Device("-K7".into()), "user.code", &format!("N{n}")).expect("code");
+        let before = values.computed();
+        values.sync(&prj);
+        all(&mut values, &prj);
+        assert_eq!(values.computed(), before + 1);
+    }));
+    ok &= report_on("    block", 0, &BLOCK_PAGE, median_ms(5, || {
+        n += 1;
+        set(&mut prj, &Object::Project, "user.prefix", &format!("P{n}")).expect("prefix");
+        let before = values.computed();
+        values.sync(&prj);
+        let shown: usize = objects[..BLOCK_PAGE_ROWS].iter().map(|o| values.get(&prj, o, "user.label").len()).sum();
+        assert!(shown > BLOCK_PAGE_ROWS);
+        assert_eq!(values.computed(), before + BLOCK_PAGE_ROWS);
+    }));
+    ok &= report_on("    block", 0, &BLOCK_ALL, median_ms(3, || {
+        n += 1;
+        set(&mut prj, &Object::Project, "user.prefix", &format!("P{n}")).expect("prefix");
+        let before = values.computed();
+        values.sync(&prj);
+        all(&mut values, &prj);
+        assert_eq!(values.computed(), before + BLOCK_ROWS);
+    }));
+    ok & block_table_budgets()
+}
+
+/// The devices table of the tables pane drawn again (roadmap 2.7 PR 7b) on the benchmark project of 500 pages with a block
+/// property column that reads the device's code and a value of the project: every value computed as before
+/// (`tables::rows_in`) and read through the session (`tables::rows_with`), measured in turns; then after an edit
+/// of one device's code (one value computed again).
+fn block_table_budgets() -> bool {
+    use openecraft_core::properties::{define, set, FormatDef, Group, Object, ObjectClass, PropDef};
+    use openecraft_core::tables::{self, TableKind};
+    let user = |key: &str, class| PropDef { key: key.into(), name: key.into(), class, group: Group::User, ..Default::default() };
+    let mut prj = bench_project(SCALING_SIZES[0], BENCH_SEED);
+    define(&mut prj, user("user.code", ObjectClass::Device)).expect("define");
+    define(&mut prj, user("user.prefix", ObjectClass::Project)).expect("define");
+    let format = FormatDef { text: "project.user.prefix & \"-\" & user.code".into(), ..Default::default() };
+    define(&mut prj, PropDef { format, ..user("user.label", ObjectClass::Device) }).expect("define");
+    let tags = prj.all_tags();
+    for (i, tag) in tags.iter().enumerate() {
+        set(&mut prj, &Object::Device(tag.clone()), "user.code", &format!("C{i}")).expect("code");
+    }
+    let mut s = Session::new(prj, None);
+    let units = Default::default();
+    let plain = |s: &Session| tables::rows_in(&s.prj, &s.analysis.netlist, &s.analysis.open, TableKind::Devices, &units);
+    let kept = |s: &Session| {
+        let values = s.values();
+        tables::rows_with(&s.prj, &|o, k| values.get(o, k), &s.analysis.netlist, &s.analysis.open, TableKind::Devices, &units)
+    };
+    assert_eq!(kept(&s), plain(&s));
+    let (mut a, mut b) = (Vec::new(), Vec::new());
+    for _ in 0..7 {
+        a.push(median_ms(1, || assert!(!plain(&s).is_empty())));
+        b.push(median_ms(1, || assert!(!kept(&s).is_empty())));
+    }
+    println!("    devices table: {} devices", tags.len());
+    let mut ok = report_on("    block", 0, &BLOCK_TABLE_PLAIN, median(a));
+    ok &= report_on("    block", 0, &BLOCK_TABLE, median(b));
+    let mut n = 0;
+    let first = Object::Device(tags[0].clone());
+    let mut drawn = Vec::new();
+    for _ in 0..5 {
+        n += 1;
+        let mut after: Project = (*s.prj).clone();
+        set(&mut after, &first, "user.code", &format!("N{n}")).expect("code");
+        let ops = openecraft_core::engine::diff(&s.prj, &after).into_iter().map(Op::Typed).collect();
+        s.edit_ops(openecraft_core::engine::Origin::default(), "set_property", ops).expect("edit");
+        let before = s.block_values_computed();
+        drawn.push(median_ms(1, || assert!(!kept(&s).is_empty())));
+        assert_eq!(s.block_values_computed(), before + 1);
+    }
+    ok & report_on("    block", 0, &BLOCK_TABLE_EDIT, median(drawn))
+}
+
 /// The sizes of [`own_edit_budgets`]: four times the pages.
 const SCALING_SIZES: [usize; 2] = [500, 2000];
 
@@ -546,13 +661,17 @@ fn own_edit_budgets(scaling: bool) -> bool {
 fn main() {
     let arg = std::env::args().skip(1).find(|a| !a.starts_with('-')).unwrap_or_default();
     let sizes: Vec<(usize, usize)> = BENCH_SIZES.iter().copied().enumerate().filter(|(_, n)| arg == "all" || arg.is_empty() && *n == BENCH_SIZES[0] || arg == n.to_string()).collect();
+    if arg == "block" {
+        std::process::exit(if block_budgets() { 0 } else { 1 });
+    }
     if sizes.is_empty() && arg != "scaling" {
-        eprintln!("unknown size '{arg}': all, scaling, {:?}", BENCH_SIZES);
+        eprintln!("unknown size '{arg}': all, scaling, block, {:?}", BENCH_SIZES);
         std::process::exit(2);
     }
     // The 2,000-page project runs nightly (D-R8): with `all`, or alone with `scaling`.
     let mut ok = own_edit_budgets(arg == "all" || arg == "scaling");
     ok &= reimport_budgets();
+    ok &= block_budgets();
     for (size, pages) in sizes {
         // The large project takes minutes per run: one run each, the small ones a median.
         let runs = |n: usize| if pages > 2000 { 1 } else { n };

@@ -21,8 +21,8 @@ history queries answer on CLI and MCP, and an export carries no history.
   segments and unreadable lines; `ordered` rebuilds the order of all clients; `record_run` keeps the runs of the
   command line per client, day and branch. Tests cover a tampered segment and a git merge of two branches without a
   conflict (`journal_history/tests.rs`). Nothing outside tests called `read`, `ordered` or `check`.
-- **Lines** (`engine::journal::Line`): sequence number, client, session, time (UTC), front end, command and the ops.
-  **No author** yet; the revision lines of the library items (`store::history`, 3.13) carry one.
+- **Lines** (`engine::journal::Line`): sequence number, client, session, time (UTC), front end, author (PR 2), command
+  and the ops. Before PR 2 they had **no author**; the revision lines of the library items (`store::history`, 3.13) carry one.
 - **Undo** is the session log (`engine::Log`); the refusal over another client's later write is `engine::writes::Writers`,
   in memory and cleared on `rebase` (#1131).
 - **Archives** (`ProjectFolder::archive_with`, `backup_archive`) always take `history/`; `archive_copy` and
@@ -31,13 +31,13 @@ history queries answer on CLI and MCP, and an export carries no history.
 
 ## PRs
 
-1. **History queries** (this PR). `journal_history::query` answers the ordered lines filtered by object, client,
+1. **History queries** (merged, #1287). `journal_history::query` answers the ordered lines filtered by object, client,
    session, front end, command and time, latest `limit` of them, with `check`'s findings; the tool
    `project_history` (`openecraft_api::builtin::history::QUERY`, a `FolderTool` as `library_history`) on the
    command line, the MCP server and the editor's MCP endpoint; `check` of a project folder warns of a broken chain.
    *Done when:* the query answers by object, client, front end, command and time on the command line and through the
    editor's host with the same answer, and a tampered segment is named by the answer and by `check`, in tests.
-2. **Author on every line.** `Line` gains `author` (left out when empty, so older lines read and older readers skip
+2. **Author on every line** (merged, #1411). `Line` gains `author` (left out when empty, so older lines read and older readers skip
    it), set from the identity of the editor and `--author` of the command line as the library revision lines are;
    `project_history --author`. *Done when:* a change of the editor and of a run names its author in the history, and
    a segment of the version before reads, in tests.
@@ -48,6 +48,18 @@ history queries answer on CLI and MCP, and an export carries no history.
    "Undo the rest" gets its editor choice and command line flag (#1131). *Done when:* a client undoes its own last
    change after reopening and after a takeover, an undo is refused with the reason when another client changed that
    property since, and a property both sides of a merge changed is not undone across it, in tests.
+   Split in two:
+   - **3a** (this PR): `journal_history::past` reads the lines of the history in their order, then the lines of the
+     journal it lacks (not those of a program that has the folder open), of the newest days only, as steps
+     (`engine::Past`; the lines of a session that runs now are another client's): an undo line
+     takes back the newest steps of its client up to its number of ops (steps joined into one), a redo applies them
+     again, a line of fields set whole or a replaced project is a barrier. `Engine::resume` rebuilds the undo stack
+     of the session's client from them, within the undo limit, and the writes of all clients (`Writers::record_by`,
+     with author and time); `Session` does it on opening a folder. The notice of a refused undo names the author
+     and the time of the later write. An undo of a step the files no longer hold is refused with its notice and
+     drops the stack. The groups are found by replaying undo and redo, not by a mark on the line.
+   - **3b**: the merge barrier, "undo the rest" in the editor and on the command line, the command line's own
+     runs resumed, `Writers` only as the cache of the session.
 4. **Clean-up command** `clean_history`: drops the segments before a date into a new base segment that names the
    hash of what it replaced, as one step that `check` accepts; undo before the cut is refused with that reason;
    `--dry_run` lists what would go. *Done when:* a cleaned history passes `check`, is smaller, and its queries still

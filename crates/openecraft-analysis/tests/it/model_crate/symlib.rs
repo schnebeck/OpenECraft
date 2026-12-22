@@ -223,6 +223,17 @@ fn merge_keeps_the_manual_order_of_a_library_and_takes_that_of_a_new_one() {
     assert_eq!(keys, ["k", "V", "", "5"]);
 }
 
+/// A symbol read again without an item number keeps the one the project gave it; one it brings wins.
+#[test]
+fn merge_keeps_the_item_number_the_project_gave_a_symbol() {
+    let sym = |key: &str, number: &str| UserSymbol { number: number.into(), ..box_symbol(key) };
+    let mut list = vec![sym("user:a", "1.10.10.10.2.10.1.A"), sym("user:b", "1.10.10.10.2.10.2.A")];
+    let read = vec![sym("user:a", ""), sym("user:b", "1.10.10.10.2.10.3.A")];
+    assert_eq!(merge(&mut list, SymbolLibrary { symbols: read }), (0, 2));
+    let numbers: Vec<&str> = list.iter().map(|u| u.number.as_str()).collect();
+    assert_eq!(numbers, ["1.10.10.10.2.10.1.A", "1.10.10.10.2.10.3.A"]);
+}
+
 #[test]
 fn placed_user_symbols_work_like_built_in_ones() {
     let mut prj = Project { pages: vec![Page::new(1, "1", "", PageKind::Schematic)], next_id: 10, ..Default::default() };

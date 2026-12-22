@@ -164,7 +164,6 @@ Check the entire project whatever the scope says	Verificar o projeto inteiro, qu
 Checks the panel layout: collisions, clearances (mounting, ventilation, EMC), service space, heights above the floor, collision classes, temperatures and manufacturability	Verifica o layout do painel: colisões, distâncias (montagem, ventilação, EMC), espaço de serviço, alturas acima do piso, classes de colisão, temperaturas e fabricabilidade
 Checks the project (errors, warnings, hints), or a part of it: pages, a structure node, a device or objects	Verifica o projeto (erros, avisos, dicas) ou uma parte dele: páginas, um nó de estrutura, um dispositivo ou objetos
 Checks the project and explains its errors and warnings	Verifica o projeto e explica seus erros e avisos
-Chooses how the changes since a revision are marked on the pages and in the exports: the revision style by its name (empty: the built-in style) and the revision they are marked since (empty: the last released one). Without parameters it only reports the setting	Escolhe como as alterações desde uma revisão são marcadas nas páginas e nas exportações: o estilo de revisão pelo nome (vazio: o estilo integrado) e a revisão desde a qual são marcadas (vazio: a última liberada). Sem parâmetros só informa a configuração
 Chooses how wire ends are terminated: bare, with a ferrule or a crimped terminal; at a connection point, at all connection points of a device or for one wire only	Escolhe como as pontas dos fios são terminadas: desencapadas, com terminal tubular ou terminal crimpado; num ponto de conexão, em todos os pontos de conexão de um dispositivo ou só para um fio
 Chosen value	Valor escolhido
 Class name	Nome da classe
@@ -542,7 +541,6 @@ Interruption point {} is not vertical: its texts already run along the conductor
 Interruption points refer to: all (default), star, pairs or chain	Os pontos de interrupção referem-se a: all (padrão), star, pairs ou chain
 Invalid answer of the plugin: {}	Resposta inválida do plug-in: {}
 Invalid form: {}	Formulário inválido: {}
-Invalid item number: {}	Número de item inválido: {}
 Invalid region type: {}	Tipo de região inválido: {}
 Invalid report definition: {}	Definição de relatório inválida: {}
 Invalid title block elements: {}	Elementos de selo inválidos: {}
@@ -1054,6 +1052,7 @@ Plugin id '{}' is not snake_case	O ID de plug-in '{}' não está em snake_case
 Plugin {} is loaded twice	O plug-in {} foi carregado duas vezes
 Plugin {} needs a newer OpenECraft (API {})	O plug-in {} precisa de um OpenECraft mais recente (API {})
 Plugin {}: command {} needs no project but may change it; only a command with the effect read can run without a project	Plugin {}: o comando {} não precisa de projeto, mas pode alterá-lo; apenas um comando com o efeito read pode ser executado sem projeto
+Plugin {}: command {} needs the right {}, which does not exist	Plug-in {}: o comando {} requer o direito {}, que não existe
 Plugin {}: the name '{}' is invalid or already taken	Plug-in {}: o nome '{}' é inválido ou já está em uso
 Plugin {}: the ribbon button {} starts the command {}, which the plugin does not have	Plugin {}: o botão da faixa de opções {} inicia o comando {}, que o plugin não tem
 Plugin {}: the symbol key '{}' must start with user: and be its own	Plug-in {}: a chave de símbolo '{}' deve começar com user: e ser própria
@@ -1430,7 +1429,7 @@ The counters this computer kept for the project, by client number	Os contadores 
 The counting step must be at least 1	O passo de contagem deve ser pelo menos 1
 The cross references (default: shown)	As referências cruzadas (padrão: exibidas)
 The cycle time has to be between 1 and 10000 ms	O tempo de ciclo deve estar entre 1 e 10000 ms
-The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	A definição como JSON com o seu nome (snake_case) e título: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout ou {\"format\": \"…\"}), leaf (o título de um objeto como formato), sorts (format, descending), columns (header, format, width) e inputs (name, label, of: os formatos pesquisados)
+The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	A definição como JSON com o seu nome (snake_case) e título: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout ou {\"format\": \"…\"}), leaf (o título de um objeto como formato), sorts (format, descending), columns (header, format, width) e inputs (name, label, of: os formatos pesquisados)
 The definition as JSON with its name (snake_case) and title: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (a step of list_report_steps)	A definição em JSON com seu nome (snake_case) e título: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip ou strip_element), filter, each, sorts (format, descending) e columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (uma etapa de list_report_steps)
 The definition as JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total	A definição em JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip ou strip_element), filter, each, sorts (format, descending) e columns (header, format, width, optional, aggregate, tags, device_links), groups, total
 The devices do not fit onto rail {}	Os dispositivos não cabem no trilho {}
@@ -1562,7 +1561,6 @@ Unknown insulation: {}	Isolação desconhecida: {}
 Unknown jump style: {}	Estilo de salto desconhecido: {}
 Unknown jumper kind: {}	Tipo de ponte desconhecido: {}
 Unknown jumping wire: {}	Fio que salta desconhecido: {}
-Unknown kind of library item: {}	Tipo de item de biblioteca desconhecido: {}
 Unknown kind of library item: {} (one of {})	Tipo de item de biblioteca desconhecido: {} (um de {})
 Unknown kind of mounting plane: {}	Tipo de plano de montagem desconhecido: {}
 Unknown kind: {}	Tipo desconhecido: {}

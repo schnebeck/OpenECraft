@@ -347,6 +347,22 @@ fn run_view_lists_the_numbering_units_and_the_cables() {
     assert_eq!(cables["rows"].as_array().unwrap().iter().map(|r| r["object"].as_str().unwrap().to_string()).collect::<Vec<_>>(), prj.cables.iter().map(|c| format!("cable:{}", c.tag)).collect::<Vec<_>>());
 }
 
+#[test]
+fn run_view_lists_the_messages_of_the_check_and_the_comments() {
+    let mut prj = demo_project();
+    let checked = run("check", Some(&mut prj), json!({}), &mut NoFiles).unwrap();
+    let issues = checked["issues"].as_array().unwrap().len();
+    assert!(issues > 0);
+    let mut rows = Vec::new();
+    assert_eq!(walk(&mut prj, "messages", json!([]), &mut rows), issues as u64);
+    assert!(rows.iter().all(|r| r["object"].as_str().unwrap().starts_with("issue:") && r["cells"].as_array().unwrap().len() == 4), "{rows:?}");
+    let page = prj.pages[0].id;
+    let id = openecraft_core::review::add_comment(&mut prj, page, openecraft_core::geom::p(1.0, 1.0), "ann", "2026-12-21", "Check the fuse");
+    let comments = run("run_view", Some(&mut prj), json!({ "view": "comments" }), &mut NoFiles).unwrap();
+    assert_eq!(comments["rows"][0]["object"].as_str(), Some(format!("comment:{id}").as_str()), "{comments}");
+    assert_eq!(comments["rows"][0]["cells"][4].as_str(), Some("Check the fuse"));
+}
+
 fn add_texts(page: &str, n: usize) -> Vec<Value> {
     (0..n).map(|i| json!({ "command": "add_text", "args": { "page": page, "x": 20 + (i % 90) * 4, "y": 20 + (i / 90) * 4, "text": format!("T{i}") } })).collect()
 }
@@ -431,4 +447,29 @@ fn check_messages_give_the_explanation_of_their_check() {
     let list = run("list_checks", Some(&mut prj), json!({}), &mut NoFiles).unwrap();
     let pages = list.as_array().unwrap().iter().find(|c| c["name"] == "page_numbers").unwrap().clone();
     assert!(pages["explanation"].as_str().is_some_and(|t| t.contains("same name")), "{pages}");
+}
+
+/// Roadmap 4.11: every tool that puts something of the project outside asks for the right to export.
+#[test]
+fn what_leaves_the_project_needs_the_right_to_export() {
+    use openecraft_core::collab::Rights;
+    let mut plugins = Plugins::new(Vec::<String>::new());
+    let mut prj = demo_project();
+    let mut call = |plugins: &Plugins, name: &str, a: Value| {
+        let mut files = Memory::default();
+        let result = super::run(find(name).unwrap(), plugins, Some(&mut prj), &Args(&args(a)), &mut files);
+        (result, files.0.len())
+    };
+    let page = demo_project().pages[0].name.clone();
+    let outside = [("export", json!({ "format": "pdf" })), ("export", json!({ "format": "pdf", "path": "a.pdf" })), ("report", json!({ "kind": "device_list", "path": "a.csv" })), ("preview", json!({ "page": page }))];
+    for (name, a) in &outside {
+        assert!(call(&plugins, name, a.clone()).0.is_ok(), "{name} {a}");
+    }
+    plugins.set_rights(Rights { project: None, functions: Some(Default::default()) });
+    for (name, a) in outside {
+        let (result, written) = call(&plugins, name, a);
+        assert_eq!((crate::kind_of(&result.unwrap_err()), written), (crate::ErrorKind::Refused, 0), "{name}");
+    }
+    assert!(call(&plugins, "report", json!({ "kind": "device_list" })).0.is_ok(), "reading a report is no export");
+    assert!(export_content(&plugins, None, &demo_project(), &Args(&args(json!({ "format": "pdf" }))), None).is_err());
 }

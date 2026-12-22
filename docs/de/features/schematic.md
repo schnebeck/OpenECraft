@@ -13,6 +13,19 @@ beliebiger Breite); seine Texte, die Querverweise und die Pfadnummern folgen ihn
 Im Reiter des Plotrahmens macht **Pfadbereiche** › **Einzeln festlegen** aus den
 gleichmäßigen Spalten und Zeilen Bereiche, deren Kanten und Größen sich ändern lassen
 und über der Vorschau gezeigt werden; **Gleichmäßig** kehrt zum Raster zurück.
+Die Prüfung *Pfadbereiche der Plotrahmen* (`plot_frame_areas`) warnt vor Bereichen, die
+sich überlappen, außerhalb des Rahmens liegen oder keine Breite oder Höhe haben.
+
+Das eingebaute Deckblatt (Titel, Beschreibung und ein Rahmen mit Firma, Ersteller, Datum,
+Revision und Seitenanzahl) wird wie jede Seite bearbeitet: *Layout des Deckblatts bearbeiten*
+im Reiter *Seitenvorlagen* des Bereichs *Formulare und Rahmen*, angezeigt, solange ein Deckblatt offen ist (Befehl
+`edit_cover_layout`), legt seine Texte und seinen Rahmen als Elemente zum Verschieben, Ändern
+oder Löschen auf die Seite und schaltet das eingebaute Layout für diese Seite aus
+(Seiteneigenschaft *Layout des Deckblatts*); die Texte behalten Sondertexte wie `{company}` als
+Werte und folgen so weiter dem Projekt. Die Kopierschaltfläche einer Zeile des Reiters
+*Seitenvorlagen* macht aus jeder Seitenvorlage, auch einer eingebauten, eine Vorlage des Projekts
+(Befehl `copy_page_template`); eine Kopie des Deckblatts erhält dieselben Elemente, so wird
+ein eigenes Deckblatt der Firma einmal gestaltet und von dort eingefügt.
 
 ## Betriebsmittelorientiertes Arbeiten
 
@@ -613,7 +626,7 @@ Eigenschaften) eingestellt.
 ## Textmodus
 
 *Bearbeiten › Textmodus* (Umschalt + T) zeigt jeden Text der gewählten Symbole und
-Verbindungen in einem gestrichelten Rahmen (ist nichts gewählt, beginnt er nicht): den Kennzeichenblock, die platzierten Eigenschaften, die Anschlussbezeichnungen,
+Verbindungen in einem gestrichelten Rahmen: den Kennzeichenblock, die platzierten Eigenschaften, die Anschlussbezeichnungen,
 die Texte von Unterbrechungspunkten, den Kontaktspiegel, die platzierten
 Verbindungsbeschriftungen (Nummer, Farbe, Querschnitt, Ader, Kabel) und die Adertexte. Ein
 Feld ohne Wert hat ebenfalls einen Rahmen und zeigt seinen Namen in Grau darüber; ein Klick hinein
@@ -629,8 +642,11 @@ dass die Grundlinie der ersten Zeile auf der nächsten Rasterlinie liegt, Alt + 
 Griff dem nächsten und dem vorigen Text in Leserichtung. Während Texte gezogen werden, führt
 eine dünne Linie von jedem zu seinem Symbol oder seiner Verbindung: eine platzierte
 Verbindungsbeschriftung kommt an die Mitte der geraden Verbindung ihrer Verbindung, die dem
-Ablageort am nächsten liegt, auch an eine andere Verbindung derselben Verbindung. Esc oder
-ein Klick neben die Texte beendet den Textmodus. Die Plätze werden mit dem Projekt
+Ablageort am nächsten liegt, auch an eine andere Verbindung derselben Verbindung. Ein Klick
+auf ein anderes Symbol oder eine andere Verbindung zeigt stattdessen deren Texte, ein Klick
+neben alle Objekte keine. Der Textmodus wird ein- und ausgeschaltet: er beginnt auch ohne
+Auswahl und bleibt an, bis Esc oder *Bearbeiten › Textmodus* ihn beendet (auch ein anderes
+Werkzeug beendet ihn). Die Plätze werden mit dem Projekt
 gespeichert, so dass jeder Druck und jeder Export sie zeigt.
 
 Mehrere Felder mit Griff werden zusammen verschoben, gedreht (jedes um seinen eigenen Platz,
@@ -644,7 +660,7 @@ automatischen Platz mit den automatischen Einstellungen.
 
 Der Textmodus wirkt auch in der Frontansicht des Schaltschrankaufbaus (*Bearbeiten ›
 Textmodus*, Umschalt + T, oder *Textmodus* im Kontextmenü der Auswahl): er rahmt die
-Beschriftungen der gewählten Elemente (das Kennzeichen eines Geräts, Querschnitt und
+Beschriftungen der gewählten Elemente, danach des angeklickten (das Kennzeichen eines Geräts, Querschnitt und
 Zuschnittlänge einer Schiene, eines Kanals oder einer Sammelschiene, die Artikelnummer
 eines Zubehörs), die ebenso im Raster des Aufbaus gezogen, gedreht, in der Größe geändert,
 mit Kastenbreite versehen, formatiert, verworfen und zurückgesetzt werden; die Seiten des

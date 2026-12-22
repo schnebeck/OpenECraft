@@ -35,18 +35,19 @@ fn literals_are_found_and_unescaped() {
         issue!(Severity::Error, target, "Cable {} defined {} times", tag, n);
         other_tr("not this"); tr(variable); matr("nor this");
     "#;
-    let texts = texts_in_source(src, false);
+    let texts = texts_in_source(src);
     assert_eq!(texts, ["Cable {} defined {} times", "Open", "Saved {}", "Say \"hi\"\n"]);
 }
 
 #[test]
-fn symbol_names_are_found_in_symbol_files() {
-    let src = r#"lib.push(def("coil", "Relay coil", C::Coils, "K", MAIN)); ("pot_l1", "L1", "L1")"#;
-    assert_eq!(texts_in_source(src, true), ["Relay coil", "L1"]);
-    assert!(texts_in_source(src, false).is_empty());
-    assert!(is_symbol_file(Path::new("crates/openecraft-model/src/symbols.rs")));
-    assert!(is_symbol_file(Path::new("crates/openecraft-model/src/symbols/iec.rs")));
-    assert!(!is_symbol_file(Path::new("crates/openecraft-model/src/model.rs")));
+fn symbol_names_are_found_in_library_files() {
+    let src = "{\n  \"name\": \"Relay coil\",\n  \"item\": {\"name\" : \"Say \\\"hi\\\" \\u00b0C\", \"key\": \"name\"}\n}";
+    assert_eq!(names_in_json(src), ["Relay coil", "Say \"hi\" \u{b0}C"]);
+    assert!(names_in_json(r#"[{"alias": "gb_lamp", "key": "lamp"}]"#).is_empty());
+    let used = used_texts(&workspace_root());
+    assert!(used.contains_key("Relay / contactor coil"), "the names of the shipped symbol files");
+    let gb = used.get("Contactor coil KM (GB)").expect("the names of the aliases");
+    assert!(gb.files.iter().all(|f| f.ends_with("library/iec/symbol.aliases.json")), "{:?}", gb.files);
 }
 
 #[test]

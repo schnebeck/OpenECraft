@@ -34,10 +34,11 @@ data, command `set_plan_symbol`, list `plan_symbols`), or the one of its kind.
 ## Symbol editor and libraries
 
 Besides the IEC symbols there are NFPA / JIC
-symbols (30: coils, timer coils, contacts, timed and overload contacts, main
-contacts, push buttons, emergency stop, selector, foot, limit, float, pressure,
-temperature, flow and proximity switches, breakers, disconnects, fuses, pilot lights,
-horns, solenoids, control transformers, motors), fluid power symbols (ISO 1219: pumps, compressor, hydraulic motor, single and
+symbols (40: coils, timer coils, contacts, timed closing and opening contacts, overload
+contacts, main contacts, push buttons, emergency stop, selector, foot, limit, float,
+pressure, temperature, flow and proximity switches as NO and NC, breakers, disconnects,
+fuses, pilot lights, horns, solenoids, control transformers, motors, resistors with the
+zigzag and capacitors with the curved plate), fluid power symbols (ISO 1219: pumps, compressor, hydraulic motor, single and
 double acting cylinders, 3/2, 4/2 and 5/2 valves, non-return, relief, ball and flow
 control valves, pressure regulator, service unit, filter, accumulator, cooler,
 gauge, tank, silencer), single-line / overview symbols (cross references to the device, not part of
@@ -57,7 +58,7 @@ built-in symbol; they are stored in the project and exchanged as library files.
 The project's list of standards decides how the shipped symbols are drawn (command
 `set_standards`, also for symbols alone with `--kind symbol`): with `ch` in front every
 terminal is drawn square, with `nfpa` the coils, contacts, push buttons, switches,
-breakers, fuses, lamps and valves take their NFPA drawings. The placed symbols stay as
+breakers, fuses, lamps, valves, resistors and capacitors take their NFPA drawings. The placed symbols stay as
 they are, and their connection points do not move. A symbol the list does not draw is
 drawn as IEC draws it, and the check *Items from standards further down the list* names
 it; `pin_library_item --kind symbol` keeps one symbol in another standard. GB, GOST and
@@ -67,6 +68,17 @@ of the NFPA symbols with an IEC twin (`gb_coil_km`, `ch_term`, `nfpa_no`): pages
 place them draw as before, and `adopt_standard_keys` rewrites them to the IEC keys and
 puts their standard first, as long as the project uses one set only and nothing would be
 drawn otherwise.
+
+**US conventions** are off in a new project, which is metric. *File › New › New project
+from template* has the option *US: inches, NFPA symbols and ladder rungs* (command
+`adopt_us_conventions`): lengths, coordinates and new dimensions are given in inches
+(project property *Units of measurement*), the NFPA symbols come before the other
+standards and the pages without a frame of their own take the frame *Tabloid ladder
+(NFPA)* (11 x 17 in). Its rows are rungs numbered after the page, down the left ladder
+and then the right one: page 20 has the rungs 2001 to 2030 and 2031 to 2060, and cross
+references and device numbers by position name the rung. In the plot frame editor,
+*Ladder rungs* turns any frame into one, with the first rung (0 or 1) and whether the
+numbers start with the page.
 
 **Edit symbol** in the right-click menu of a placed symbol, or *Master data › Symbols* for
 the selected one, opens the symbol editor on its definition: a change there shows on every placement of the symbol in the project.
@@ -134,7 +146,7 @@ step.
 ## Contributing a symbol
 
 The shipped symbols are library files in the source code, one JSON file per symbol in the folder of its standard:
-`crates/openecraft-model/library/<standard>/symbol/` (`iec`, `nfpa` or `general`). At run time they are read only; a
+`crates/openecraft-model/library/<standard>/symbol/` (`iec`, `nfpa`, `ch` or `general`). At run time they are read only; a
 project changes a copy of them. A new shipped symbol is one such file, its item number and the translations of its
 name; it needs no Rust change:
 
@@ -159,5 +171,13 @@ The command line does the same:
 openecraft-cli -p plant export_symbol_file --key user:acme_lamp --folder crates/openecraft-model/library --standard iec --category loads --function_kind Signal
 ```
 
-A key a shipped symbol has already is refused, and so are a symbol with problems the editor shows, the category
-*User symbols* and a device symbol without a function template.
+A key a shipped symbol has in other standards gives another drawing of it in the chosen standard, as the square Swiss
+terminals of `ch` are: it keeps the connection points of the key (the same designations in the same places), its
+function template and its class, so that a project that changes its standard keeps its wires, and it keeps the item
+number of the key. Refused are a key the chosen standard draws already, in `general` a key another standard draws
+(General holds the symbols no other standard draws), an old key of a national set or of NFPA, a symbol with problems
+the editor shows, the category *User symbols* and a device symbol without a function template.
+
+The files are the only source of the shipped symbols: a shipped symbol is changed in its file, and its name is
+checked against the catalog and the fonts from there. The old keys of the national sets and of NFPA (`gb_coil_km`,
+`ch_term`, `nfpa_no`) are listed in `symbol.aliases.json` beside the folder of the standard whose drawing they name.

@@ -23,14 +23,15 @@ cargo run --release -p openecraft-parts-server -- --config parts-server.toml
 As a container: `docker run -d -p 127.0.0.1:8090:8090 -e OPENECRAFT_TOKEN=<secret> -v parts:/data
 ghcr.io/nilres/openecraft-parts-server` (see [installation](installation.md)).
 
-- Configuration file (`--config <file>` or `OPENECRAFT_PARTS_SERVER_CONFIG`): a TOML
-  file with the settings of the command line options under their names (`bind`,
-  `storage`, `data`, `token`, `admin_user`, `install_catalogs`, `access`, `parts`,
-  `registration`, `dashboard`, `history_keep`, `history_max_age_days`; see
+- Configuration file (`--config <file>` or `OPENECRAFT_PARTS_SERVER_CONFIG`): a TOML file
+  with the settings of the command line options under their names (`bind`, `storage`,
+  `data`, `token`, `admin_user`, `install_catalogs`, `access`, `parts`,
+  `parts_check_interval`, `shared_parts`, `registration`, `dashboard`, `history_keep`,
+  `history_max_age_days`; see
   [`parts-server/parts-server.example.toml`](../parts-server/parts-server.example.toml)).
   Options on the command line or in the environment win; relative paths are relative to
-  the file; unknown keys stop the server with an error. `--migrate-from` is a command
-  line option only.
+  the file; unknown keys stop the server with an error. `--migrate-from` is a command line
+  option only.
 - Storage (`--storage sqlite|json`): SQLite by default (`--data parts-db.sqlite`, one
   file with indexed parts, history, accounts and files); JSON keeps everything in one
   file written atomically on every change, with the files in `<name>.files/` next to
@@ -40,17 +41,30 @@ ghcr.io/nilres/openecraft-parts-server` (see [installation](installation.md)).
 - Parts folders (`--parts <folder>`, default `<data>.parts` next to the database): the
   parts and catalogs are kept as everywhere else, one parts folder per catalog
   (`<folder>/abb/`, `<folder>/_/` for parts of no catalog) with its `catalog.json` and one
-  JSON file per part below `parts/`, its picture and 3D model beside it. The server only
-  indexes them: the search, the lists and the dashboard answer from an index in
-  `.cache/parts-server-index.json` of each folder, rebuilt from the part files when it is
-  deleted. The database keeps the users, the history, the attached files, favorites,
-  libraries and submissions. A part file changed outside the server (an edit, a
-  `git pull`) is read again at the next start and gets a history entry that names no
-  user; a part file removed while the server was stopped gets a *Deleted* entry (while the
-  index of its folder is kept), and a 3D model put beside an unchanged part file is counted
-  on the dashboard. At the first start of this version the parts of an existing database are copied
-  into the folders, every part read back and compared; the database keeps its parts, and
-  a copy that fails leaves the server on the database (the log says why).
+  JSON file per part below `parts/`, its picture and 3D model beside it, its attached
+  files in `files/<prefix>/<rest>/` (the database keeps them too and serves them by their
+  id). The server only indexes them: the search, the lists and the dashboard answer from
+  an index in `.cache/parts-server-index.json` of each folder, rebuilt from the part files
+  when it is deleted. The database keeps the users, the history, the attached files,
+  favorites, libraries and submissions. A part file changed, added or removed while the
+  server was stopped is noticed at the next start (a removed one while the index of its
+  folder is kept), and a 3D model put beside an unchanged part file is counted on the
+  dashboard. At the first start of this version the parts of an existing database are
+  copied into the folders, every part read back and compared; the database keeps its
+  parts, and a copy that fails leaves the server on the database (the log says why).
+- Changes made outside the server (an edit, a `git pull`, a file dropped into the folder):
+  the server looks for them at every start and while it runs, every 60 seconds
+  (`--parts-check-interval <seconds>`, `OPENECRAFT_PARTS_CHECK_INTERVAL`,
+  `parts_check_interval`; `0` looks only at the start). A look lists the times and sizes
+  of the files and reads only the changed ones, once they stayed the same for two and a
+  half seconds; requests go on meanwhile. A part changed, added or removed gets a history
+  entry (*Changed*, *Created*, *Deleted*) that names no user. A picture, 3D model or other
+  file put beside a part or replaced there is the current one from then on, the replaced
+  one stays in the history; a file removed beside its part stays attached, as the database
+  has it. A part file that holds no part (cut short, a merge conflict) changes nothing
+  until it is written again, and of two files with the same part the first is served; the
+  log names both. When a part is saved on the server before the look finds the edit of its
+  file, the saved one stays.
 - Catalogs as ZIP archives: `GET /catalogs/{id}/parts.zip` gives a catalog as a ZIP
   archive of its parts folder (`catalog.json`, the part files, their pictures and 3D
   models, the attached files below `files/`), `POST /catalogs/{id}/parts.zip` imports
@@ -188,14 +202,13 @@ ghcr.io/nilres/openecraft-parts-server` (see [installation](installation.md)).
   `meta` table, the catalogs and access settings exported on the web page have an
   `export` object and the users CSV the same first line. The answers also carry the
   header `X-OpenECraft-Server-Version`.
-- Parts are checked before they are stored: part numbers have at most 128 characters,
-  the other fields at most 256 (description, note, technical data, certificates and
-  data sheet 20000), the catalog a part names must exist, and an import refuses a file
-  that has a part number twice. The file checks of the quality gate run on every import:
-  a part whose picture is no base64 or whose file would have the name of a 3D model is
-  left out and listed in the answer (`failed`), the others are imported. A suggested part
-  is checked again when it is approved, with the licence of its catalog when it names
-  none, and with the file checks.
+- Parts are checked before they are stored: part numbers have at most 128 characters, the
+  other fields at most 256 (description, note, technical data, certificates and data sheet
+  20000), the catalog a part names must exist, and an import refuses a file that has a
+  part number twice. The file checks of the quality gate run on every import: a part whose
+  picture is no base64 or whose file would have the name of a 3D model is left out and
+  listed in the answer (`failed`), the others are imported. A suggested part is checked
+  again when it is approved, with the file checks.
 - Every change is a new revision; each part keeps its revision, time of change and the
   last 20 versions (history; `--history-keep <n>` or `OPENECRAFT_HISTORY_KEEP`, and
   `--history-max-age-days <days>` or `OPENECRAFT_HISTORY_MAX_AGE_DAYS` removes older
@@ -237,22 +250,26 @@ ghcr.io/nilres/openecraft-parts-server` (see [installation](installation.md)).
   form holds the general, technical, commercial and mounting data, offers the catalogs
   the user may add parts to and never replaces an existing part (`PUT /parts/{number}`
   with `If-None-Match: *` answers `409`).
-- Suggestions on the web page: every signed-in user proposes new parts with *Suggest a
-  new part* above the list and asks for the removal of a part with *Request removal* on
-  the part or on the suggestion form (`#submit`, `#remove=<number>`). A new part states
-  the licence or source of its data, kept with the part and shown on its page, with the
-  confirmation that the data may be passed on under it. The server runs its checks when the part is
-  sent and again before it is approved: description, manufacturer and licence are filled in,
-  sizes, weight and price are plausible, voltage, current and power name their unit, the
-  manufacturer is spelled as in the other parts, the datasheet is a web address.
-  A removal needs the part and a reason. An administrator approves or rejects the
-  suggestions in *Administration › Submissions*, which shows all the data of a suggested part: approving adds the part as the user who
-  suggested it (its history names that user), approving a removal removes the part with its older versions
-  and files: the server keeps who removed it, when and why, and answers `410` for its history. How
-  contributions of content are governed is decision
-  [0.10 of the roadmap](roadmap/decisions.md#d-0-10). The
-  server records who suggested a part or asked for its removal. (`POST /submissions`,
-  `GET /submissions`, `POST /submissions/{id}/approval`, `DELETE /submissions/{id}`.)
+- Suggestions on the web page: every signed-in user proposes new parts with *Suggest a new
+  part* above the list and asks for the removal of a part with *Request removal* on the
+  part or on the suggestion form (`#submit`, `#remove=<number>`). A new part can state the
+  licence or source of its data, kept with the part and shown on its page. Only a server
+  of the shared parts of OpenECraft (`--shared-parts true`, `OPENECRAFT_SHARED_PARTS`,
+  `shared_parts`; off by default) requires it, with the confirmation that the data may be
+  passed on under it, for suggestions and for the parts of a ZIP archive; a part that
+  names none has the licence of its catalog. A server of your own needs no licences. The
+  server runs its checks when the part is sent and again before it is approved:
+  description and manufacturer are filled in, sizes, weight and price are plausible,
+  voltage, current and power name their unit, the manufacturer is spelled as in the other
+  parts, the datasheet is a web address. A removal needs the part and a reason. An
+  administrator approves or rejects the suggestions in *Administration › Submissions*,
+  which shows all the data of a suggested part: approving adds the part as the user who
+  suggested it (its history names that user), approving a removal removes the part with
+  its older versions and files: the server keeps who removed it, when and why, and answers
+  `410` for its history. How contributions of content are governed is decision
+  [0.10 of the roadmap](roadmap/decisions.md#d-0-10). The server records who suggested a
+  part or asked for its removal. (`POST /submissions`, `GET /submissions`,
+  `POST /submissions/{id}/approval`, `DELETE /submissions/{id}`.)
 - Administration on the web page (*Administration*, shown to administrators and to
   users who may change catalogs or parts; sign in with a user or, on a new server,
   with the administrator token): an overview of the server (storage, revision, users

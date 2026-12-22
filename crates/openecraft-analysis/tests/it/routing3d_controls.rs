@@ -65,7 +65,7 @@ fn a_wire_to_the_door_cannot_take_control_points() {
     let w = an.wiring.iter().find(|w| w.door != (None, None)).expect("a wire to the door");
     let key = openecraft_core::routing3d::wire_key(w);
     assert!(!openecraft_core::routing3d::wire_in_3d(&prj.layout, w));
-    prj.layout.controls.push(RouteControl { key: key.clone(), points: vec![ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [100.0, 100.0, 100.0] }] });
+    prj.layout.controls.push(RouteControl { key: key.as_str().into(), points: vec![ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [100.0, 100.0, 100.0] }] });
     let an = openecraft_analysis::checked_analysis(&prj);
     let errors: Vec<String> = an.issues.iter().filter(|i| i.severity == Severity::Error).map(|i| i.message()).collect();
     assert!(errors.iter().any(|m| m.contains("runs to the door: it cannot be led through its control points")), "{:?}", errors);

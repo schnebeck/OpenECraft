@@ -28,6 +28,7 @@ pub fn state_color(s: State) -> Color32 {
         State::Planned => crate::style::neutral(),
         State::Engineered => crate::style::ok(),
         State::PartDiffers => crate::style::warning(),
+        State::Gone => crate::style::error(),
     }
 }
 
@@ -438,7 +439,7 @@ pub fn preplanning_segment(session: &Session, st: &mut PreplanningUi, macros: &M
                 if ui.add_enabled(templates.contains(&st.template), egui::Button::new(tr("Apply"))).clicked() {
                     actions.push(Action::ApplyTemplate(id, st.template.clone()));
                 }
-                ui.add(egui::TextEdit::singleline(&mut st.template).desired_width(120.0).hint_text(tr("name")));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.template, 120.0).hint_text(tr("name")));
                 if ui.add_enabled(!st.template.trim().is_empty(), egui::Button::new(tr("Save as template"))).clicked() {
                     actions.push(Action::SaveTemplate(id, st.template.clone()));
                 }

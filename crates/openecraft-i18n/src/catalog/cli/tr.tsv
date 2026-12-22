@@ -163,6 +163,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	İçe aktarıcının adı (varsayılan: uzantıya göre seçilir)
 Name of the knowledge vault (default Vault)	Bilgi kasasının adı (varsayılan Vault)
 Name of the pane	Panelin adı
+Name of the project on the project server	Projenin proje sunucusundaki adı
 Name of the scheme to choose; none = the letters of the symbols, unchecked	Seçilecek düzenin adı; none = sembollerin harfleri, denetlenmez
 Name of the template (default: its template name, otherwise the project name)	Şablonun adı (varsayılan: şablon adı, yoksa proje adı)
 Name of the workspace	Çalışma alanı adı
@@ -173,6 +174,7 @@ No grant of {} found	{} için yetki ataması bulunamadı
 No importer named {} (importers: {})	{} adında içe aktarıcı yok (içe aktarıcılar: {})
 No importer reads {} (importers: {})	Hiçbir içe aktarıcı {} dosyasını okumuyor (içe aktarıcılar: {})
 No profile named {}	{} adlı profil yok
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	Proje sunucusu seçilmedi: --project-server veya OPENECRAFT_PROJECT_SERVER ile belirtin
 No role {} defined	{} rolü tanımlanmamış
 No simulation is running: simulation_step starts one	Çalışan simülasyon yok: simulation_step bir tane başlatır
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	Şablon klasörü yok: --templates <klasör> verin veya OPENECRAFT_TEMPLATES ayarlayın
@@ -194,6 +196,7 @@ Open it with upgrade and save it, or convert it with convert_project	upgrade ile
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	Değiştirmek için şablonun kendisini açın: yer tutucular, parametreler ve sayfa koşulları korunur (save_project_template onu kaydeder)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	Bir proje dosyasını veya arşivini açar (eski dosya biçimindeki yalnızca upgrade ile kaydedilir)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Kasadan bir proje dosyası veya arşiv açar; hedefsiz vault_upload, bunun yeni bir sürümünü iade eder
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	Proje sunucusundaki bir projeyi (--project-server, OPENECRAFT_PROJECT_SERVER) sunucunun verdiği haklarla açar; değişiklikler geri gönderilmez, yol verilen save_project bir kopya yazar
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Başka bir programın, örn. Elektroplanung'un (.epr) proje dosyasını yeni proje olarak açar; save_project bir yol alana kadar dosyası yoktur
 Order: Number, Manufacturer, Description, Price or Modified	Sıralama: Number, Manufacturer, Description, Price veya Modified
 Output file	Çıktı dosyası
@@ -302,10 +305,12 @@ Text to search for	Aranacak metin
 The catalog needs a name	Katalog için bir ad gerekli
 The open project has unsaved changes: save it first or pass discard	Açık projede kaydedilmemiş değişiklikler var: önce kaydedin veya discard verin
 The part number must not be empty	Parça numarası boş olamaz
+The parts are meant for the shared parts of OpenECraft: each needs its licence	Parçalar OpenECraft'ın ortak parçaları içindir: her birinin lisansı gerekir
 The parts server has no form library yet	Parça sunucusunda henüz form kütüphanesi yok
 The project has no file yet: pass a path	Projenin henüz dosyası yok: bir yol verin
 The project has no title blocks, report schemes or plot frames of its own	Projenin kendi antetleri, rapor şemaları veya çizim çerçeveleri yok
 The project is not a project folder or split project	Proje bir proje klasörü veya bölünmüş proje değil
+The project server has no project {} for this user	Proje sunucusunda bu kullanıcı için {} projesi yok
 The repository is shallow, so the objects that were pushed cannot be told: fetch its history first (git fetch --unshallow)	Depo sığ olduğundan gönderilen nesneler ayırt edilemiyor: önce geçmişini getirin (git fetch --unshallow)
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	Çalışan simülasyonun durumu: gerilim, akım ve güçleriyle cihazlar, potansiyeller ve şimdiye kadarki durum değişiklikleri
 The table a pane of a plugin shows of the open project (the panes: plugins)	Bir eklenti panelinin açık projeden gösterdiği tablo (paneller: plugins)
@@ -320,6 +325,7 @@ Unknown format {}: give oec, oecp or oecz	Bilinmeyen biçim {}: oec, oecp veya o
 Unknown letter code scheme: {}	Bilinmeyen harf kodu düzeni: {}
 Unknown pane: {}	Bilinmeyen panel: {}
 Unknown plugin: {}	Bilinmeyen eklenti: {}
+Unknown role: {}	Bilinmeyen rol: {}
 Unknown structure template: {}	Bilinmeyen yapı şablonu: {}
 Unknown template {}: give a built-in one ({}) or a project file	Bilinmeyen şablon {}: yerleşik bir şablon ({}) veya bir proje dosyası belirtin
 Unknown {}: {} (possible: {})	Bilinmeyen {}: {} (olası: {})
@@ -362,6 +368,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user veya group
 user, workstation or company	user, workstation veya company
 wire {} on page {}	{} teli, {} sayfasında
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} paylaşılan bir proje: komut satırı proje sunucusuna değişiklik göndermez, hiçbir şey değiştirilmedi. Düzenleyicide değiştirin
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} bir arşiv ve değişmeden kalır: projeyi proje dosyası olarak kaydedin (save_project --path <file>.oec) veya arşivi dönüştürün (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} bir arşiv: projeyi proje dosyası olarak kaydetmek için bir yol belirtin
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{} eski dosya biçimi {} içinde ve yazılmaz: önce convert_project ile {} biçimine dönüştürün (orijinal yanında korunur)

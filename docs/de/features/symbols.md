@@ -36,11 +36,12 @@ Artikels, Befehl `set_plan_symbol`, Liste `plan_symbols`) oder dem seiner Art.
 ## Symboleditor und Bibliotheken
 
 Neben den IEC-Symbolen gibt es NFPA- / JIC-Symbole
-(30: Spulen, Zeitrelaisspulen, Kontakte, zeitverzögerte und Überlastkontakte,
-Hauptkontakte, Taster, Not-Halt, Wahl-, Fuß-, Grenz-, Schwimmer-, Druck-,
-Temperatur-, Strömungs- und Näherungsschalter, Leistungsschalter, Trennschalter,
-Sicherungen, Meldeleuchten,
-Hupen, Magnetspulen, Steuertransformatoren, Motoren), Fluidtechnik-Symbole (ISO 1219: Pumpen, Kompressor, Hydraulikmotor, einfach und
+(40: Spulen, Zeitrelaisspulen, Kontakte, verzögert schließende und öffnende Kontakte,
+Überlastkontakte, Hauptkontakte, Taster, Not-Halt, Wahl-, Fuß-, Grenz-, Schwimmer-, Druck-,
+Temperatur-, Strömungs- und Näherungsschalter als Schließer und Öffner, Leistungsschalter,
+Trennschalter, Sicherungen, Meldeleuchten,
+Hupen, Magnetspulen, Steuertransformatoren, Motoren, Widerstände mit der Zickzacklinie und
+Kondensatoren mit der gebogenen Platte), Fluidtechnik-Symbole (ISO 1219: Pumpen, Kompressor, Hydraulikmotor, einfach und
 doppelt wirkende Zylinder, 3/2-, 4/2- und 5/2-Wegeventile, Rückschlag-, Druckbegrenzungs-,
 Kugel- und Stromregelventile, Druckregler, Wartungseinheit, Filter, Speicher, Kühler,
 Manometer, Behälter, Schalldämpfer), einpolige / Übersichtssymbole (Querverweise auf das
@@ -63,7 +64,8 @@ Bibliotheksdateien ausgetauscht.
 Die Liste der Normen des Projekts entscheidet, wie die mitgelieferten Symbole gezeichnet
 werden (Befehl `set_standards`, mit `--kind symbol` auch nur für Symbole): mit `ch` vorn
 wird jede Klemme quadratisch gezeichnet, mit `nfpa` erhalten Spulen, Kontakte, Taster,
-Schalter, Leistungsschalter, Sicherungen, Leuchten und Ventile ihre NFPA-Zeichnungen. Die
+Schalter, Leistungsschalter, Sicherungen, Leuchten, Ventile, Widerstände und Kondensatoren
+ihre NFPA-Zeichnungen. Die
 platzierten Symbole bleiben, wie sie sind, und ihre Anschlusspunkte verschieben sich nicht.
 Ein Symbol, das die Liste nicht zeichnet, wird gezeichnet, wie IEC es zeichnet, und die
 Prüfung *Elemente aus Normen weiter unten in der Liste* nennt es;
@@ -74,6 +76,17 @@ Sätze und der NFPA-Symbole mit IEC-Gegenstück (`gb_coil_km`, `ch_term`, `nfpa_
 mehr an: Seiten, die sie setzen, werden wie bisher gezeichnet, und `adopt_standard_keys`
 schreibt sie auf die IEC-Schlüssel um und stellt ihre Norm nach vorn, solange das Projekt
 nur einen Satz verwendet und nichts anders gezeichnet würde.
+
+**US-Konventionen** sind in einem neuen Projekt aus, es ist metrisch. *Datei › Neu ›
+Neues Projekt aus Vorlage* hat die Option *US: Zoll, NFPA-Symbole und Leitersprossen* (Befehl
+`adopt_us_conventions`): Längen, Koordinaten und neue Bemaßungen werden in Zoll angegeben
+(Projekteigenschaft *Maßeinheiten*), die NFPA-Symbole kommen vor den anderen Normen, und
+die Seiten ohne eigenen Rahmen erhalten den Rahmen *Tabloid Leiter (NFPA)* (11 x 17 in).
+Seine Zeilen sind Sprossen, nach der Seite nummeriert, die linke Leiter hinab und dann die
+rechte: Seite 20 hat die Sprossen 2001 bis 2030 und 2031 bis 2060, und Querverweise und
+Gerätenummern nach Position nennen die Sprosse. Im Editor der Plotrahmen macht
+*Leitersprossen* jeden Rahmen zu einem solchen, mit der ersten Sprosse (0 oder 1) und der
+Wahl, ob die Nummern mit der Seite beginnen.
 
 **Symbol bearbeiten** im Kontextmenü eines platzierten Symbols oder, für das ausgewählte,
 unter *Stammdaten › Symbole* öffnet den Symboleditor mit seiner Definition: eine Änderung dort gilt für jede Platzierung des Symbols im
@@ -150,7 +163,7 @@ die geschätzten Schritte erscheinen bei jeder Änderung; ein Speichern ist ein 
 ## Ein Symbol beitragen
 
 Die mitgelieferten Symbole sind Bibliotheksdateien im Quellcode, eine JSON-Datei pro Symbol im Ordner seiner Norm:
-`crates/openecraft-model/library/<standard>/symbol/` (`iec`, `nfpa` oder `general`). Zur Laufzeit werden sie nur
+`crates/openecraft-model/library/<standard>/symbol/` (`iec`, `nfpa`, `ch` oder `general`). Zur Laufzeit werden sie nur
 gelesen; ein Projekt ändert eine Kopie davon. Ein neues mitgeliefertes Symbol ist eine solche Datei, seine
 Artikelnummer und die Übersetzungen seines Namens; es braucht keine Änderung am Rust-Code:
 
@@ -176,5 +189,16 @@ Die Kommandozeile macht dasselbe:
 openecraft-cli -p plant export_symbol_file --key user:acme_lamp --folder crates/openecraft-model/library --standard iec --category loads --function_kind Signal
 ```
 
-Ein Schlüssel, den ein mitgeliefertes Symbol schon hat, wird abgelehnt, ebenso ein Symbol mit Problemen, die der
-Editor zeigt, die Kategorie *Benutzersymbole* und ein Gerätesymbol ohne Funktionsvorlage.
+Ein Schlüssel, den ein mitgeliefertes Symbol in anderen Normen hat, ergibt eine weitere Zeichnung davon in der
+gewählten Norm, wie es die quadratischen Schweizer Klemmen von `ch` sind: Sie behält die Anschlusspunkte des
+Schlüssels (dieselben Bezeichnungen an denselben Stellen), seine Funktionsvorlage und seine Klasse, damit ein Projekt,
+das seine Norm wechselt, seine Verbindungen behält, und sie behält die Artikelnummer des Schlüssels. Abgelehnt werden
+ein Schlüssel, den die gewählte Norm schon zeichnet, in `general` ein Schlüssel, den eine andere Norm zeichnet
+(Allgemein enthält die Symbole, die keine andere Norm zeichnet), ein alter Schlüssel eines nationalen Satzes oder von
+NFPA, ein Symbol mit Problemen, die der Editor zeigt, die Kategorie *Benutzersymbole* und ein Gerätesymbol ohne
+Funktionsvorlage.
+
+Die Dateien sind die einzige Quelle der mitgelieferten Symbole: Ein mitgeliefertes Symbol wird in seiner Datei
+geändert, und von dort wird sein Name gegen den Katalog und die Schriften geprüft. Die alten Schlüssel der nationalen
+Sätze und von NFPA (`gb_coil_km`, `ch_term`, `nfpa_no`) stehen in `symbol.aliases.json` neben dem Ordner der Norm,
+deren Zeichnung sie nennen.

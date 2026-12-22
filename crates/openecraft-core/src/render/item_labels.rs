@@ -92,7 +92,7 @@ fn auto_label(prj: &Project, e: &Enclosure, it: &PanelItem, face: Face, inside: 
     match it.kind {
         ItemKind::Device if inside => {
             let size = tags.size((it.w.min(it.h) * 0.22).clamp(3.0, 9.0) * k);
-            Some(Auto { centre, text: tags.text(e, it), size, angle: 0.0, plate: false, kind: ItemLabelKind::Tag })
+            Some(Auto { centre, text: tags.text(prj, e, it), size, angle: 0.0, plate: false, kind: ItemLabelKind::Tag })
         }
         ItemKind::Device => {
             let model = panel::project_part(prj, &it.part).and_then(|x| prj.symbol_cache.front_view(&x));
@@ -100,7 +100,7 @@ fn auto_label(prj: &Project, e: &Enclosure, it: &PanelItem, face: Face, inside: 
             let labelled = model.is_some() || on_bars;
             let size = tags.size(tag_size(it, k, labelled));
             let number = tags.numbers.and_then(|n| n.get(&it.id)).copied();
-            let text = number.map_or_else(|| tags.text(e, it), |n| n.number.to_string());
+            let text = number.map_or_else(|| tags.text(prj, e, it), |n| n.number.to_string());
             let lift = p(0.0, number.map_or(0.0, |n| number_lift(it, n.rank, &text, size, k)));
             // Accessories on the main part: the tag over the main part.
             let centre = match panel::mounted(prj, it) {

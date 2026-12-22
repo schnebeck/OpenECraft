@@ -6,13 +6,19 @@ fn camera() -> (Camera, Rect) {
     (Camera { eye: [0.0; 3], right: [1.0, 0.0, 0.0], up: [0.0, -1.0, 0.0], fwd: [0.0, 0.0, 1.0], f: 1000.0 }, Rect::from_center_size(Pos2::ZERO, vec2(2000.0, 2000.0)))
 }
 
+/// A face of `pts` facing the camera, of `item` or of the PV array `pv`.
+fn owned(pts: [[f32; 3]; 4], item: Option<(usize, u64)>, pv: Option<u64>) -> super::super::scene3d::SceneFace {
+    let face = super::super::scene3d::SceneFace::new(pts, 4, [0.0, 0.0, -1.0], Color32::GRAY, EQUIPMENT).with_item(item);
+    pv.map_or(face, |pv| face.with_pv(pv))
+}
+
 /// Faces 100 × 100 at the depths `at`, facing the camera: (depth, item, PV array).
 #[allow(clippy::type_complexity)]
 fn faces_at(at: &[(f32, Option<(usize, u64)>, Option<u64>)]) -> Scene3d {
     let mut s = Scene3d::default();
     for &(z, item, pv) in at {
         let pts = [[0.0, 0.0, z], [100.0, 0.0, z], [100.0, 100.0, z], [0.0, 100.0, z]];
-        s.faces.push(super::super::scene3d::SceneFace { pts, n: 4, normal: [0.0, 0.0, -1.0], color: Color32::GRAY, layer: EQUIPMENT, side: None, obj: None, item, outline: false, decal: false, pv });
+        s.faces.push(owned(pts, item, pv));
     }
     s.index_picks();
     s
@@ -50,6 +56,7 @@ fn a_cable_in_front_of_a_device_is_picked_one_behind_it_not() {
     for (depth, cable) in [(900.0, true), (1100.0, false)] {
         let mut scene = faces_at(&[(1000.0, Some((0, 7)), None)]);
         scene.picks.push(([0.0, 50.0, depth], [100.0, 50.0, depth], RouteRef::Item("=W1".into())));
+        scene.index_picks();
         let mut ui = PanelUi::default();
         ui.pick_3d(&prj, &an, &scene, &cam, rect, &view, Pos2::new(50.0, 51.0));
         assert_eq!(ui.selected_route.is_some(), cable, "{depth}");
@@ -166,7 +173,7 @@ fn faces_of_no_object_are_picked_through_their_groups_as_one_by_one() {
         for j in 0..30 {
             let (x0, y0) = (x + (j % 6) as f32 * 15.0, y + (j / 6) as f32 * 15.0);
             let pts = [[x0, y0, z + j as f32], [x0 + 15.0, y0, z + j as f32], [x0 + 15.0, y0 + 15.0, z + j as f32], [x0, y0 + 15.0, z + j as f32]];
-            s.faces.push(super::super::scene3d::SceneFace { pts, n: 4, normal: [0.0, 0.0, -1.0], color: Color32::GRAY, layer: EQUIPMENT, side: None, obj: None, item, outline: false, decal: false, pv });
+            s.faces.push(owned(pts, item, pv));
         }
     }
     s.index_picks();
@@ -177,7 +184,7 @@ fn faces_of_no_object_are_picked_through_their_groups_as_one_by_one() {
         let mut best: Option<Picked> = None;
         for f in &s.faces {
             if let Some(t) = ray_face(cam.eye, dir, f).filter(|t| best.is_none_or(|b| *t < b.2)) {
-                best = Some((f.item, f.pv, t));
+                best = Some((f.item(), f.pv(), t));
             }
         }
         best
@@ -192,4 +199,38 @@ fn faces_of_no_object_are_picked_through_their_groups_as_one_by_one() {
         }
     }
     assert!(hits > 100, "{hits}");
+}
+
+#[test]
+fn the_segments_near_the_pointer_are_found_through_their_tree() {
+    // Segments scattered in front of the camera, some crossing the eye's plane.
+    let (cam, rect) = camera();
+    let mut s = Scene3d::default();
+    let mut seed = 7u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) as f32 / (1u64 << 31) as f32
+    };
+    for _ in 0..3000 {
+        let a = [next() * 4000.0 - 2000.0, next() * 4000.0 - 2000.0, next() * 3000.0 - 100.0];
+        let b = [a[0] + next() * 400.0 - 200.0, a[1] + next() * 400.0 - 200.0, a[2] + next() * 400.0 - 200.0];
+        s.picks.push((a, b, RouteRef::Wire(s.picks.len())));
+    }
+    s.index_picks();
+    let project = |q: V3| cam.project(rect.center(), q);
+    let mut found = 0;
+    for k in 0..400 {
+        let ptr = rect.min + vec2((k * 37 % 400) as f32 * 5.0 + 0.3, (k * 91 % 397) as f32 * 5.0 + 0.7);
+        let near = s.picks_near(&cam, rect, ptr, 6.0);
+        assert!(near.windows(2).all(|w| w[0] < w[1]), "in their order");
+        for (i, (a, b, _)) in s.picks.iter().enumerate() {
+            let (Some(pa), Some(pb)) = (project(*a), project(*b)) else { continue };
+            if openecraft_core::geom::dist_to_segment(p(ptr.x, ptr.y), p(pa.0.x, pa.0.y), p(pb.0.x, pb.0.y)) <= 6.0 {
+                assert!(near.contains(&i), "segment {i} at {ptr:?}");
+                found += 1;
+            }
+        }
+        assert!(near.len() < s.picks.len() / 10, "{} of {}", near.len(), s.picks.len());
+    }
+    assert!(found > 50, "{found}");
 }

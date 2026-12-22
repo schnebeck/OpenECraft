@@ -164,7 +164,6 @@ Check the entire project whatever the scope says	Verificare a întregului proiec
 Checks the panel layout: collisions, clearances (mounting, ventilation, EMC), service space, heights above the floor, collision classes, temperatures and manufacturability	Verifică amplasarea în tablou: coliziuni, distanțe (montaj, ventilație, CEM), spațiu de service, înălțimi deasupra podelei, clase de coliziune, temperaturi și fabricabilitate
 Checks the project (errors, warnings, hints), or a part of it: pages, a structure node, a device or objects	Verifică proiectul (erori, avertismente, indicații) sau o parte a lui: pagini, un nod de structură, un dispozitiv sau obiecte
 Checks the project and explains its errors and warnings	Verifică proiectul și explică erorile și avertismentele sale
-Chooses how the changes since a revision are marked on the pages and in the exports: the revision style by its name (empty: the built-in style) and the revision they are marked since (empty: the last released one). Without parameters it only reports the setting	Alege cum sunt marcate modificările de la o revizie pe pagini și în exporturi: stilul de revizie după nume (gol: stilul integrat) și revizia de la care sunt marcate (gol: ultima eliberată). Fără parametri doar raportează setarea
 Chooses how wire ends are terminated: bare, with a ferrule or a crimped terminal; at a connection point, at all connection points of a device or for one wire only	Alege cum se termină capetele conductoarelor: dezizolate, cu manșon sau papuc sertizat; la un punct de conectare, la toate punctele de conectare ale unui echipament sau doar pentru un conductor
 Chosen value	Valoare aleasă
 Class name	Numele clasei
@@ -542,7 +541,6 @@ Interruption point {} is not vertical: its texts already run along the conductor
 Interruption points refer to: all (default), star, pairs or chain	Punctele de întrerupere fac referire la: all (implicit), star, pairs sau chain
 Invalid answer of the plugin: {}	Răspuns nevalid al pluginului: {}
 Invalid form: {}	Formular nevalid: {}
-Invalid item number: {}	Număr de element nevalid: {}
 Invalid region type: {}	Tip de regiune nevalid: {}
 Invalid report definition: {}	Definiție de raport nevalidă: {}
 Invalid title block elements: {}	Elemente de cartuș nevalide: {}
@@ -1054,6 +1052,7 @@ Plugin id '{}' is not snake_case	ID-ul pluginului '{}' nu este snake_case
 Plugin {} is loaded twice	Pluginul {} este încărcat de două ori
 Plugin {} needs a newer OpenECraft (API {})	Pluginul {} necesită un OpenECraft mai nou (API {})
 Plugin {}: command {} needs no project but may change it; only a command with the effect read can run without a project	Plugin {}: comanda {} nu are nevoie de proiect, dar îl poate modifica; fără proiect poate rula doar o comandă cu efectul read
+Plugin {}: command {} needs the right {}, which does not exist	Plugin {}: comanda {} necesită dreptul {}, care nu există
 Plugin {}: the name '{}' is invalid or already taken	Pluginul {}: numele '{}' este nevalid sau deja folosit
 Plugin {}: the ribbon button {} starts the command {}, which the plugin does not have	Plugin {}: butonul panglicii {} pornește comanda {}, pe care pluginul nu o are
 Plugin {}: the symbol key '{}' must start with user: and be its own	Plugin {}: cheia simbolului '{}' trebuie să înceapă cu user: și să fie proprie
@@ -1430,7 +1429,7 @@ The counters this computer kept for the project, by client number	Contoarele pă
 The counting step must be at least 1	Pasul de numărare trebuie să fie cel puțin 1
 The cross references (default: shown)	Referințele încrucișate (implicit: afișate)
 The cycle time has to be between 1 and 10000 ms	Timpul de ciclu trebuie să fie între 1 și 10000 ms
-The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	Definiția ca JSON cu numele (snake_case) și titlul ei: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout sau {\"format\": \"…\"}), leaf (titlul unui obiect ca format), sorts (format, descending), columns (header, format, width) și inputs (name, label, of: formatele în care se caută)
+The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	Definiția ca JSON cu numele (snake_case) și titlul ei: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout sau {\"format\": \"…\"}), leaf (titlul unui obiect ca format), sorts (format, descending), columns (header, format, width) și inputs (name, label, of: formatele în care se caută)
 The definition as JSON with its name (snake_case) and title: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (a step of list_report_steps)	Definiția ca JSON cu numele (snake_case) și titlul ei: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip sau strip_element), filter, each, sorts (format, descending) și columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (un pas din list_report_steps)
 The definition as JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total	Definiția ca JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip sau strip_element), filter, each, sorts (format, descending) și columns (header, format, width, optional, aggregate, tags, device_links), groups, total
 The devices do not fit onto rail {}	Dispozitivele nu încap pe șina {}
@@ -1562,7 +1561,6 @@ Unknown insulation: {}	Izolație necunoscută: {}
 Unknown jump style: {}	Stil de salt necunoscut: {}
 Unknown jumper kind: {}	Tip de punte necunoscut: {}
 Unknown jumping wire: {}	Fir care sare necunoscut: {}
-Unknown kind of library item: {}	Tip de element de bibliotecă necunoscut: {}
 Unknown kind of library item: {} (one of {})	Tip necunoscut de element de bibliotecă: {} (unul dintre {})
 Unknown kind of mounting plane: {}	Tip necunoscut de plan de montaj: {}
 Unknown kind: {}	Tip necunoscut: {}

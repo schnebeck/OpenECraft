@@ -1,10 +1,12 @@
 //! Item numbers of the library (roadmap 3.7): the numbering schemes of the kinds of library
 //! items (`openecraft_core::item_schemes`) and the shipped items of a kind in number order
-//! (`openecraft_core::item_numbers`). Numbers are derived, so both commands only read.
+//! (`openecraft_core::item_numbers`), derived and only read; the numbers the project's own
+//! symbols and function definitions keep (`item_numbers::STORED`), listed and set.
 
 use crate::params::{optional, param, Args, Kind};
 use crate::{Info, Plugin, Registry};
 use super::{add_ctx_commands, info, CtxSpec};
+use openecraft_core::model::Project;
 use openecraft_core::{item_numbers, item_schemes, symbols};
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use serde_json::{json, Value};
@@ -19,14 +21,19 @@ impl Plugin for Numbering {
 
     fn register(&self, reg: &mut Registry) -> Result<(), String> {
         add_ctx_commands(reg, CTX_COMMANDS)?;
-        // Both read only shipped data: they run before a project is open. Only this plugin's
+        // These read only shipped data: they run before a project is open. Only this plugin's
         // commands: a registry shared by several plugins keeps the others as they are.
-        for c in reg.commands.iter_mut().filter(|c| CTX_COMMANDS.iter().any(|s| s.name == c.name)) {
+        for c in reg.commands.iter_mut().filter(|c| SHIPPED.contains(&c.name.as_str())) {
             c.needs_project = false;
         }
         Ok(())
     }
 }
+
+/// The commands that read only shipped data.
+const SHIPPED: &[&str] = &["list_numbering_schemes", "library_items"];
+
+const STORED_KIND: &str = tr_const!("Kind of item: symbol (a symbol of the project) or function_definition (a function definition of the project)");
 
 pub static CTX_COMMANDS: &[CtxSpec] = &[
     CtxSpec {
@@ -44,7 +51,68 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         ],
         run: |_, a| items(a),
     },
+    CtxSpec {
+        name: "list_item_numbers",
+        help: tr_const!("Lists the symbols and function definitions of the project with the item numbers they keep (null: none)"),
+        params: &[optional("kind", Kind::Str, STORED_KIND)],
+        run: |c, a| list_stored(c.project(), a),
+    },
+    CtxSpec {
+        name: "set_item_number",
+        help: tr_const!("Gives a symbol or function definition of the project an item number by the numbering scheme of its kind, or takes it back; refuses a number that does not fit the scheme, that another item of the kind has, or whose connection points segment differs from the item's connection points"),
+        params: &[
+            param("kind", Kind::Str, STORED_KIND),
+            param("key", Kind::Str, tr_const!("Key of the symbol or function definition")),
+            param("number", Kind::Str, tr_const!("The item number, e.g. 1.10.20.10.2.0.1.A for a symbol; empty takes it back")),
+        ],
+        run: |c, a| c.edit(|p| set_stored(p, a)),
+    },
 ];
+
+fn stored_kind(kind: &str) -> Result<&'static str, String> {
+    item_numbers::STORED.iter().copied().find(|k| *k == kind.trim()).ok_or_else(|| tr_fmt!("Item numbers are kept by symbols and function definitions of the project, not by {}", kind))
+}
+
+fn list_stored(prj: &Project, a: &Args) -> Result<Value, String> {
+    let only = a.str("kind").filter(|k| !k.trim().is_empty()).map(stored_kind).transpose()?;
+    let symbols = prj.symbols.iter().map(|u| ("symbol", u.key.as_str(), u.name.clone(), u.number.as_str()));
+    let defs = prj.property_db.functions.iter().map(|d| ("function_definition", d.key.as_str(), d.title(), d.number.as_str()));
+    let items: Vec<Value> = symbols
+        .chain(defs)
+        .filter(|(kind, ..)| only.is_none_or(|o| o == *kind))
+        .map(|(kind, key, name, number)| json!({ "kind": kind, "key": key, "name": name, "number": (!number.is_empty()).then_some(number) }))
+        .collect();
+    Ok(json!({ "count": items.len(), "items": items }))
+}
+
+fn set_stored(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let kind = stored_kind(a.req("kind"))?;
+    let key = a.req("key").trim();
+    let Some(mut me) = item_numbers::item(prj, kind, key) else {
+        return Err(crate::coded(crate::ErrorKind::NotFound, match kind {
+            "symbol" => tr_fmt!("No project symbol {}", key),
+            _ => tr_fmt!("No project function definition {}", key),
+        }));
+    };
+    let text = a.req("number").trim();
+    let number = if text.is_empty() { String::new() } else { item_numbers::parse_stored(kind, text)?.to_string() };
+    if !number.is_empty() {
+        // The problems the number adds to those of the others: with it last, they come last.
+        let mut items = item_numbers::stored(prj);
+        items.retain(|i| !(i.kind == me.kind && i.key == me.key));
+        let before = item_numbers::problems(&items).len();
+        me.number.clone_from(&number);
+        items.push(me);
+        if let Some(problem) = item_numbers::problems(&items).get(before) {
+            return Err(problem.message());
+        }
+    }
+    match kind {
+        "symbol" => prj.symbols.iter_mut().filter(|u| u.key == key).for_each(|u| u.number.clone_from(&number)),
+        _ => prj.property_db.functions.iter_mut().filter(|d| d.key == key).for_each(|d| d.number.clone_from(&number)),
+    }
+    Ok(json!({ "kind": kind, "key": key, "number": (!number.is_empty()).then_some(number) }))
+}
 
 fn schemes() -> Value {
     let list: Vec<Value> = item_schemes::builtin()

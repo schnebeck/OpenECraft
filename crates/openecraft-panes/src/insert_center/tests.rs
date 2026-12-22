@@ -540,3 +540,15 @@ fn the_copy_of_a_built_in_symbol_is_listed_beside_it() {
     let found: Vec<Entry> = builtin_symbol_tree(&center, &prj.symbols).iter().flat_map(entries).collect();
     assert!(found.contains(&Entry::Symbol(key)));
 }
+
+#[test]
+fn a_project_symbol_shows_its_item_number_and_is_found_by_it() {
+    let mut prj = user_project();
+    prj.symbols.iter_mut().find(|u| u.key == "user:valve").unwrap().number = "2.10.10.10.0.10.1.A".into();
+    let valve = |nodes: &[CatalogNode]| nodes.iter().find(|n| n.prefix == "user:Plant").and_then(|n| n.items.iter().find(|(_, e)| *e == Entry::Symbol("user:valve".into())).cloned());
+    let (number, _) = valve(&symbol_tree(&prj, &no_parts(), &InsertCenter::default())).expect("listed in its library");
+    assert_eq!(number.map(|n| n.to_string()).as_deref(), Some("2.10.10.10.0.10.1.A"));
+    let search = |query: &str| valve(&symbol_tree(&prj, &no_parts(), &InsertCenter { query: query.into(), ..Default::default() }));
+    assert!(search("2.10.10").is_some(), "found by the start of its number");
+    assert!(search("2.20.10").is_none());
+}

@@ -272,7 +272,6 @@ Checks the project (errors, warnings, hints), or a part of it: pages, a structur
 Checks the project and explains its errors and warnings	Tarkistaa projektin ja selittää sen virheet ja varoitukset
 Checks the text of a format without evaluating it: its syntax, the properties its names stand for and the steps it is estimated to take	Tarkistaa muotoilun tekstin arvioimatta sitä: syntaksin, nimien edustamat ominaisuudet ja arvioidut laskentavaiheet
 Choose explicit rotation or dimension inference	Valitse eksplisiittinen kääntö tai päättely mitoista
-Chooses how the changes since a revision are marked on the pages and in the exports: the revision style by its name (empty: the built-in style) and the revision they are marked since (empty: the last released one). Without parameters it only reports the setting	Valitsee, miten revision jälkeiset muutokset merkitään sivuille ja vienteihin: revisiotyyli nimen mukaan (tyhjä: sisäänrakennettu tyyli) ja revisio, josta lähtien ne merkitään (tyhjä: viimeisin julkaistu). Ilman parametreja se vain kertoo asetuksen
 Chooses how wire ends are terminated: bare, with a ferrule or a crimped terminal; at a connection point, at all connection points of a device or for one wire only	Valitsee, miten johdinten päät päätetään: kuorittuna, pääteholkilla tai puristetulla kaapelikengällä; liitäntäpisteessä, laitteen kaikissa liitäntäpisteissä tai vain yhdelle johtimelle
 Chosen value	Valittu arvo
 Circles, arcs and sectors: radius in mm, towards their point (to the right of the centre without one)	Ympyrät, kaaret ja sektorit: säde millimetreinä niiden pisteen suuntaan (ilman pistettä keskipisteestä oikealle)
@@ -853,7 +852,6 @@ Invalid Bézier offsets	Virheelliset Bezier-siirtymät
 Invalid answer of the plugin: {}	Laajennuksen virheellinen vastaus: {}
 Invalid form: {}	Virheellinen lomake: {}
 Invalid frame artwork: {}	Virheellinen piirustuskehyksen grafiikka: {}
-Invalid item number: {}	Virheellinen nimikenumero: {}
 Invalid local wire route query	Virheellinen paikallisen johdinreitin kysely
 Invalid mounting parent	Virheellinen ylempi asennuskohde
 Invalid path area: {}	Virheellinen virtatiealue: {}
@@ -1649,6 +1647,7 @@ Plugin {} is loaded twice	Laajennus {} on ladattu kahdesti
 Plugin {} needs a newer OpenECraft (API {})	Laajennus {} vaatii uudemman OpenECraftin (API {})
 Plugin {}: command {} is listed in builtin::TYPED but has no context body	Laajennus {}: komento {} on luettelossa builtin::TYPED, mutta sillä ei ole kontekstirunkoa
 Plugin {}: command {} needs no project but may change it; only a command with the effect read can run without a project	Laajennus {}: komento {} ei tarvitse projektia mutta voi muuttaa sitä; vain komento, jonka vaikutus on read, voi toimia ilman projektia
+Plugin {}: command {} needs the right {}, which does not exist	Laajennus {}: komento {} vaatii oikeuden {}, jota ei ole
 Plugin {}: the name '{}' is invalid or already taken	Laajennus {}: nimi '{}' on virheellinen tai jo käytössä
 Plugin {}: the ribbon button {} starts the command {}, which the plugin does not have	Laajennus {}: valintanauhan painike {} käynnistää komennon {}, jota laajennuksella ei ole
 Plugin {}: the symbol key '{}' must start with user: and be its own	Laajennus {}: symboliavaimen '{}' on alettava user: ja oltava oma
@@ -2197,7 +2196,7 @@ The counters this computer kept for the project, by client number	Laskurit, jotk
 The counting step must be at least 1	Laskennan askeleen on oltava vähintään 1
 The cross references (default: shown)	Ristiviittaukset (oletus: näytetään)
 The cycle time has to be between 1 and 10000 ms	Kiertoajan on oltava välillä 1–10000 ms
-The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	Määritys JSON-muodossa nimineen (snake_case) ja otsikoineen: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout tai {\"format\": \"…\"}), leaf (kohteen otsikko muotoiluna), sorts (format, descending), columns (header, format, width) ja inputs (name, label, of: haettavat muotoilut)
+The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	Määritys JSON-muodossa nimineen (snake_case) ja otsikoineen: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout tai {\"format\": \"…\"}), leaf (kohteen otsikko muotoiluna), sorts (format, descending), columns (header, format, width) ja inputs (name, label, of: haettavat muotoilut)
 The definition as JSON with its name (snake_case) and title: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (a step of list_report_steps)	Määritys JSON-muodossa nimineen (snake_case) ja otsikkoineen: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip tai strip_element), filter, each, sorts (format, descending) ja columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (list_report_steps-komennon vaihe)
 The definition as JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total	Määritys JSON-muodossa: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip tai strip_element), filter, each, sorts (format, descending) ja columns (header, format, width, optional, aggregate, tags, device_links), groups, total
 The devices do not fit onto rail {}	Laitteet eivät mahdu kiskolle {}
@@ -2396,7 +2395,6 @@ Unknown item: {}	Tuntematon kohde: {}
 Unknown jump style: {}	Tuntematon hyppytyyli: {}
 Unknown jumper kind: {}	Tuntematon siltalaji: {}
 Unknown jumping wire: {}	Tuntematon hyppäävä johdin: {}
-Unknown kind of library item: {}	Tuntematon kirjaston nimikkeen laji: {}
 Unknown kind of library item: {} (one of {})	Tuntematon kirjaston kohteen laji: {} (yksi seuraavista: {})
 Unknown kind of mounting plane: {}	Tuntematon asennustason laji: {}
 Unknown kind: {}	Tuntematon laji: {}

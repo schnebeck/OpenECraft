@@ -249,6 +249,10 @@ pub(crate) fn single_points(prj: &Project, symbols: &crate::symlib::Symbols, car
 /// that name it) readdresses it. Returns the number of changed addresses.
 pub fn set_card(prj: &mut Project, card: &str, data: PlcCard) -> usize {
     let old = prj.plc_cards.get(card).cloned().unwrap_or_default();
+    let mut data = data;
+    if data.areas == old.areas {
+        data.follow_starts(&old);
+    }
     prj.plc_cards.insert(card.into(), data.clone());
     let rockwell = crate::plc_hw::scheme_of(prj, card) == crate::plc_hw::Scheme::Rockwell;
     let moved = (old.start_byte, old.output_byte) != (data.start_byte, data.output_byte) || (rockwell && old.slot != data.slot);
@@ -763,6 +767,16 @@ pub fn duplicate_addresses(prj: &Project, nl: &Netlist) -> Vec<(String, Vec<Poin
         by.entry((crate::plc_hw::card_domain(prj, &p.card), address_key(&p.address))).or_default().push(p);
     }
     by.into_values().filter(|v| v.len() > 1).map(|v| (v[0].address.clone(), v)).collect()
+}
+
+/// Symbolic addresses used by more than one point of an address space (E-10-036), compared
+/// without case as PLC tools do.
+pub fn duplicate_symbols(prj: &Project, nl: &Netlist) -> Vec<(String, Vec<Point>)> {
+    let mut by: BTreeMap<(String, String), Vec<Point>> = BTreeMap::new();
+    for p in points(prj, nl).into_iter().filter(|p| !p.symbolic.trim().is_empty()) {
+        by.entry((crate::plc_hw::card_domain(prj, &p.card), p.symbolic.trim().to_lowercase())).or_default().push(p);
+    }
+    by.into_values().filter(|v| v.len() > 1).map(|v| (v[0].symbolic.trim().to_string(), v)).collect()
 }
 
 /// Apply a PLC overview row without changing the other channels of its module.

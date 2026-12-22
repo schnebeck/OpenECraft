@@ -1220,7 +1220,7 @@ async fn an_upload_is_refused_before_its_body_is_sent() {
 #[tokio::test]
 async fn new_part_submissions_need_a_confirmation_and_an_administrator() {
     let ro = app(None);
-    let app = app(Some(TOKEN));
+    let app = router(state(Some(TOKEN)).with_shared_parts(true));
     let editor = sign_up(&app, "erin", "Editor", "").await;
     let body = |confirmed: &str| format!(r#"{{"kind": "NewPart", "part": {{"number": "TEST.SUB", "description": "Suggested", "manufacturer": "ACME", "licence": "Datasheet of ACME"}}, "licence_confirmed": {confirmed}}}"#);
     // Signed in, but without the licence confirmation.
@@ -1356,7 +1356,7 @@ async fn approving_a_new_part_checks_its_successor_again() {
 
 #[tokio::test]
 async fn a_suggestion_passes_the_quality_gate_when_sent_and_when_approved() {
-    let app = app(Some(TOKEN));
+    let app = router(state(Some(TOKEN)).with_shared_parts(true));
     let reader = sign_up(&app, "russ", "Reader", "").await;
     let body = |fields: &str| format!(r#"{{"kind": "NewPart", "part": {{"number": "TEST.GATE", "description": "Made up", {fields}}}, "licence_confirmed": true}}"#);
     for (fields, named) in [
@@ -1379,6 +1379,26 @@ async fn a_suggestion_passes_the_quality_gate_when_sent_and_when_approved() {
     assert_eq!(call(&app, "GET", "/api/v1/parts/TEST.GATE", None, "").await.0, StatusCode::NOT_FOUND);
     let list: Vec<Submission> = json(&app, "GET", "/api/v1/submissions", Some(TOKEN), "").await;
     assert_eq!(list.len(), 1, "it stays pending");
+}
+
+#[tokio::test]
+async fn a_server_of_ones_own_needs_no_licence() {
+    let body = r#"{"kind": "NewPart", "part": {"number": "TEST.OWN", "description": "Made up", "manufacturer": "ACME"}}"#;
+    for shared in [false, true] {
+        let app = router(state(Some(TOKEN)).with_shared_parts(shared));
+        let info: ServerInfo = json(&app, "GET", "/api/v1/info", None, "").await;
+        assert_eq!(info.shared_parts, shared, "the web page asks for a licence only then");
+        let reader = sign_up(&app, "russ", "Reader", "").await;
+        let (status, text) = call(&app, "POST", "/api/v1/submissions", Some(&reader), body).await;
+        if shared {
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{text}");
+            continue;
+        }
+        assert_eq!(status, StatusCode::CREATED, "{text}");
+        let submission: Submission = serde_json::from_str(&text).unwrap();
+        let (status, text) = call(&app, "POST", &format!("/api/v1/submissions/{}/approval", submission.id), Some(TOKEN), "").await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+    }
 }
 
 #[tokio::test]

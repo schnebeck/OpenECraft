@@ -515,3 +515,5 @@
 515	page.search_direction
 516	project.skip_required_accessories
 517	project.max_planning_level
+518	project.units
+519	page.cover_layout

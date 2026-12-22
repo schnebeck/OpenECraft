@@ -165,7 +165,6 @@ Edit catalogs	编辑目录
 Edit directory {}	编辑目录服务 {}
 Edit group {}	编辑组 {}
 Edit part {}	编辑部件 {}
-Edit parts	编辑部件
 Edit user {}	编辑用户 {}
 Electrical engineering - special items	电气工程 - 特殊元件
 Electrically-operated mechanical devices	电动机械装置
@@ -200,7 +199,6 @@ Field distribution device	现场分配器
 Files and history ({} files)	文件和历史记录（{} 个文件）
 Files larger than {} MB are not stored: {}	大于 {} MB 的文件不会保存：{}
 Filter fan	过滤风扇
-Filter projects…	筛选项目…
 Filter sessions…	筛选会话…
 Filters	过滤器
 Fixed displacement pumps	定量泵
@@ -313,7 +311,6 @@ No grants: the roles of the users apply	没有授权：适用用户的角色
 No grants: users have the rights of their role	没有授权：用户具有其角色的权限
 No groups	没有组
 No open sessions	没有打开的会话
-No projects found	未找到项目
 No settings file for the level {}	级别 {} 没有设置文件
 No users	没有用户
 Nobody works on a project	没有人在处理项目
@@ -433,6 +430,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	重复密码
 Replace the roles and grants with those of the file?	是否用文件中的角色和授权替换现有的？
 Replaced by {}	已由 {} 替代
+Required accessories: {}	必需附件：{}
 Resistors	电阻器
 Restore from a file	从文件恢复
 Return flushing filters, all-autom.	全自动反冲洗过滤器
@@ -669,7 +667,6 @@ you	您
 {} has no checksum in SHA256SUMS	SHA256SUMS 中没有 {} 的校验和
 {} parts in {} catalogs, revision {}	{1} 个目录中共 {0} 个部件，修订 {2}
 {} parts, {} catalogs, {}	{} 个部件，{} 个目录，{}
-{} projects	{} 个项目
 {} – save to upload it	{} – 保存后上传
 {}: a logo has at most 512 kB	{}：标志最大 512 kB
 {}: the catalog is no longer open	{}：目录已不再打开

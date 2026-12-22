@@ -36,7 +36,7 @@ impl App {
                     let ctx = ui.ctx().clone();
                     if ui.button(tr("Export favorites…")).clicked() {
                         let json = self.insert_center.favorites_json();
-                        self.export(&ctx, "favorites.json".into(), (tr("Favorites (JSON)"), "json"), json);
+                        self.save_bytes(&ctx, "favorites.json".into(), (tr("Favorites (JSON)"), "json"), json.as_bytes());
                         ui.close();
                     }
                     if ui.button(tr("Import favorites…")).clicked() {

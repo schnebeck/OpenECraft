@@ -163,6 +163,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	Importörens namn (standard: väljs efter filändelsen)
 Name of the knowledge vault (default Vault)	Namn på kunskapsvalvet (standard Vault)
 Name of the pane	Panelens namn
+Name of the project on the project server	Projektets namn på projektservern
 Name of the scheme to choose; none = the letters of the symbols, unchecked	Namn på schemat som väljs; none = symbolernas bokstäver, okontrollerat
 Name of the template (default: its template name, otherwise the project name)	Mallens namn (standard: dess mallnamn, annars projektnamnet)
 Name of the workspace	Arbetsytans namn
@@ -173,6 +174,7 @@ No grant of {} found	Ingen tilldelning för {} hittades
 No importer named {} (importers: {})	Ingen importör med namnet {} (importörer: {})
 No importer reads {} (importers: {})	Ingen importör läser {} (importörer: {})
 No profile named {}	Ingen profil med namnet {}
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	Ingen projektserver vald: ange den med --project-server eller OPENECRAFT_PROJECT_SERVER
 No role {} defined	Ingen roll {} har definierats
 No simulation is running: simulation_step starts one	Ingen simulering pågår: simulation_step startar en
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	Ingen mallmapp: ange --templates <mapp> eller sätt OPENECRAFT_TEMPLATES
@@ -194,6 +196,7 @@ Open it with upgrade and save it, or convert it with convert_project	Öppna det 
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	Öppna själva mallen för att ändra den: platshållare, parametrar och sidvillkor finns kvar (save_project_template sparar den)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	Öppnar en projektfil eller ett arkiv (ett i ett äldre filformat sparas bara med upgrade)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Öppnar en projektfil eller ett arkiv från valvet; vault_upload utan mål checkar in en ny version av den
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	Öppnar ett projekt på projektservern (--project-server, OPENECRAFT_PROJECT_SERVER) med de rättigheter servern ger; ändringar skickas inte tillbaka, save_project med en sökväg skriver en kopia
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Öppnar projektfilen från ett annat program, t.ex. Elektroplanung (.epr), som ett nytt projekt; det har ingen fil förrän save_project får en sökväg
 Order: Number, Manufacturer, Description, Price or Modified	Ordning: Number, Manufacturer, Description, Price eller Modified
 Output file	Utdatafil
@@ -302,10 +305,12 @@ Text to search for	Text att söka efter
 The catalog needs a name	Katalogen behöver ett namn
 The open project has unsaved changes: save it first or pass discard	Det öppna projektet har osparade ändringar: spara det först eller ange discard
 The part number must not be empty	Artikelnumret får inte vara tomt
+The parts are meant for the shared parts of OpenECraft: each needs its licence	Delarna är avsedda för de gemensamma delarna i OpenECraft: varje del behöver sin licens
 The parts server has no form library yet	Artikelservern har inget formulärbibliotek än
 The project has no file yet: pass a path	Projektet har ingen fil ännu: ange en sökväg
 The project has no title blocks, report schemes or plot frames of its own	Projektet har inga egna namnrutor, rapportscheman eller ritningsramar
 The project is not a project folder or split project	Projektet är varken en projektmapp eller ett delat projekt
+The project server has no project {} for this user	Projektservern har inget projekt {} för den här användaren
 The repository is shallow, so the objects that were pushed cannot be told: fetch its history first (git fetch --unshallow)	Förrådet är grunt, så de pushade objekten kan inte avgöras: hämta först dess historik (git fetch --unshallow)
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	Den pågående simuleringens tillstånd: apparater med spänning, ström och effekt, potentialer och tillståndsändringarna hittills
 The table a pane of a plugin shows of the open project (the panes: plugins)	Tabellen som en panel i ett plugin visar för det öppna projektet (panelerna: plugins)
@@ -320,6 +325,7 @@ Unknown format {}: give oec, oecp or oecz	Okänt format {}: ange oec, oecp eller
 Unknown letter code scheme: {}	Okänt schema för bokstavskoder: {}
 Unknown pane: {}	Okänd panel: {}
 Unknown plugin: {}	Okänt plugin: {}
+Unknown role: {}	Okänd roll: {}
 Unknown structure template: {}	Okänd strukturmall: {}
 Unknown template {}: give a built-in one ({}) or a project file	Okänd mall {}: ange en inbyggd ({}) eller en projektfil
 Unknown {}: {} (possible: {})	Okänt värde för {}: {} (möjliga: {})
@@ -362,6 +368,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user eller group
 user, workstation or company	user, workstation eller company
 wire {} on page {}	ledning {} på sida {}
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} är ett delat projekt: kommandoraden skickar inga ändringar till projektservern, inget ändrades. Ändra det i redigeraren
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} är ett arkiv och lämnas oförändrat: spara projektet som projektfil (save_project --path <file>.oec) eller konvertera arkivet (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} är ett arkiv: ange en sökväg för att spara projektet som projektfil
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{} har det äldre filformatet {} och skrivs inte: konvertera det först till format {} med convert_project (originalet behålls bredvid)

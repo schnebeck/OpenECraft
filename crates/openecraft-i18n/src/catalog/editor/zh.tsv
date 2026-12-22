@@ -293,7 +293,6 @@ At the origin	在原点
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	在供电点：Ik3 max {} kA，Ik1 min {} kA
 At the top level	在顶层
 Attach an enclosure here	在此处并接机柜
-Author	作者
 Auto-connect	自动连接
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	自动连接未找到正对其分支的空闲连接点：请将缺少的连接线画到此处，或将其放在与空闲连接点对齐的位置
 Auto-connect selection	自动连接所选内容
@@ -418,7 +417,6 @@ Changes the page order; the name stays	更改页顺序；名称不变
 Changes the tag of all functions of this device	更改此设备所有功能的标识符
 Chat with an AI model of your choice that reads the project and changes it with your approval	与您选择的 AI 模型对话，它会读取项目并在您批准后更改项目
 Chats	对话
-Check	检查
 Check ({} errors)	检查（{} 个错误）
 Check again	重新检查
 Check all	全部勾选
@@ -764,7 +762,6 @@ Deselect	取消选择
 Designation side	标识侧
 Designations separated by blanks; empty: those of the symbol	以空格分隔的代号；留空：使用符号的代号
 Destination: each end shows the connection point at the other end	目标：每一端显示另一端的连接点
-Device box	设备框
 Device description (GSDML, ESI)	设备描述（GSDML、ESI）
 Device descriptions	设备描述
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	PROFINET (GSDML) 和 EtherCAT (ESI) 设备的设备描述
@@ -988,7 +985,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	与 ERP
 Explain the selected items and how they are connected.	请解释所选对象以及它们如何连接。
 Explain this message of the project check and how to fix it: {}	请解释项目检查的这条消息以及如何修复：{}
 Explain this message of the project check on page {} and how to fix it: {}	请解释第 {} 页上项目检查的这条消息以及如何修复：{}
-Export	导出
 Export AutomationML…	导出 AutomationML…
 Export CSV	导出 CSV
 Export CSV…	导出 CSV…
@@ -1130,7 +1126,6 @@ Further project settings	其他项目设置
 Gap	间隙
 Gap between devices	设备间距
 Gather windows	集中窗口
-Generate	生成
 Generate all	全部生成
 Generate pages	生成页
 Generate pages from page macros by options and rules	按选项和规则从页宏生成页
@@ -1552,8 +1547,6 @@ Measures against common cause failure (at least 65 points)	防止共因失效的
 Median illuminance outside	室外照度中位数
 Merge a symbol library file	合并符号库文件
 Merged with the parts already known: {}	已与已知部件合并：{}
-Message	消息
-Messages	消息
 Messages ({})	消息 ({})
 Messages of this session	本次会话的消息
 Middle	中间
@@ -1820,7 +1813,6 @@ Number wires	为导线编号
 Numbering	编号
 Numbers removed from {} wires	已移除 {} 条导线的编号
 Numeric	数值
-Object	对象
 Observer	观察者
 Of the outer diameter, as laid fixed	外径的倍数，固定敷设
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	外径的倍数；管道用一倍半直径的弯头弯曲
@@ -1914,7 +1906,7 @@ Opens	开启方式
 Opens its properties (in the 3D view: turns the view to it)	打开其属性（在三维视图中：将视图转向它）
 Opens the downloaded disk image: drag OpenECraft into Applications	打开已下载的磁盘映像：将 OpenECraft 拖到“应用程序”中
 Opens the page of the release	打开该版本的页面
-Opens the pages for printing in the browser with its print dialog	在浏览器中打开页并使用其打印对话框打印
+Opens the print dialog of the system with the pages; in the browser, the browser's	打开页并使用打印对话框打印
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	将其他程序（如 Elektroplanung (.epr)）的项目文件作为新项目打开
 Open…	打开…
 Operate	操作
@@ -2148,7 +2140,6 @@ Print all pages…	打印所有页…
 Print current page…	打印当前页…
 Printed	已打印
 Printing and export	打印和导出
-Printing failed: {}	打印失败：{}
 Priority	优先级
 Production	生产
 Production wire list and bill of materials	生产导线列表和物料清单
@@ -2242,7 +2233,6 @@ Region	区域
 Rejected and closed ones too	包括已拒绝和已关闭的
 Relative column width	相对列宽
 Relative to the project folder where the file lies in it or beside it	文件位于项目文件夹内或其旁边时，相对于项目文件夹
-Release	发布
 Release all	全部释放
 Release page	版本页面
 Release route	释放布线

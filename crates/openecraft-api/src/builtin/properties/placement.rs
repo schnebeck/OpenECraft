@@ -226,3 +226,6 @@ pub fn settings_json(pp: &PlacedProp) -> Value {
     }
     v
 }
+
+#[cfg(test)]
+mod tests;

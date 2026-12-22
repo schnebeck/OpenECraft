@@ -105,7 +105,7 @@ impl Header {
 #[serde(default)]
 pub struct TestResult {
     /// Device tag of the protective device of the circuit.
-    pub circuit: String,
+    pub circuit: super::device_ref::DeviceText,
     /// Number of edits: merging keeps the record with more.
     pub rev: u64,
     /// Continuity of the protective conductor, Ω.
@@ -169,7 +169,7 @@ pub struct TestResult {
 #[serde(default)]
 pub struct SourceResult {
     /// Device tag of the power supply or transformer.
-    pub device: String,
+    pub device: super::device_ref::DeviceText,
     /// Number of edits: merging keeps the record with more.
     pub rev: u64,
     /// `selv`, `pelv`, `separation` or `n/a` (no protective measure of its own).

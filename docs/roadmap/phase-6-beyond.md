@@ -6,7 +6,7 @@ Back to the [roadmap](README.md). Item numbers are stable: rows of the reference
 
 | # | Item | Needs | Size | Done when |
 | --- | --- | --- | --- | --- |
-| <a id="6-1"></a>6.1 | Circuit and control-logic simulation (#263) | 2.4, 2.5, 3.12 | XL | A sample control circuit simulates on a branch and its step results match a reference trace. |
+| <a id="6-1"></a>6.1 | Circuit and control-logic simulation (#263); the simulation against an external PLC (#847, [plan](plans/6-1-plc-link.md)) | 2.4, 2.5, 3.12 | XL | A sample control circuit simulates on a branch and its step results match a reference trace. |
 | <a id="6-2"></a>6.2 | KiCad and FreeCAD round trip (#264) | 2.1 | L | A sample exported to KiCad and FreeCAD and imported back keeps its ObjectIds and data. |
 | <a id="6-3"></a>6.3 | Rule sets as data, with grid-operator rules for enclosures (#265) ([plan](plans/6-3-rule-sets.md)) | 2.6 | M | A rule set loaded from a file flags a sample enclosure that breaks a grid-operator rule. |
 | <a id="6-4"></a>6.4 | Short-circuit and arc-flash studies across variants | 2.6, 3.12 | L | A study runs on each variant branch and its results match a published reference example. |

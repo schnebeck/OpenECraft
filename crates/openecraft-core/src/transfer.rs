@@ -331,28 +331,26 @@ struct Heads {
     renamed: BTreeMap<String, String>,
 }
 
-/// The PLC stations of the source taken into the target, by their names in the source.
+/// The PLC stations of the source taken into the target: their IDs there by their IDs in the source.
 #[derive(Default)]
-struct Stations(BTreeMap<String, String>);
+struct Stations(BTreeMap<u64, u64>);
 
 impl Stations {
-    /// The name in `to` of the station `name` of `from` that a copied PLC card is on.
+    /// The ID in `to` of the station `id` of `from` that a copied PLC card is on.
     /// The station comes along when `to` has none like it: under its name, or under a
     /// free one where `to`'s station of that name is another (so that the card joins no
     /// station of the target). A station like it that an earlier copy brought along is
     /// taken again. Its bus system comes along when `to` lacks it, its controller like
     /// the card's station, and its head device is kept when it came along or `to` has no
-    /// other device of that tag. `None`: no station of that name in `from`.
-    fn take(&mut self, from: &Project, to: &mut Project, name: &str, heads: &Heads, copied: &mut Copied) -> Option<String> {
-        if name.is_empty() {
-            return None;
+    /// other device of that tag. `None`: no station of that ID in `from`.
+    fn take(&mut self, from: &Project, to: &mut Project, id: u64, heads: &Heads, copied: &mut Copied) -> Option<u64> {
+        if let Some(n) = self.0.get(&id) {
+            return Some(*n);
         }
-        if let Some(n) = self.0.get(name) {
-            return Some(n.clone());
-        }
-        let source = from.plc.stations.iter().find(|s| s.name == name)?;
-        // A controller of its own controller keeps its name.
-        self.0.insert(name.to_string(), name.to_string());
+        let source = from.plc.station_by_id(id)?;
+        let name = source.name.as_str();
+        // A station that is its own controller's controller loses that controller.
+        self.0.insert(id, 0);
         // The bus system of that name in `to`, or the source's under a new ID.
         let bus = match from.plc.bus(source.bus) {
             Some(net) if to.plc.network(&net.name).is_none() => {
@@ -364,28 +362,31 @@ impl Stations {
             Some(net) => to.plc.bus_id(&net.name),
             None => 0,
         };
-        let controller = self.take(from, to, &source.controller, heads, copied).unwrap_or_else(|| source.controller.clone());
-        let tag = heads.renamed.get(&source.tag).cloned().unwrap_or_else(|| source.tag.clone());
-        let station = Station { controller, tag, bus, ..source.clone() };
-        let alike = |x: &&Station| Station { name: x.name.clone(), tag: x.tag.clone(), ..station.clone() } == **x;
+        let controller = self.take(from, to, source.controller, heads, copied).unwrap_or(0);
+        let tag = heads.renamed.get(source.tag.as_str()).map_or(source.tag.as_str(), |t| t.as_str()).into();
+        let station = Station { controller, tag, bus, racks: from.plc.named(source).racks, ..source.clone() };
+        // Alike apart from the ID, which is each project's own, and the racks, which the cards make by number.
+        let alike = |x: &&Station| Station { id: x.id, name: x.name.clone(), tag: x.tag.clone(), racks: x.racks.clone(), ..station.clone() } == **x;
         let same = to.plc.stations.iter().find(|x| x.name == name);
         let taken = match same {
-            Some(same) if *same == station => name.to_string(),
+            Some(same) if Station { id: same.id, racks: same.racks.clone(), ..station.clone() } == *same => same.id,
             _ => match to.plc.stations.iter().filter(alike).min_by_key(|x| x.name != name) {
-                Some(x) => x.name.clone(),
+                Some(x) => x.id,
                 None => {
                     let new = if same.is_some() { free_station_name(to, name) } else { name.to_string() };
-                    let other_head = !heads.copied.contains(&station.tag) && (to.devices.contains_key(&station.tag) || to.device_id(&station.tag).is_some());
-                    let tag = if other_head { String::new() } else { station.tag.clone() };
-                    to.plc.stations.push(Station { name: new.clone(), tag, ..station });
-                    new
+                    let other_head = !heads.copied.contains(station.tag.as_str()) && (to.devices.contains_key(station.tag.as_str()) || to.device_id(&station.tag).is_some());
+                    let tag = if other_head { Default::default() } else { station.tag.clone() };
+                    let id = to.new_id();
+                    to.plc.stations.push(Station { id, name: new, tag, ..station });
+                    id
                 }
             },
         };
-        if taken != name {
-            copied.renamed.push((name.to_string(), taken.clone()));
+        let taken_name = to.plc.station_name(taken).to_string();
+        if taken_name != name {
+            copied.renamed.push((name.to_string(), taken_name));
         }
-        self.0.insert(name.to_string(), taken.clone());
+        self.0.insert(id, taken);
         Some(taken)
     }
 }
@@ -413,13 +414,13 @@ fn copy_device_data(stage: &Project, to: &mut Project, copied: &mut Copied) -> B
             to.plugs.insert(t.clone(), crate::model::plugs::PlugData { mate: None, ..p.clone() });
         }
         if let Some(card) = stage.plc_cards.get(t) {
-            let mut card = card.clone();
-            if let Some(name) = stations.take(stage, to, &card.station, &heads, copied) {
-                card.station = name;
-            }
+            // An ID of `stage` means nothing in `to`: the rack goes by its number.
+            let mut card = PlcCard { rack: 0, rack_number: stage.plc.card_rack(card).to_string(), ..card.clone() };
+            card.station = stations.take(stage, to, card.station, &heads, copied).unwrap_or(0);
             to.plc_cards.insert(t.clone(), card);
         }
     }
+    to.settle_racks();
     for c in stage.cables.iter().filter(|c| tags.contains(&c.tag)) {
         if !c.part.is_empty() {
             parts.insert(c.part.clone());
@@ -662,13 +663,17 @@ pub fn copy_objects(from: &Project, page: u64, sel: &BTreeSet<u64>, to: &mut Pro
     let mut stations = Stations::default();
     let new_cards: Vec<String> = to.plc_cards.keys().filter(|t| !cards.contains(*t)).cloned().collect();
     for t in new_cards {
-        let name = to.plc_cards[&t].station.clone();
-        if let Some(n) = stations.take(from, to, &name, &heads, &mut copied) {
+        // The paste names the station of the card (the clip's are left out above): that of `from`.
+        let name = to.plc_cards[&t].station_name.clone();
+        if let Some(n) = stations.take(from, to, from.plc.station_id(&name), &heads, &mut copied) {
             if let Some(card) = to.plc_cards.get_mut(&t) {
                 card.station = n;
+                card.station_name.clear();
             }
         }
     }
+    // The cards name their racks by number, the copied stations bring theirs without IDs.
+    to.settle_racks();
     copy_options(from, to, &pasted.ids, &mut copied);
     copied.parts.extend(to.parts.iter().filter(|p| !parts.contains(&p.number)).map(|p| p.number.clone()));
     to.move_values_to_rows();

@@ -530,6 +530,7 @@ impl App {
         let mut insert_center = crate::insert_center::InsertCenter::default();
         let mut plugin_cmds = crate::plugin_commands::PluginCommands::default();
         let mut assistant = crate::assistant::Settings::default();
+        let mut plc = simulation_ui::StoredPlc::default();
         let mut stored = false;
         let mut recovery = None;
         let mut tracked = None;
@@ -579,6 +580,7 @@ impl App {
             insert_center = stored::get(storage, crate::insert_center::STORAGE_KEY).unwrap_or_default();
             plugin_cmds = stored::get(storage, crate::plugin_commands::STORAGE_KEY).unwrap_or_default();
             assistant = stored::get(storage, crate::assistant::STORAGE_KEY).unwrap_or_default();
+            plc = stored::get(storage, simulation_ui::PLC_KEY).unwrap_or_default();
             let default_projects = openecraft_client::ProjectEndpoint::default().url;
             let preset = openecraft_ui::io::site_server("projectServer");
             if let Some(url) = openecraft_ui::io::site_or_stored(preset, stored::get(storage, "project_server_url"), &default_projects) {
@@ -845,6 +847,9 @@ impl App {
             dark: cc.egui_ctx.theme() == egui::Theme::Dark,
         };
         app.panel_ui.prefs_3d = app.shell.view_3d;
+        // A PLC outside the simulation is talked to beside the window.
+        (app.simulation.sim.plc, app.simulation.allowed) = (plc.choice, plc.allowed);
+        app.simulation.sim.set_runner(crate::jobs::runner(&cc.egui_ctx));
         crate::style::apply(&cc.egui_ctx);
         app.remote.attach(&cc.egui_ctx);
         // A split project: its files as the last run read them tell what another
@@ -2062,6 +2067,21 @@ impl App {
     }
 }
 
+impl App {
+    /// The rights on the project in `session` (roadmap 4.11) given to the commands and the direct edits alike: the
+    /// project server limits the main project only.
+    pub(crate) fn follow_rights(&mut self) {
+        let rights = if self.current == crate::projects::MAIN { self.remote.project_rights() } else { Default::default() };
+        if *self.plugins.rights() != rights {
+            self.plugins.set_rights(rights.clone());
+        }
+        // A project opened in between has a session of its own.
+        if self.session.rights != rights {
+            self.session.rights = rights;
+        }
+    }
+}
+
 impl eframe::App for App {
     /// Tab picks the next routing of the connection symbol tool while no widget has
     /// the keyboard focus, instead of moving the focus to the first widget.
@@ -2085,6 +2105,7 @@ impl eframe::App for App {
             self.pending_page = None;
         }
         self.frame_stats.record(ctx.input(|i| i.time), frame.info().cpu_usage);
+        self.follow_rights();
         self.end_symbol_trial();
         self.dark = ui.visuals().dark_mode;
         self.own_windows = !ctx.embed_viewports();
@@ -2092,6 +2113,7 @@ impl eframe::App for App {
         self.follow_title_bar(&ctx);
         self.follow_monitors(&ctx);
         crate::style::set_dark(self.dark);
+        openecraft_canvas::env::set_dark_sheets(!self.shell.white_sheets);
         self.apply_scale(&ctx);
         self.panel_ui.wall_opacity = self.shell.wall_opacity;
         self.panel_ui.double_click_other = self.shell.double_click_other;
@@ -2185,6 +2207,8 @@ impl eframe::App for App {
         self.devices_pane.update(&ctx, &mut self.session, &self.plugins, &self.work_area);
         self.connections_pane.update(&mut self.session, &self.plugins);
         self.cables_pane.update(&mut self.session, &self.plugins);
+        self.check_ui.update(&mut self.session, &self.plugins);
+        self.review_ui.update(&mut self.session, &self.plugins);
         let idx = std::mem::take(&mut self.session.index);
 
         self.load_languages(&ctx);
@@ -2308,6 +2332,7 @@ impl eframe::App for App {
         stored::set(storage, crate::insert_center::STORAGE_KEY, &self.insert_center);
         stored::set(storage, crate::plugin_commands::STORAGE_KEY, &self.plugin_cmds);
         stored::set(storage, crate::assistant::STORAGE_KEY, &self.assistant.settings);
+        stored::set(storage, simulation_ui::PLC_KEY, &simulation_ui::StoredPlc { choice: self.simulation.sim.plc.clone(), allowed: self.simulation.allowed.clone() });
         stored::set(storage, crate::recent::KEY, &self.recent);
         stored::set(storage, RECENT_KEY, &crate::recent::plain_paths(&self.recent));
         stored::set(storage, crate::recent::TEMPLATES_KEY, &self.templates_ui.recent);

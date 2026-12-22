@@ -47,7 +47,7 @@ impl App {
                     ui.end_row();
                     if s.scheme == NumberScheme::Format {
                         ui.label(tr("Format"));
-                        ui.add(egui::TextEdit::singleline(&mut s.format).desired_width(220.0).hint_text(FORMAT_HINT).font(egui::TextStyle::Monospace));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut s.format, 220.0).hint_text(FORMAT_HINT).font(egui::TextStyle::Monospace));
                         ui.end_row();
                     }
                     ui.label(tr("No numbers for"));

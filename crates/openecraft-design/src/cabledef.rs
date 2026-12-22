@@ -163,7 +163,7 @@ pub fn add(prj: &mut Project, page: usize, a: P, b: P, cable: &str) -> u64 {
 
 /// Text at the end of the line: cable tag, type, cores × cross-section.
 pub fn label(prj: &Project, page: &Page, def: &CableDef) -> Vec<String> {
-    let mut v = vec![crate::structure::relative(page, &def.cable)];
+    let mut v = vec![prj.structures.notation.show(&crate::structure::relative(page, &def.cable))];
     if let Some(c) = prj.cable(&def.cable) {
         if !c.cable_type.is_empty() {
             v.push(c.cable_type.clone());

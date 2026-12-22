@@ -14,6 +14,9 @@ openecraft-view = { path = "../openecraft-view" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 
+[dev-dependencies]
+openecraft-base = { path = "../openecraft-base" }
+
 [features]
 # The setup of tests in other crates: `Prj::test_edit` and `Session::edit` (enabled by dev-dependencies only).
 test-support = []

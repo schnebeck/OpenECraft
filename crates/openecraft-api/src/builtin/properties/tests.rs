@@ -616,6 +616,9 @@ fn the_property_commands_make_typed_steps_that_undo() {
     c.step("rename_property", json!({ "property": "user.code", "key": "user.customer_code" }));
     c.step("set_project_defaults", json!({ "values": { "user.customer_code": "Z1" } }));
     c.step("reset_property", json!({ "object": "device:-M1", "keys": "user.customer_code" }));
+    // Narrowed to the object level, the project value stays until it is removed.
+    c.prepare("define_property", json!({ "key": "user.customer_code", "name": "Code", "class": "device", "overrides": "object" }));
+    c.step("remove_disallowed_values", json!({}));
     c.step("define_property", json!({ "key": "user.label", "name": "Label", "class": "device", "format": "\"K:\" & user.customer_code" }));
     c.step("freeze_property", json!({ "object": "device:-M1", "keys": "user.label" }));
     c.step("set_protection", json!({ "object": "device:-M1" }));

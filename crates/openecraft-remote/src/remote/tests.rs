@@ -1324,3 +1324,19 @@ fn a_reopened_session_is_logged_as_a_rebase_and_is_no_undo_step() {
     assert!(!b.commit(true));
     assert_eq!(b.history.undo_steps(), steps, "the local edits stay undoable, the new session adds no step");
 }
+
+/// Roadmap 4.11: the rights the editor checks changes against come from the shared project, by role for the rights per
+/// function; a project not shared keeps every right.
+#[test]
+fn the_rights_of_a_shared_project_limit_the_editor() {
+    use openecraft_core::collab::{FunctionRight, ProjectRight, ProjectRole, Rights};
+    assert_eq!(Remote::default().project_rights(), Rights::default());
+    let mut r = opened();
+    r.role = Some(ProjectRole::Viewer);
+    let rights = r.project_rights();
+    assert!(rights.may(ProjectRight::View) && !rights.may(ProjectRight::EditPages) && !rights.may(ProjectRight::EditProject));
+    assert!(rights.may_function(FunctionRight::Export) && !rights.may_function(FunctionRight::EditParts));
+    r.rights = vec![ProjectRight::View, ProjectRight::EditPages];
+    let rights = r.project_rights();
+    assert!(rights.may(ProjectRight::EditPages) && !rights.may(ProjectRight::EditProject), "the server's rights win over the role");
+}

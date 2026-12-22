@@ -177,7 +177,6 @@ Edit catalogs	Muokkaa luetteloita
 Edit directory {}	Muokkaa hakemistopalvelua {}
 Edit group {}	Muokkaa ryhmää {}
 Edit part {}	Muokkaa osaa {}
-Edit parts	Muokkaa osia
 Edit user {}	Muokkaa käyttäjää {}
 Electrical engineering - special items	Sähkötekniikka – erikoisosat
 Electrically-operated mechanical devices	Sähköisesti ohjatut mekaaniset laitteet
@@ -212,7 +211,6 @@ Field distribution device	Kenttäjakolaite
 Files and history ({} files)	Tiedostot ja historia ({} tiedostoa)
 Files larger than {} MB are not stored: {}	Yli {} Mt:n tiedostoja ei tallenneta: {}
 Filter fan	Suodatintuuletin
-Filter projects…	Suodata projekteja…
 Filter sessions…	Suodata istuntoja…
 Filters	Suodattimet
 Fixed displacement pumps	Vakiotilavuuspumput
@@ -328,7 +326,6 @@ No grants: the roles of the users apply	Ei myöntöjä: käyttäjien roolit ovat
 No grants: users have the rights of their role	Ei myöntöjä: käyttäjillä on roolinsa oikeudet
 No groups	Ei ryhmiä
 No open sessions	Ei avoimia istuntoja
-No projects found	Projekteja ei löytynyt
 No settings file for the level {}	Tasolle {} ei ole asetustiedostoa
 No submissions	Ei ehdotuksia
 No uploads yet	Ei vielä lähetyksiä
@@ -456,6 +453,7 @@ Repeat password	Toista salasana
 Replace the roles and grants with those of the file?	Korvataanko roolit ja myönnöt tiedoston rooleilla ja myönnöillä?
 Replaced by {}	Korvattu osalla {}
 Request removal	Pyydä poistoa
+Required accessories: {}	Vaaditut tarvikkeet: {}
 Resistors	Vastukset
 Restore from a file	Palauta tiedostosta
 Return flushing filters, all-autom.	Huuhtelusuodattimet, täysautomaattiset
@@ -722,7 +720,6 @@ you	sinä
 {} of {} parts files	{} / {} osatiedostoa
 {} parts in {} catalogs, revision {}	{} osaa {} luettelossa, revisio {}
 {} parts, {} catalogs, {}	{} osaa, {} luetteloa, {}
-{} projects	{} projektia
 {} steps failed: {}	{} vaihetta epäonnistui: {}
 {} symbols missing in the master data	{} symbolia puuttuu perustiedoista
 {} – save to upload it	{} – tallenna ladataksesi palvelimelle

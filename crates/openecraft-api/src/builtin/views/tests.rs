@@ -34,14 +34,14 @@ fn tool(p: &Plugins, prj: &Project, name: &str, args: Value) -> Value {
 fn a_defined_view_is_stored_listed_run_and_undone() {
     let (p, prj) = setup();
     let names = |prj: &Project| tool(&p, prj, "list_views", json!({})).as_array().unwrap().iter().map(|v| (v["name"].as_str().unwrap().to_string(), v["project"] == true)).collect::<Vec<_>>();
-    let shipped = ["devices_by_structure", "devices_by_type", "pages", "pages_by_structure", "connections", "cables"].map(|n| (n.to_string(), false));
+    let shipped = ["devices_by_structure", "devices_by_type", "pages", "pages_by_structure", "connections", "cables", "messages", "comments"].map(|n| (n.to_string(), false));
     assert_eq!(names(&prj), shipped);
 
     // `step` also undoes and redoes the command.
     let stored = step(&p, &prj, "define_view", text(&by_location()), true, &[]);
     assert_eq!(stored.forms.view_defs.len(), 1);
     assert_eq!(names(&stored), [&shipped[..], &[("by_location".to_string(), true)]].concat());
-    let listed = tool(&p, &stored, "list_views", json!({}))[6].clone();
+    let listed = tool(&p, &stored, "list_views", json!({}))[shipped.len()].clone();
     assert_eq!(listed, json!({ "name": "by_location", "title": "By location", "root": "device", "project": true, "inputs": [{ "name": "text", "label": "Search" }] }));
     let ran = tool(&p, &stored, "run_view", json!({ "view": "by_location" }));
     assert!(!ran["groups"].as_array().unwrap().is_empty(), "{ran}");
@@ -51,7 +51,7 @@ fn a_defined_view_is_stored_listed_run_and_undone() {
     renamed["title"] = json!("");
     let replaced = step(&p, &stored, "define_view", text(&renamed), true, &[]);
     assert_eq!(replaced.forms.view_defs.len(), 1);
-    assert_eq!(tool(&p, &replaced, "list_views", json!({}))[6]["title"], "by_location", "the name stands for a missing title");
+    assert_eq!(tool(&p, &replaced, "list_views", json!({}))[shipped.len()]["title"], "by_location", "the name stands for a missing title");
     let gone = step(&p, &replaced, "delete_view", json!({ "name": "by_location" }), true, &[]);
     assert!(gone.forms.view_defs.is_empty());
 }

@@ -303,7 +303,6 @@ At the origin	Orijinde
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	Besleme noktasında: Ik3 maks {} kA, Ik1 min {} kA
 At the top level	En üst düzeyde
 Attach an enclosure here	Buraya pano ekle
-Author	Yazar
 Auto-connect	Otomatik bağla
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Otomatik bağla, kollarına bakan boş bağlantı noktası bulamadı: eksik telleri ona çizin ya da onu boş bağlantı noktalarıyla aynı hizaya yerleştirin
 Auto-connect selection	Seçimi otomatik bağla
@@ -434,7 +433,6 @@ Changes the page order; the name stays	Sayfa sırasını değiştirir; ad aynı 
 Changes the tag of all functions of this device	Bu cihazın tüm fonksiyonlarının etiketini değiştirir
 Chat with an AI model of your choice that reads the project and changes it with your approval	Projeyi okuyan ve onayınızla değiştiren, seçtiğiniz bir yapay zeka modeliyle sohbet edin
 Chats	Sohbetler
-Check	Kontrol
 Check ({} errors)	Kontrol ({} hata)
 Check again	Yeniden kontrol et
 Check all	Tümünü işaretle
@@ -791,7 +789,6 @@ Deselect	Seçimi kaldır
 Designation side	Tanım tarafı
 Designations separated by blanks; empty: those of the symbol	Boşlukla ayrılmış tanımlamalar; boş: sembolünkiler
 Destination: each end shows the connection point at the other end	Hedef: her uç, diğer uçtaki bağlantı noktasını gösterir
-Device box	Cihaz kutusu
 Device description (GSDML, ESI)	Cihaz tanımı (GSDML, ESI)
 Device descriptions	Cihaz tanımları
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	PROFINET (GSDML) ve EtherCAT (ESI) cihazlarının cihaz tanımları
@@ -1020,7 +1017,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	ERP, PD
 Explain the selected items and how they are connected.	Seçili öğeleri ve nasıl bağlandıklarını açıkla.
 Explain this message of the project check and how to fix it: {}	Proje kontrolünün bu mesajını ve nasıl düzeltileceğini açıkla: {}
 Explain this message of the project check on page {} and how to fix it: {}	Proje kontrolünün {} sayfasındaki bu mesajını ve nasıl düzeltileceğini açıkla: {}
-Export	Dışa aktar
 Export AutomationML…	AutomationML dışa aktar…
 Export CSV	CSV dışa aktar
 Export CSV…	CSV dışa aktar…
@@ -1167,7 +1163,6 @@ Further project settings	Diğer proje ayarları
 Gap	Boşluk
 Gap between devices	Cihazlar arası mesafe
 Gather windows	Pencereleri topla
-Generate	Oluştur
 Generate all	Tümünü oluştur
 Generate pages	Sayfaları oluştur
 Generate pages from page macros by options and rules	Seçeneklere ve kurallara göre sayfa makrolarından sayfa oluştur
@@ -1602,8 +1597,6 @@ Measures against common cause failure (at least 65 points)	Ortak nedenli arızal
 Median illuminance outside	Dış aydınlık şiddetinin medyanı
 Merge a symbol library file	Bir sembol kütüphanesi dosyasını birleştir
 Merged with the parts already known: {}	Zaten bilinen parçalarla birleştirildi: {}
-Message	Mesaj
-Messages	Mesajlar
 Messages ({})	Mesajlar ({})
 Messages of this session	Bu oturumun mesajları
 Middle	Orta
@@ -1878,7 +1871,6 @@ Number within the section if the target is in the same section	Hedef aynı böl�
 Numbering	Numaralandırma
 Numbers removed from {} wires	{} telden numaralar kaldırıldı
 Numeric	Sayısal
-Object	Nesne
 Observer	Gözlemci
 Of the outer diameter, as laid fixed	Dış çapın katı, sabit döşemede
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	Dış çapın katı; borular bir buçuk çaplık dirseklerle bükülür
@@ -1975,7 +1967,7 @@ Opens	Açılış
 Opens its properties (in the 3D view: turns the view to it)	Özelliklerini açar (3B görünümde: görünümü ona çevirir)
 Opens the downloaded disk image: drag OpenECraft into Applications	İndirilen disk görüntüsünü açar: OpenECraft'ı Uygulamalar'a sürükleyin
 Opens the page of the release	Sürümün sayfasını açar
-Opens the pages for printing in the browser with its print dialog	Sayfaları yazdırmak için tarayıcıda yazdırma iletişim kutusuyla açar
+Opens the print dialog of the system with the pages; in the browser, the browser's	Sayfalarla sistemin yazdırma iletişim kutusunu açar; tarayıcıda tarayıcınınkini
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Elektroplanung (.epr) gibi başka bir programın proje dosyasını yeni proje olarak açar
 Open…	Aç…
 Operate	Kumanda et
@@ -2214,7 +2206,6 @@ Print all pages…	Tüm sayfaları yazdır…
 Print current page…	Geçerli sayfayı yazdır…
 Printed	Yazdırılır
 Printing and export	Yazdırma ve dışa aktarma
-Printing failed: {}	Yazdırma başarısız oldu: {}
 Priority	Öncelik
 Production	Üretim
 Production wire list and bill of materials	Üretim tel listesi ve malzeme listesi
@@ -2316,7 +2307,6 @@ Region	Bölge
 Rejected and closed ones too	Reddedilenler ve kapatılanlar da
 Relative column width	Göreli sütun genişliği
 Relative to the project folder where the file lies in it or beside it	Dosya proje klasöründeyse veya yanındaysa proje klasörüne göre göreli
-Release	Yayımla
 Release all	Tümünü serbest bırak
 Release page	Sürüm sayfası
 Release route	Güzergâhı serbest bırak

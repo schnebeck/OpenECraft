@@ -633,3 +633,26 @@ fn the_first_index_and_the_one_for_a_change_follow_the_scheme() {
     broken.revision_marking.index_schemes[0].elements.pop();
     assert!(set_index_scheme(&mut broken, "AKS").is_err());
 }
+
+/// #1362: a revision, released or not, can be corrected and deleted; deleting the released one
+/// gives the project the revision before it.
+#[test]
+fn revisions_are_edited_and_deleted_released_ones_too() {
+    let mut prj = demo_project();
+    create(&mut prj, "A", "2026-10-20", "NS", "first release", false);
+    create(&mut prj, "B", "2026-11-02", "NS", "second", false);
+    prj.revision_marking.since = "B".into();
+    edit(&mut prj, 1, Some(" 2026-11-03 "), None, Some("Second release")).unwrap();
+    let b = &prj.revisions[1];
+    assert_eq!((b.date.as_str(), b.author.as_str(), b.description.as_str()), ("2026-11-03", "NS", "Second release"));
+    assert!(edit(&mut prj, 5, None, None, None).is_err());
+    assert_eq!(prj.info.revision, "B");
+    let deleted = delete(&mut prj, 1).unwrap();
+    assert_eq!(deleted.name, "B");
+    assert_eq!(prj.info.revision, "A", "the project is at the revision before again");
+    assert!(prj.revision_marking.since.is_empty(), "marks since a deleted revision are since the last released one");
+    assert_eq!(marked_index(&prj), Some(0));
+    delete(&mut prj, 0).unwrap();
+    assert!(prj.revisions.is_empty() && prj.info.revision.is_empty());
+    assert!(delete(&mut prj, 0).is_err());
+}

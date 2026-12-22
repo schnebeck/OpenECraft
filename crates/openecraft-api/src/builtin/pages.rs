@@ -638,7 +638,7 @@ fn set_page(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let mut dt = Dt::of_page(&ctx.project().pages[i]);
         for asp in Aspect::ALL {
             if let Some(v) = a.str(asp.key()) {
-                *dt.get_mut(asp) = openecraft_core::structure::check_identifier(asp, v)?;
+                *dt.get_mut(asp) = openecraft_core::structure::check_identifier_in(&ctx.project().structures.notation, asp, v)?;
             }
         }
         // The devices on the page move along: renaming them reaches the whole project.

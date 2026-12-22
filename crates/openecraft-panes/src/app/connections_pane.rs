@@ -75,7 +75,7 @@ impl ConnectionsPane {
             Ok((tree, rows)) => {
                 let mut shown = Vec::new();
                 rows_of(&tree, &mut shown);
-                let units = shown.into_iter().filter_map(|i| rows.rows[i].unit.as_deref().cloned()).collect();
+                let units = shown.into_iter().filter_map(|i| rows.rows[i].unit().cloned()).collect();
                 self.kept = Some(units);
                 self.error = None;
             }

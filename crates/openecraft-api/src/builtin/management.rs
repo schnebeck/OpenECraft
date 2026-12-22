@@ -81,12 +81,32 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "set_revision_marking",
-        help: tr_const!("Chooses how the changes since a revision are marked on the pages and in the exports: the revision style by its name (empty: the built-in style) and the revision they are marked since (empty: the last released one). Without parameters it only reports the setting"),
+        help: tr_const!("Chooses how the changes since a revision are marked on the pages and in the exports: the revision style by its name (empty: the built-in style), the revision they are marked since (empty: the last released one) and the look of the revision marker, the triangle with the revision name (shown, colour, size). Without parameters it only reports the setting"),
         params: &[
             optional("style", Kind::Str, tr_const!("Name of the revision style; empty: the built-in style")),
             optional("since", Kind::Str, tr_const!("Name of the revision the changes are marked since; empty: the last released one")),
+            optional("marker", Kind::Bool, tr_const!("Whether the revision markers are drawn at all (false hides them, also where the style puts them)")),
+            optional("marker_color", Kind::Str, tr_const!("Colour of the revision markers as #rrggbb; empty: that of the style's marks")),
+            optional("marker_size", Kind::Num, tr_const!("Height of the revision markers in mm (1.5 to 20); 0: the default of 3.8 mm")),
         ],
         run: set_revision_marking,
+    },
+    CtxSpec {
+        name: "edit_revision",
+        help: tr_const!("Corrects the date, the author or the description of a revision or checkpoint, released ones too; its index and the pages it keeps stay"),
+        params: &[
+            param("revision", Kind::Str, tr_const!("Name of the revision")),
+            optional("date", Kind::Str, tr_const!("Date (YYYY-MM-DD)")),
+            optional("author", Kind::Str, tr_const!("Author")),
+            optional("description", Kind::Str, tr_const!("Description")),
+        ],
+        run: edit_revision,
+    },
+    CtxSpec {
+        name: "delete_revision",
+        help: tr_const!("Deletes a revision or checkpoint whatever its state, a released one too: the pages it kept are lost, the project's revision becomes the last released one left and the changes are marked since it. The pages stay locked as they are"),
+        params: &[param("revision", Kind::Str, tr_const!("Name of the revision"))],
+        run: delete_revision,
     },
     CtxSpec {
         name: "revision_index",
@@ -299,17 +319,64 @@ fn revision_changes(prj: &Project, a: &Args) -> Result<Value, String> {
 
 fn set_revision_marking(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     use openecraft_core::revision;
+    use openecraft_core::model::revision_style::MarkerLook;
     let report = |prj: &Project| {
         let styles: Vec<&str> = prj.revision_marking.styles.iter().map(|s| s.name.as_str()).collect();
-        json!({ "style": prj.revision_style().name, "since": revision::marked_index(prj).map(|i| prj.revisions[i].name.clone()), "styles": styles })
+        let look = &prj.revision_marking.marker;
+        let marker = json!({ "shown": !look.hidden, "color": look.color.map(|[r, g, b]| format!("#{r:02x}{g:02x}{b:02x}")), "size": (f64::from(look.height()) * 100.0).round() / 100.0 });
+        json!({ "style": prj.revision_style().name, "since": revision::marked_index(prj).map(|i| prj.revisions[i].name.clone()), "styles": styles, "marker": marker })
     };
     let (style, since) = (a.str("style").map(str::trim), a.str("since").map(str::trim));
-    if style.is_none() && since.is_none() {
+    let color = match a.str("marker_color").map(str::trim) {
+        Some("") => Some(None),
+        Some(c) => Some(Some(crate::builtin::common::hex_color(c)?)),
+        None => None,
+    };
+    let size = a.num("marker_size");
+    if size.is_some_and(|s| s != 0.0 && !MarkerLook::SIZES.contains(&s)) {
+        return Err(crate::coded(crate::ErrorKind::OutOfRange, tr("The size of the revision marker is 1.5 to 20 mm, or 0 for the default").to_string()));
+    }
+    if style.is_none() && since.is_none() && a.value("marker").is_none() && color.is_none() && size.is_none() {
         return Ok(report(ctx.project()));
     }
     ctx.beside_pages().edit(|prj| {
         revision::set_marking(prj, style, since).map_err(|e| crate::coded(crate::ErrorKind::NotFound, e))?;
+        let look = &mut prj.revision_marking.marker;
+        if let Some(shown) = a.value("marker").and_then(Value::as_bool) {
+            look.hidden = !shown;
+        }
+        if let Some(color) = color {
+            look.color = color;
+        }
+        if let Some(size) = size {
+            look.size = size;
+        }
         Ok(report(prj))
+    })
+}
+
+/// The revision named `name` of the project, as `edit_revision` and `delete_revision` look it up.
+fn revision_named(prj: &Project, name: &str) -> Result<usize, String> {
+    openecraft_core::revision::by_name(prj, name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No revision {}", name.trim())))
+}
+
+fn revision_json(r: &openecraft_core::model::revision::Revision) -> Value {
+    json!({ "name": r.name, "date": r.date, "author": r.author, "description": r.description, "state": format!("{:?}", r.state).to_lowercase() })
+}
+
+fn edit_revision(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    let i = revision_named(ctx.project(), a.req("revision"))?;
+    ctx.beside_pages().edit(|prj| {
+        openecraft_core::revision::edit(prj, i, a.str("date"), a.str("author"), a.str("description"))?;
+        Ok(revision_json(&prj.revisions[i]))
+    })
+}
+
+fn delete_revision(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    let i = revision_named(ctx.project(), a.req("revision"))?;
+    ctx.beside_pages().edit(|prj| {
+        let deleted = openecraft_core::revision::delete(prj, i)?;
+        Ok(json!({ "deleted": revision_json(&deleted), "revision": prj.info.revision }))
     })
 }
 
@@ -577,7 +644,7 @@ fn compress_project(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
 
 fn remove_resolved_state(ctx: &mut Ctx, _: &Args) -> Result<Value, String> {
     let prj = ctx.project();
-    let ran: Vec<String> = openecraft_analysis::checks::builtin().into_iter().map(|c| c.name).filter(|n| openecraft_core::checks::is_enabled(prj, n)).collect();
+    let ran: Vec<String> = openecraft_analysis::checks::builtin().into_iter().filter(|c| c.runs(prj)).map(|c| c.name).collect();
     let ids = maintenance::resolved_state(prj, &openecraft_analysis::checked_analysis(prj).issues, &ran);
     if !ids.is_empty() {
         ctx.beside_pages().edit(|prj| Ok(maintenance::remove_resolved_state(prj, &ids)))?;

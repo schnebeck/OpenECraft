@@ -106,3 +106,28 @@ fn set_frame_chooses_how_the_columns_are_numbered() {
     assert_eq!(frame::find(&prj, "Paths").column_numbering, ColumnNumbering::Project);
     assert!(run(&p, &mut prj, "set_frame", json!({ "name": "Paths", "column_numbering": "sheet" })).is_err());
 }
+
+/// #1362: the built-in cover sheet is copied as a template to edit and laid out on its page as
+/// items; a frame numbers its rows as ladder rungs.
+#[test]
+fn cover_sheets_are_edited_and_frames_number_rungs_by_commands() {
+    use crate::builtin::step_testing::{setup, step};
+    let (p, prj) = setup();
+    let copied = step(&p, &prj, "copy_page_template", json!({ "name": "Cover sheet", "new_name": "ACME cover" }), true, &[]);
+    let t = copied.page_templates.iter().find(|t| t.name == "ACME cover").unwrap();
+    assert!(t.content.texts.iter().any(|x| x.text == "{company}"));
+    let laid_out = step(&p, &prj, "edit_cover_layout", json!({ "page": "1" }), true, &[]);
+    assert!(openecraft_core::cover::own_layout(&laid_out, &laid_out.pages[0]));
+    assert!(laid_out.pages[0].texts.iter().any(|x| x.text == "{sheets}"));
+    let run = |name: &str, prj: &Project, args: Value| p.run(p.command(name).unwrap(), &mut prj.clone(), args.as_object().unwrap());
+    assert!(run("edit_cover_layout", &laid_out, json!({ "page": "1" })).is_err(), "once only");
+    assert!(run("edit_cover_layout", &prj, json!({ "page": "2" })).is_err(), "no cover sheet");
+    assert!(run("copy_page_template", &copied, json!({ "name": "Cover sheet", "new_name": "ACME cover" })).is_err(), "name taken");
+    let ladder = step(&p, &prj, "set_frame", json!({ "name": "Rungs", "ladder": true, "first_rung": 0, "rungs_after_page": false }), true, &[]);
+    let f = ladder.forms.frames.iter().find(|f| f.name == "Rungs").unwrap();
+    assert_eq!(f.ladder, Some(openecraft_core::frame::Ladder { first: 0, page_prefix: false }));
+    let listed = run("list_frames", &ladder, json!({})).unwrap();
+    assert!(listed.to_string().contains("\"rungs_after_page\":false"), "{listed}");
+    assert!(run("set_frame", &prj, json!({ "name": "Rungs", "first_rung": 0 })).is_err(), "rungs need a ladder");
+    assert!(run("set_frame", &prj, json!({ "name": "Rungs", "ladder": true, "first_rung": 5 })).is_err());
+}

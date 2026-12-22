@@ -312,5 +312,25 @@ pub fn collapse_toggle(ui: &mut Ui, id: egui::Id, summary: &str, badge: &str, hi
     open
 }
 
+/// The widest a single-line text field grows to show its text ([`field_width`]), px.
+pub const FIELD_MAX_WIDTH: f32 = 480.0;
+
+/// The width of a single-line text field that shows `text` whole: at least `min`, growing with
+/// the text up to [`FIELD_MAX_WIDTH`] (or `min` when that is wider) and the room left.
+pub fn field_width(ui: &Ui, text: &str, min: f32) -> f32 {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let text_width = ui.fonts_mut(|f| f.layout_no_wrap(text.to_owned(), font, Color32::PLACEHOLDER).size().x);
+    // The margin of the field and room for the cursor behind the last character.
+    let wanted = text_width + 2.0 * ui.spacing().button_padding.x + 12.0;
+    let max = FIELD_MAX_WIDTH.min(ui.available_width()).max(min);
+    wanted.clamp(min, max)
+}
+
+/// A single-line text field at least `min` wide that grows with its text ([`field_width`]).
+pub fn text_field<'t>(ui: &Ui, text: &'t mut String, min: f32) -> egui::TextEdit<'t> {
+    let width = field_width(ui, text, min);
+    egui::TextEdit::singleline(text).desired_width(width)
+}
+
 #[cfg(test)]
 mod tests;

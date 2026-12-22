@@ -512,7 +512,7 @@ fn the_fluid_and_potential_reports_equal_their_full_computation() {
 /// An edit of what `k` reads outside the pages (the project without them) that changes its table.
 fn edit_own_area(k: ReportKind, prj: &mut Project, table: &openecraft_core::table::Table) {
     match k {
-        ReportKind::ElectroFluid => prj.fluid.links.entry(table.rows[0][0].clone()).or_default().push("-X999".into()),
+        ReportKind::ElectroFluid => prj.fluid.links.entry(table.rows[0][0].as_str().into()).or_default().push("-X999".into()),
         ReportKind::PotentialList => {
             let name = table.rows[0][0].clone();
             match prj.potentials.iter_mut().find(|p| p.name == name) {

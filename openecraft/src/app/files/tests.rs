@@ -999,3 +999,99 @@ fn the_export_form_gives_the_revision_marking_chosen_in_it() {
     assert_eq!((args["style"].as_str(), args["since"].as_str()), (Some(""), Some("A")), "the built-in style, revision A");
     assert_eq!(args["pages"].as_str(), Some("=A1+CAB1"), "a designation keeps its =");
 }
+
+const DEVICES: &str = "tag;id;description\n-K1;4711;Main contactor\n";
+
+/// A folder of its own for the test with the device list `devices.csv` in it.
+fn device_list_file(test: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!("openecraft-into-{test}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("devices.csv");
+    std::fs::write(&file, DEVICES).unwrap();
+    (dir, file)
+}
+
+#[test]
+fn a_dropped_device_list_opens_the_import_preview_of_the_open_project() {
+    let (dir, file) = device_list_file("drop");
+    let (mut app, ctx) = app();
+    let before = app.session.prj.clone();
+    app.open_dropped(&ctx, vec![dropped(file.clone())], None);
+    app.poll_loaded(&ctx);
+    assert!(app.discard.pending().is_none(), "nothing replaces the project");
+    assert!(app.import_preview.open);
+    assert_eq!(app.import_preview.merger_name(), Some("device_list"));
+    assert_eq!(app.import_preview.source.as_ref().unwrap().name, "devices.csv");
+    assert_eq!(app.session.prj, before, "nothing is imported before the preview is applied");
+    // Chosen in File › Open, the same.
+    app.import_preview.discard();
+    app.open_loaded_project(&ctx, &mut load(&file, Purpose::Project), false);
+    assert_eq!(app.import_preview.merger_name(), Some("device_list"));
+
+    // Without an open project it says that one is needed.
+    let (mut app, ctx) = self::app();
+    app.closed = true;
+    app.open_dropped(&ctx, vec![dropped(file.clone())], None);
+    app.poll_loaded(&ctx);
+    assert!(!app.import_preview.open && app.import_preview.source.is_none());
+    let text = &app.messages.last().unwrap().text;
+    assert!(text.contains("devices.csv") && text.contains("open or start a project first"), "{text}");
+    app.open_loaded_project(&ctx, &mut load(&file, Purpose::Project), false);
+    assert!(app.import_preview.source.is_none());
+    assert!(app.messages.last().unwrap().text.contains("open or start a project first"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_project_file_still_opens_as_a_project() {
+    let (dir, file) = device_list_file("project");
+    let (mut app, ctx) = app();
+    for name in ["plant.oec", "plant.oecz", "Plant.oecproj", "plant.epj", "plant.epr", "notes.txt"] {
+        assert!(!app.imports_into(name), "{name}");
+    }
+    assert!(app.imports_into("devices.CSV"));
+    // A project dropped with a device list opens; the device list is not shown.
+    let project = dir.join("dropped.oec");
+    let mut prj = Project::new_default();
+    prj.info.name = "Dropped with a list".into();
+    std::fs::write(&project, prj.to_json()).unwrap();
+    app.open_dropped(&ctx, vec![dropped(file.clone()), dropped(project.clone())], None);
+    app.poll_loaded(&ctx);
+    assert_eq!(app.session.prj.info.name, "Dropped with a list");
+    assert!(app.import_preview.source.is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A plugin with a second import of device lists, which names its system `other`.
+struct OtherList;
+
+impl openecraft_api::Plugin for OtherList {
+    fn info(&self) -> openecraft_api::Info {
+        openecraft_api::Info { id: "other_list".into(), name: openecraft_api::Text::Borrowed("Other list"), version: "1".into(), description: openecraft_api::Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut openecraft_api::Registry) -> Result<(), String> {
+        reg.merger("other_list", "Other list", &["csv"], vec![], |bytes, _| openecraft_core::interchange::device_csv(&String::from_utf8_lossy(bytes), "other"));
+        Ok(())
+    }
+}
+
+#[test]
+fn the_preview_offers_every_import_of_the_extension_and_reads_the_file_again() {
+    let (dir, file) = device_list_file("choice");
+    let (mut app, ctx) = app();
+    app.plugins.add(&OtherList, openecraft_api::Origin::External("other_list".into())).unwrap();
+    app.open_dropped(&ctx, vec![dropped(file)], None);
+    app.poll_loaded(&ctx);
+    let offered: Vec<&str> = app.import_preview.mergers.iter().map(|m| m.name.as_str()).collect();
+    assert_eq!(offered, ["device_list", "other_list"]);
+    app.import_preview.refresh(&app.session);
+    let system = |app: &App| app.import_preview.proposal.as_ref().unwrap().as_ref().unwrap().system.clone();
+    assert_eq!(system(&app), "csv");
+    app.import_preview.choose_merger("other_list");
+    app.import_preview.refresh(&app.session);
+    assert_eq!(app.import_preview.merger_name(), Some("other_list"));
+    assert_eq!(system(&app), "other", "read again by the import chosen");
+    let _ = std::fs::remove_dir_all(&dir);
+}

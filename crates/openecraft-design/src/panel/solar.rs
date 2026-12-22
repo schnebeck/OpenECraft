@@ -844,14 +844,14 @@ fn overlap(p: &[[f32; 2]], q: &[[f32; 2]]) -> f32 {
 /// The devices of array `a` (named after `place`) that do not exist, and a device that
 /// counts another number of modules.
 fn device_problems(prj: &Project, place: &str, a: &PvArray, out: &mut Vec<Issue>) {
-    if !a.combiner.is_empty() && !prj.devices.contains_key(&a.combiner) {
+    if !a.combiner.is_empty() && !prj.devices.contains_key(a.combiner.as_str()) {
         out.push(crate::issue!(Severity::Warning, None, "{}: the generator junction box {} of PV array {} does not exist", place, a.combiner, a.name));
     }
-    if !a.earthing.is_empty() && !prj.devices.contains_key(&a.earthing) {
+    if !a.earthing.is_empty() && !prj.devices.contains_key(a.earthing.as_str()) {
         out.push(crate::issue!(Severity::Warning, None, "{}: the earthing busbar {} of PV array {} does not exist", place, a.earthing, a.name));
     }
     if !a.device.is_empty() {
-        match prj.devices.get(&a.device) {
+        match prj.devices.get(a.device.as_str()) {
             None => out.push(crate::issue!(Severity::Warning, None, "{}: the device {} of PV array {} does not exist", place, a.device, a.name)),
             Some(d) => {
                 let n: u32 = d.parts.iter().filter(|p| p.number == a.module).map(|p| p.quantity()).sum();

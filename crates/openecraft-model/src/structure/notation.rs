@@ -58,6 +58,56 @@ impl Notation {
             self.aspects.sort_by_key(|n| n.aspect);
         }
     }
+
+    /// A stored tag or structure (default notation) as shown in this notation:
+    /// `=A1.P2+CAB1-K1` → `=A1=P2@CAB1-K1`. Text that is no tag passes unchanged.
+    pub fn show(&self, tag: &str) -> String {
+        if self.is_empty() { tag.to_string() } else { translate(tag, None, self, &Notation::default()) }
+    }
+
+    /// A tag typed in this notation as stored (default notation); the reverse of [`Notation::show`].
+    pub fn read(&self, typed: &str) -> String {
+        if self.is_empty() { typed.to_string() } else { translate(typed, None, &Notation::default(), self) }
+    }
+
+    /// A level of `aspect` in the structure tree (`=A1`, `.P2`) as shown.
+    pub fn label(&self, aspect: Aspect, label: &str) -> String {
+        if self.is_empty() { label.to_string() } else { translate(label, Some(aspect), self, &Notation::default()) }
+    }
+
+    /// The first character of `s` that a prefix or separator of this notation uses and the
+    /// default does not: a stored identifier or tag holding it would be shown ambiguously.
+    pub fn reserved_in(&self, s: &str) -> Option<char> {
+        let own = |c: &char| !DEFAULT_SIGNS.contains(*c) && self.aspects.iter().any(|n| n.prefix.contains(*c) || n.separator.contains(*c));
+        s.chars().find(own)
+    }
+}
+
+/// The signs of the default notation, which keep their meaning in a stored tag.
+const DEFAULT_SIGNS: &str = "=+#-.";
+
+/// `s` written in `from` as written in `to`: the longest prefix of `from` starts an aspect,
+/// the separator of the aspect read last a level; a separator equal to its own aspect's
+/// prefix (`=A1=B2`) is a level. `aspect` is the one `s` continues (a tree label `.P2`).
+fn translate(s: &str, mut aspect: Option<Aspect>, to: &Notation, from: &Notation) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(c) = rest.chars().next() {
+        let prefix = Aspect::ALL.into_iter().filter(|&a| rest.starts_with(from.prefix(a))).max_by_key(|&a| from.prefix(a).len());
+        let level = aspect.filter(|&a| rest.starts_with(from.separator(a)) && prefix.is_none_or(|p| from.prefix(p).len() <= from.separator(a).len()));
+        if let Some(a) = level {
+            out.push_str(to.separator(a));
+            rest = &rest[from.separator(a).len()..];
+        } else if let Some(p) = prefix {
+            out.push_str(to.prefix(p));
+            rest = &rest[from.prefix(p).len()..];
+            aspect = Some(p);
+        } else {
+            out.push(c);
+            rest = &rest[c.len_utf8()..];
+        }
+    }
+    out
 }
 
 /// Refuses a notation that breaks a rule of standards.md, with the conflict and a tag that

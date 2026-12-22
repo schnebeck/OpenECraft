@@ -1255,7 +1255,11 @@ compruébelos con los documentos actuales de la distribuidora y de los fabricant
 
 Una empresa añade sus propios perfiles como archivos JSON (`import_grid_profiles`; un
 perfil o una lista, en lugar de uno incluido del mismo id) y los comparte en el servidor
-de artículos como biblioteca `grid_operators`. Comandos: `grid_settings` (con
+de artículos como biblioteca `grid_operators`. Un perfil lleva también reglas más allá
+de sus campos fijos como comprobaciones de conjunto de reglas (`checks`, escritas como en
+un conjunto de reglas del cliente, por ejemplo con el ámbito `Enclosure`); la comprobación
+*Reglas de la distribuidora* ejecuta las del perfil nacional y después las de la
+distribuidora. Comandos: `grid_settings` (con
 `operator_name` para una distribuidora sin perfil), `grid_operators` (también por código
 postal o localidad), `grid_requirements`, `import_grid_profiles`,
 `export_grid_profiles`, `module_fill`, `parts_company_forms --library grid_operators`,

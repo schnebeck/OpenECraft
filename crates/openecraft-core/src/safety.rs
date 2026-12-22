@@ -136,7 +136,8 @@ fn evaluate_subsystem(prj: &Project, s: &Subsystem) -> SubsystemResult {
     for devices in [&s.devices, &s.channel2].into_iter().filter(|d| !d.is_empty()) {
         let mut ch = Channel::default();
         for tag in devices {
-            if !prj.devices.contains_key(tag) && !prj.pages.iter().any(|p| p.symbols.iter().any(|x| &x.tag == tag)) {
+            let tag = tag.as_str();
+            if !prj.devices.contains_key(tag) && !prj.pages.iter().any(|p| p.symbols.iter().any(|x| x.tag == tag)) {
                 r.problems.push(tr_fmt!("Device {} does not exist", tag));
                 missing = true;
                 continue;

@@ -282,7 +282,7 @@ impl Patch {
             return Err(EngineError::Stale(c.field().into()));
         }
         self.changes.iter().for_each(|c| c.after.put(p));
-        if self.changes.iter().any(|c| matches!(c.field(), "pages" | "layout" | "harnesses" | "field" | "names" | "cables")) {
+        if self.changes.iter().any(|c| matches!(c.field(), "pages" | "layout" | "harnesses" | "field" | "names" | "cables" | "pct_loops" | "electrical" | "review" | "inspection" | "fluid" | "plc" | "simulation" | "wiring_marks")) {
             p.settle_device_refs();
         }
         Ok(())

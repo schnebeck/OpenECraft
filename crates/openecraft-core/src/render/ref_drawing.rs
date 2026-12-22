@@ -1,6 +1,7 @@
 //! Reference drawings under a page or on the installation plan of a level: faint, in
 //! the colours of their layers, only the layers that are shown (in print: printed);
-//! on screen what lies outside the view or is smaller than a pixel is left out.
+//! on screen what lies outside the view or is smaller than a pixel is left out (the canvas
+//! scene, which draws without a view, is told each item's size: [`Draw::detail`]).
 
 use super::{Draw, Ink, TextStyle, VAnchor};
 use crate::geom::{p, P, R};
@@ -127,6 +128,7 @@ pub fn draw(d: &mut dyn Draw, r: &RefDrawing, map: &Affine, print: bool) {
                 continue;
             }
         }
+        d.detail(Some(it.bounds.width().max(it.bounds.height()) * k));
         if it.layer != layer {
             layer = it.layer;
             d.layer(names.get(layer).map(String::as_str));
@@ -159,6 +161,7 @@ pub fn draw(d: &mut dyn Draw, r: &RefDrawing, map: &Affine, print: bool) {
             }
         }
     }
+    d.detail(None);
     d.layer(None);
 }
 

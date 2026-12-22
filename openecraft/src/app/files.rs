@@ -59,6 +59,10 @@ impl App {
     }
 
     pub(super) fn save(&mut self, ctx: &egui::Context, save_as: bool) {
+        // Another file than its own is a copy that leaves the project.
+        if save_as && !self.may_export(ctx) {
+            return;
+        }
         // A name being typed is saved too.
         self.forms_rename_typed(ctx);
         // The project folder gets what its journal holds at once (Save folds).
@@ -414,7 +418,7 @@ impl App {
         window.open(&mut open).resizable(false).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(tr("Name of the copy"));
-                ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(260.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut c.name, 260.0));
             });
             let problem = c.problem();
             if let Some(p) = &problem {
@@ -468,6 +472,9 @@ impl App {
     /// in a folder of its own), without one downloads it. Nothing is written over: not
     /// the open project's own file, nor any other.
     pub(super) fn write_copy(&mut self, ctx: &egui::Context, c: &CopyProject, path: Option<String>) {
+        if !self.may_export(ctx) {
+            return;
+        }
         let copy = match c.copy(&self.session.prj) {
             Ok(copy) => copy,
             Err(e) => return self.notify_error(ctx, e),
@@ -546,10 +553,10 @@ impl App {
             match action {
                 PartsAction::Import => self.io.open(ctx, Purpose::Parts),
                 PartsAction::ImportModel(kind) => self.io.open(ctx, Purpose::Model(kind)),
-                PartsAction::Export { name, filter, content } => self.export(ctx, name, filter, content),
+                PartsAction::Export { name, filter, content } => self.save_bytes(ctx, name, filter, content.as_bytes()),
                 PartsAction::SaveFile { name, data } => {
                     let ext = name.rsplit('.').next().filter(|e| *e != name).unwrap_or("bin").to_string();
-                    self.export_bytes(ctx, name.clone(), (tr("File"), &ext), &data);
+                    self.save_bytes(ctx, name.clone(), (tr("File"), &ext), &data);
                 }
                 PartsAction::ImportMacros(text) => self.import_macros(ctx, &text),
                 PartsAction::ImportForms(text) => self.import_forms(ctx, &text),
@@ -673,6 +680,9 @@ impl App {
     }
 
     fn start_export(&mut self, ctx: &egui::Context, e: &openecraft_api::Exporter, lang: Option<&str>, name: String, args: Map<String, serde_json::Value>) {
+        if !self.may_export(ctx) {
+            return;
+        }
         let (title, extension) = (text(&e.title).to_string(), e.extension.clone());
         let mut snapshot = self.session.snapshot(&self.plugins);
         let (e, lang) = (e.clone(), lang.map(String::from));
@@ -715,6 +725,7 @@ impl App {
     /// File name and content of an export, made at once; exporters that take a page get
     /// the current one.
     pub(super) fn exporter_output(&mut self, e: &openecraft_api::Exporter, lang: Option<&str>, extra: Map<String, serde_json::Value>) -> Result<(String, Vec<u8>), String> {
+        self.plugins.may_export()?;
         if lang.is_none() {
             self.session.analysis_now(&self.plugins);
         }
@@ -813,6 +824,9 @@ impl App {
     /// File › Copy share link: the project in the address of this web editor, or of the
     /// public one where the editor is no web page (`openecraft_core::share`).
     pub(super) fn copy_share_link(&mut self, ctx: &egui::Context) {
+        if !self.may_export(ctx) {
+            return;
+        }
         let editor = openecraft_ui::io::page_address().unwrap_or_else(|| openecraft_core::share::PUBLIC_EDITOR.to_string());
         let prj = &self.session.prj;
         let link = match openecraft_core::model::page_graphics::drawings_read(|| openecraft_core::share::link(&editor, prj)) {
@@ -839,7 +853,26 @@ impl App {
         self
     }
 
+    /// Whether the rights on the open project let something of it out (roadmap 4.11); a refusal is shown.
+    pub(super) fn may_export(&mut self, ctx: &egui::Context) -> bool {
+        match self.plugins.may_export() {
+            Ok(()) => true,
+            Err(e) => {
+                self.notify_error(ctx, e);
+                false
+            }
+        }
+    }
+
+    /// Writes a file made from the open project: every export of the editor ends here, checked against the rights.
     pub(super) fn export_bytes(&mut self, ctx: &egui::Context, name: String, filter: (&str, &str), content: &[u8]) {
+        if self.may_export(ctx) {
+            self.save_bytes(ctx, name, filter, content);
+        }
+    }
+
+    /// Writes a file that is not of the open project: settings of the user, parts, a file of the vault.
+    pub(super) fn save_bytes(&mut self, ctx: &egui::Context, name: String, filter: (&str, &str), content: &[u8]) {
         match self.io.save_bytes_as(&name, filter, content) {
             Ok(Some(path)) => self.notify_ok(ctx, tr_fmt!("Exported {}", io::short_name(&path))),
             Ok(None) => {}
@@ -871,7 +904,8 @@ impl App {
     /// Files dropped onto a window (`None`: the main window): the first project among
     /// them (a project file or folder, or the file of another program an importer reads)
     /// replaces the project of that window like one of the recent list, after the
-    /// questions about unsaved changes and an older format. Other files are named, and so
+    /// questions about unsaved changes and an older format. Without a project among them, a
+    /// file only an import into the open project reads opens the import preview. Other files are named, and so
     /// is a window of panes of several projects, where no project is meant.
     pub(super) fn open_dropped(&mut self, ctx: &egui::Context, dropped: Vec<egui::DroppedFileHandle>, window: Option<u32>) {
         if dropped.is_empty() {
@@ -883,6 +917,10 @@ impl App {
         }
         let plugins = &self.plugins;
         let found = dropped.iter().find_map(|f| openecraft_core::projects::dropped_project(f.path(), |name| plugins.importer_for(io::short_name(name)).is_some()).map(|p| (p, f.clone())));
+        let into = || dropped.iter().find(|f| self.imports_into(&f.path().display().to_string()));
+        if let (None, Some(file)) = (&found, into()) {
+            return self.drop_into_project(ctx, file.clone(), window);
+        }
         let Some((path, file)) = found else {
             let names: Vec<String> = dropped.iter().map(|f| io::short_name(&f.path().display().to_string()).to_string()).collect();
             let browser = !openecraft_ui::io::has_file_system();
@@ -906,6 +944,24 @@ impl App {
         let viewport = window.map_or(egui::ViewportId::ROOT, crate::app::pane_windows_ui::viewport_id);
         ctx.send_viewport_cmd_to(viewport, egui::ViewportCommand::Focus);
         self.request_replace(ctx, Replace::Dropped(project, path.display().to_string(), file));
+    }
+
+    /// A file only an import into the open project reads, dropped onto a window (`None`: the
+    /// main window): read for the import preview of the project of that window.
+    fn drop_into_project(&mut self, ctx: &egui::Context, file: egui::DroppedFileHandle, window: Option<u32>) {
+        let path = file.path().display().to_string();
+        if self.closed {
+            return self.notify_error(ctx, tr_fmt!("{} is imported into the open project: open or start a project first", io::short_name(&path)));
+        }
+        let project = match self.dropped_onto(window) {
+            Ok(project) => project,
+            Err(false) => return,
+            Err(true) => return self.notify_error(ctx, tr("This window shows panes of several projects: drop the file onto the main window or onto the window of a project")),
+        };
+        self.bring_to_front(project);
+        if let Err(e) = self.io.open_dropped(ctx, &path, file, Purpose::ImportInto) {
+            self.notify_error(ctx, tr_fmt!("Cannot read {}: {}", io::short_name(&path), e));
+        }
     }
 
     /// The project `project` in front, if it is open.
@@ -1182,14 +1238,38 @@ impl App {
 
     /// A file of another system read for the import preview: the import that reads it is
     /// chosen by its name; the preview shows what it would change before anything is imported.
+    /// More than one import that reads it: the preview offers them, the first is read first.
     fn import_into_loaded(&mut self, ctx: &egui::Context, loaded: &Loaded) {
         let name = io::short_name(&loaded.name);
-        match self.plugins.merger_for(name).cloned() {
-            Some(merger) => self.import_preview.set_file(merger, name, loaded.bytes.clone()),
-            None if name.to_lowercase().ends_with(".aml") && self.plugins.command("import_automationml").is_some() => self.import_preview.set_automationml(name, loaded.bytes.clone()),
-            None => return self.notify_error(ctx, tr_fmt!("No import reads {}", name)),
+        let mergers: Vec<openecraft_api::Merger> = self.plugins.mergers_for(name).into_iter().cloned().collect();
+        if !mergers.is_empty() {
+            self.import_preview.set_file_of(mergers, name, loaded.bytes.clone());
+        } else if self.reads_automationml(name) {
+            self.import_preview.set_automationml(name, loaded.bytes.clone());
+        } else {
+            return self.notify_error(ctx, tr_fmt!("No import reads {}", name));
         }
         self.show_pane(Pane::Tool(ToolPane::ImportPreview));
+    }
+
+    fn reads_automationml(&self, name: &str) -> bool {
+        name.to_lowercase().ends_with(".aml") && self.plugins.command("import_automationml").is_some()
+    }
+
+    /// Whether only an import into the open project reads the file of the name: no project
+    /// importer does and it is no project file.
+    pub(super) fn imports_into(&self, name: &str) -> bool {
+        let name = io::short_name(name);
+        !openecraft_core::projects::is_project_file(name) && self.plugins.importer_for(name).is_none() && (self.plugins.merger_for(name).is_some() || self.reads_automationml(name))
+    }
+
+    /// A file only an import into the open project reads, dropped or chosen in File › Open:
+    /// the import preview shows it; without an open project it says that one is needed.
+    fn open_into_project(&mut self, ctx: &egui::Context, loaded: &Loaded) {
+        if self.closed {
+            return self.notify_error(ctx, tr_fmt!("{} is imported into the open project: open or start a project first", io::short_name(&loaded.name)));
+        }
+        self.import_into_loaded(ctx, loaded);
     }
 
     /// The window with the parameters of an import.
@@ -1266,6 +1346,9 @@ impl App {
         }
         if self.plugins.importer_for(io::short_name(&loaded.name)).is_some() {
             return self.import_project(ctx, loaded);
+        }
+        if self.imports_into(&loaded.name) {
+            return self.open_into_project(ctx, loaded);
         }
         let manifest = openecraft_core::store::layout::is_manifest(std::path::Path::new(&loaded.name));
         let to_browser = if manifest && self.browser.is_some() { loaded.folder.take() } else { None };

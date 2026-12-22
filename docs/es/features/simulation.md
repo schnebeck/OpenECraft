@@ -144,6 +144,36 @@ END_IF;
 - La comprobación del proyecto informa de un programa que no se puede leer, con su
   línea.
 
+## Un PLC externo
+
+En lugar del programa del proyecto, la simulación puede funcionar con un PLC fuera de
+ella: TwinCAT 3 en este ordenador o en otro, PLCSIM Advanced, un PLC de software. Un
+plugin lo conecta mediante una **pasarela de PLC** ([Pasarelas de
+PLC](../plugins.md#pasarelas-de-plc)); el plugin de ejemplo
+`examples/plugins/plc_gateway_twincat` conecta TwinCAT 3 por ADS.
+
+- *Control de la simulación › PLC* elige el PLC: *Programa integrado* o una pasarela de
+  un plugin, con su configuración (como el AMS Net ID). La elección queda en el
+  ordenador, no en el proyecto.
+- *Al paso* ejecuta un ciclo del PLC por ciclo de la simulación, de modo que un
+  escenario da el mismo resultado que con el programa integrado. *Con su propio reloj*
+  deja que el PLC funcione por su cuenta: la simulación sigue el reloj del ordenador en
+  tiempo real, y *Velocidad de la simulación* se queda en tiempo real.
+- Antes de que una pasarela inicie su programa por primera vez, el editor pregunta, y
+  vuelve a preguntar cuando el programa cambia.
+- El editor espera al PLC junto a su ventana, que sigue respondiendo mientras el PLC se
+  conecta, responde despacio o no responde. Una línea bajo el PLC dice lo que hace: los
+  ciclos y el tiempo de cada uno, cuánto tiempo lleva esperando, los nombres que no
+  conoce, el error que lo detuvo. El panel *Programa de PLC* indica que su programa no
+  es el que está en marcha.
+- *Reproducir* reproduce un escenario con el PLC junto a la ventana, con su progreso y
+  *Cancelar*.
+- En la línea de comandos, `simulate` admite `plc`, `plc_args` y `all_scenarios` y
+  reproduce cada escenario del proyecto con el PLC; `list_plc_backends` lista los PLC y
+  su configuración. El servidor MCP solo inicia una pasarela con `mcp --allow-plc
+  <names>`. La comprobación del proyecto reproduce los escenarios con el programa
+  integrado, para dar el mismo resultado en cada ordenador.
+
 ## Aparatos de protección y defectos
 
 Un interruptor automático, un fusible o un guardamotor con un artículo dispara como

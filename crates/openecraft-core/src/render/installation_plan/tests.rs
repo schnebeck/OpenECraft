@@ -578,3 +578,45 @@ fn a_point_of_the_page_is_a_point_of_the_plant() {
     empty.layout.enclosures.retain(|e| e.level != level);
     assert!(page_map(&empty, &Analysis::build(&empty), i).is_none());
 }
+
+/// The marks a wrapper passes on: items, symbols and the sizes of reference drawing items.
+#[derive(Default)]
+struct Marks(Vec<String>);
+
+impl Draw for Marks {
+    fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
+    fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
+    fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+    fn text(&mut self, _: P, _: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {}
+    fn item(&mut self, id: Option<u64>) {
+        self.0.push(format!("item {id:?}"));
+    }
+    fn begin_symbol(&mut self, _: &SymbolDef, s: &SymbolInst) {
+        self.0.push(format!("symbol {}", s.id));
+    }
+    fn end_symbol(&mut self) {
+        self.0.push("end".into());
+    }
+    fn detail(&mut self, size: Option<f32>) {
+        self.0.push(format!("detail {size:?}"));
+    }
+}
+
+fn marked(d: &mut dyn Draw) {
+    let def = Project::default().symbol("coil").expect("a built-in symbol");
+    d.item(Some(4));
+    d.begin_symbol(&def, &SymbolInst { id: 5, ..Default::default() });
+    d.end_symbol();
+    d.detail(Some(3.0));
+    d.detail(None);
+}
+
+#[test]
+fn clip_and_scaled_pass_the_marks_on() {
+    let mut m = Marks::default();
+    marked(&mut Clip { d: &mut m, lo: p(0.0, 0.0), hi: p(10.0, 10.0) });
+    assert_eq!(m.0, ["item Some(4)", "symbol 5", "end", "detail Some(3.0)", "detail None"]);
+    let mut m = Marks::default();
+    marked(&mut Scaled { d: &mut m, o: p(1.0, 1.0), k: 2.0 });
+    assert_eq!(m.0[3], "detail Some(6.0)", "sizes are scaled: {:?}", m.0);
+}

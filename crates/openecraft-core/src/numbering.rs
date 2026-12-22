@@ -122,7 +122,9 @@ pub fn plan_devices(prj: &Project, opts: &DeviceNumbering) -> Vec<(String, Strin
         let dt = Dt::parse(&tag);
         let letter = letters_of(&dt.name).unwrap_or_default();
         let frame = crate::frame::of_page(prj, loc.page);
-        let (page, column, row) = (prj.pages[loc.page].name.as_str(), crate::frame::column_of(prj, loc.page, loc.pos), frame.row_of(loc.pos));
+        // The rung of a ladder frame numbered after the page names the page itself.
+        let page = if crate::frame::rungs_name_page(prj, loc.page) { "" } else { prj.pages[loc.page].name.as_str() };
+        let (column, row) = (crate::frame::column_of(prj, loc.page, loc.pos), frame.row_of(loc.pos));
         let filled = format.fill(&letter, page, &column, &row);
         let base = filled.head;
         let make = |dt: &Dt, name: String| Dt { name: format!("-{name}"), ..dt.clone() }.tag();

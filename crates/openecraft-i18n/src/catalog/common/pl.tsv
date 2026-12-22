@@ -40,6 +40,7 @@ Area	Obszar
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Jak w przypadku każdej witryny, serwer dostarczający tę stronę otrzymuje adres IP Twojego urządzenia, aby móc odpowiedzieć.
 Aspect	Aspekt
 At rest	W spoczynku
+Author	Autor
 Automatic	Automatycznie
 Automation	Automatyzacja
 Aux	Pomocn.
@@ -87,6 +88,7 @@ Change	Zmiana
 Changing the data or the results afterwards takes the signature away.	Późniejsza zmiana danych lub wyników usuwa podpis.
 Channel	Kanał
 Characteristic	Charakterystyka
+Check	Kontrola
 Check settings	Ustawienia kontroli
 Check {} failed: {}	Kontrola {} nie powiodła się: {}
 Checking the project	Sprawdzanie projektu
@@ -178,7 +180,7 @@ Description (page macros: default the page description)	Opis (makra stron: domy�
 Designation	Oznaczenie
 Device	Urządzenie
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Urządzenie (generator PV), do którego należą moduły; jego części liczą je wtedy w zestawieniu materiałów
-Device connection box three-phase	Puszka przyłączeniowa urządzenia trójfazowa
+Device box	Skrzynka urządzenia
 Device connection point	Punkt przyłączeniowy urządzenia
 Device description	Opis urządzenia
 Device tag	Oznaczenie urządzenia
@@ -229,6 +231,7 @@ Error	Błąd
 Errors	Błędy
 Escape route	Droga ewakuacyjna
 Exclude from bill of materials	Wyklucz z zestawienia materiałów
+Export	Eksport
 Export as CSV…	Eksportuj jako CSV…
 Export as JSON…	Eksportuj jako JSON…
 Export failed: {}	Eksport nie powiódł się: {}
@@ -247,6 +250,7 @@ Filter	Filtr
 Filter circuits…	Filtruj obwody…
 Filter connections…	Filtruj połączenia…
 Filter devices…	Filtruj urządzenia…
+Filter projects…	Filtruj projekty…
 First fault current Id (A)	Prąd pierwszego zwarcia Id (A)
 Fit	Dopasuj
 Fits	Pasuje do
@@ -272,6 +276,7 @@ Functional safety	Bezpieczeństwo funkcjonalne
 Functions	Funkcje
 Fuse	Bezpiecznik
 General	Ogólne
+Generate	Generuj
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Skrzynka przyłączeniowa generatora (urządzenie), do której biegną stringi, stamtąd główny kabel DC do każdego falownika; puste: brak
 Gives up a subproject: its pages are unlocked again	Porzuca podprojekt: jego strony zostają ponownie odblokowane
 Gland plate	Płyta dławicowa
@@ -321,6 +326,7 @@ Integration	Integracja
 Internal (bottom)	Wewnętrzny (dół)
 Internal separation	Wewnętrzne przedzielenie
 Interruption point	Punkt przerwania
+Invalid item number: {}	Nieprawidłowy numer elementu: {}
 Invalid segment name: {}	Nieprawidłowa nazwa segmentu: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Nie jest powiązany z właścicielami tych nazw ani przez nich zatwierdzony lub sponsorowany.
 Italic	Kursywa
@@ -329,8 +335,6 @@ Its MPP tracker (input), from 1	Jego tracker MPP (wejście), od 1
 Job	Zlecenie
 Join the Discord server	Dołącz do serwera Discord
 Jumper	Mostek
-Junction box with terminals	Puszka rozgałęźna z zaciskami
-Junction box with terminals three-phase	Puszka rozgałęźna z zaciskami trójfazowa
 Key	Klucz
 Key of the setting, e.g. project.warn_moved or warn_moved	Klucz ustawienia, np. project.warn_moved lub warn_moved
 Kind	Rodzaj
@@ -401,6 +405,8 @@ Material	Materiał
 Measured at the origin	Zmierzone w złączu
 Median {} %	Mediana {} %
 Medium	Medium
+Message	Komunikat
+Messages	Komunikaty
 Metal carriers meeting at a node are connected	Metalowe nośniki kabli stykające się w węźle są połączone
 Metre	Metr
 Millimetre	Milimetr
@@ -468,6 +474,7 @@ No parts found	Nie znaleziono artykułów
 No planned device {}	Brak zaplanowanego urządzenia {}
 No plug {}	Brak wtyku {}
 No project is open: use open_project or new_project first	Żaden projekt nie jest otwarty: najpierw użyj open_project lub new_project
+No projects found	Nie znaleziono projektów
 No protection {}	Brak ochrony {}
 No protective measure of its own	Brak własnego środka ochrony
 No report block named {}	Brak bloku raportu o nazwie {}
@@ -519,6 +526,7 @@ Number of down conductors (0: as many as the class needs for the walls)	Liczba p
 Number the sections 1, 2, 3 … on every level first	Najpierw numeruj sekcje 1, 2, 3 … na każdym poziomie
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numeruje oznaczenia urządzeń według struktury i litery kodu w kolejności schematu (strona, kolumna, od góry do dołu)
 OK	OK
+Object	Obiekt
 Off	Wył.
 On	Wł.
 Only rows containing this text	Tylko wiersze zawierające ten tekst
@@ -622,6 +630,7 @@ Press	Prasa
 Previous page	Poprzednia strona
 Price	Cena
 Price unit	Jednostka ceny
+Printing failed: {}	Drukowanie nie powiodło się: {}
 Privacy	Prywatność
 Problem	Problem
 Problems	Problemy
@@ -679,6 +688,7 @@ Reject	Odrzuć
 Relative humidity	Wilgotność względna
 Relay	Przekaźnik
 Relay, time relay, counter	Przekaźnik, przekaźnik czasowy, licznik
+Release	Wydaj
 Released	Wydane
 Released pages cannot be moved	Nie można przenosić wydanych stron
 Remark	Uwaga
@@ -891,6 +901,7 @@ Unknown face: {}	Nieznana ściana: {}
 Unknown field: {}	Nieznane pole: {}
 Unknown format: {}	Nieznany format: {}
 Unknown function definition: {}	Nieznana definicja funkcji: {}
+Unknown kind of library item: {}	Nieznany rodzaj elementu biblioteki: {}
 Unknown kind of library item: {} (kinds: {})	Nieznany rodzaj elementu biblioteki: {} (rodzaje: {})
 Unknown language: {}	Nieznany język: {}
 Unknown macro box	Nieznana ramka makra
@@ -992,6 +1003,7 @@ yes	tak
 {} mm	{} mm
 {} must not be negative	{} nie może być ujemne
 {} parts	Artykuły: {}
+{} projects	Projekty: {}
 {} symbols	Symbole: {}
 {} users	Użytkownicy: {}
 {} wires	Przewody: {}

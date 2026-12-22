@@ -108,7 +108,7 @@ fn random_op(prj: &mut Project, rng: &mut Rng) -> TypedOp {
                 let (tag, row) = if tags.is_empty() || rng.below(3) == 0 { (format!("-D{}", rng.below(99)), None) } else { let t = tags[rng.below(tags.len())].clone(); let r = prj.devices.get(&t).cloned(); (t, r) };
                 let changed = DeviceData { description: format!("d{}", rng.below(5)), ..Default::default() };
                 let after = if row.is_some() && rng.below(3) == 0 { None } else { Some(Box::new(changed)) };
-                (row.as_ref() != after.as_deref()).then(|| TypedOp::Device { tag, before: row.map(Box::new), after })
+                (row.as_ref() != after.as_deref()).then(|| TypedOp::Device { tag, id: None, before: row.map(Box::new), after })
             }
             10 => {
                 let n = prj.parts.len();
@@ -252,7 +252,7 @@ fn ops_serialise_by_name_and_read_back() {
         TypedOp::Move { object: 3, from: Place { parent: 1, index: 0 }, to: Place { parent: 2, index: 0 } },
         TypedOp::Reorder { object: 3, parent: 1, from: 0, to: 2 },
         TypedOp::Update { object: 5, page: 1, before: Object::Text(Box::default()), after: Object::Text(Box::default()) },
-        TypedOp::Device { tag: "-K1".into(), before: None, after: Some(Box::default()) },
+        TypedOp::Device { tag: "-K1".into(), id: None, before: None, after: Some(Box::default()) },
         TypedOp::DeviceId { tag: "-K1".into(), before: None, after: Some(4) },
         TypedOp::RenameDevice { id: 4, before: "-K1".into(), after: "-K2".into() },
         TypedOp::PartRow { at: 0, before: None, after: Some(Box::default()) },

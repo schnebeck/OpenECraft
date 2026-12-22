@@ -527,10 +527,15 @@ pub struct Part {
     /// Part number of the part replacing this one.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub successor: String,
-    /// The part this one is a variant of (roadmap 2.22): it stores only what differs and takes
-    /// every field left at its default from the base ([`crate::variant::resolve`]).
+    /// The part this one is a variant of (roadmap 2.22). With an ID ([`Part::variant`]) this part is
+    /// whole; without one it takes every field left at its default from the base
+    /// ([`crate::variant`]).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub variant_of: String,
+    /// The ID of the variant among those of its base, whose part file keeps it (`2` of
+    /// `SIE.3RT2015-V2`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub variant: String,
     /// Files stored on the parts server (datasheets, images, models, macros).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub attachments: Vec<Attachment>,
@@ -644,6 +649,7 @@ impl Default for Part {
             lifecycle: Lifecycle::Active,
             successor: String::new(),
             variant_of: String::new(),
+            variant: String::new(),
             attachments: Vec::new(),
             revision: 0,
             modified: 0,
@@ -654,6 +660,17 @@ impl Default for Part {
 }
 
 impl Part {
+    /// Whether the part takes the fields it leaves at their default from a base
+    /// ([`crate::variant::resolve`]); a variant with an ID is whole.
+    pub fn inherits(&self) -> bool {
+        !self.variant_of.is_empty() && self.variant.is_empty()
+    }
+
+    /// Whether the part is a whole variant, which the part file of its base keeps.
+    pub fn is_variant(&self) -> bool {
+        !self.variant_of.is_empty() && !self.variant.is_empty()
+    }
+
     /// Source values take precedence. The supplied Beckhoff XML uses zero even
     /// for housings with a documented off-center clip. Drawings 0000000304,
     /// 0000000305 and 0000004049 place the rail axis 63.8 mm below the top.

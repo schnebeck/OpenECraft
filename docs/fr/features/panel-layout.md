@@ -1283,7 +1283,10 @@ du gestionnaire de réseau et des fabricants.
 Une entreprise ajoute ses propres profils sous forme de fichiers JSON
 (`import_grid_profiles` ; un profil ou une liste, à la place d'un profil fourni de même
 identifiant) et les partage sur le serveur d'articles comme bibliothèque
-`grid_operators`. Commandes : `grid_settings` (avec `operator_name` pour un gestionnaire
+`grid_operators`. Un profil porte aussi des règles au-delà de ses champs fixes sous
+forme de contrôles de jeu de règles (`checks`, écrits comme dans un jeu de règles client,
+par exemple de portée `Enclosure`) ; le contrôle *Règles du gestionnaire de réseau*
+exécute ceux du profil national, puis ceux du gestionnaire. Commandes : `grid_settings` (avec `operator_name` pour un gestionnaire
 sans profil), `grid_operators` (aussi par code postal ou ville), `grid_requirements`,
 `import_grid_profiles`, `export_grid_profiles`, `module_fill`, `parts_company_forms
 --library grid_operators`, `plan_meter_cabinet`, `generate_meter_cabinet` ; la ligne de

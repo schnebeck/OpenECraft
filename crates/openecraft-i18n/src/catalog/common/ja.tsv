@@ -40,6 +40,7 @@ Area	領域
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	すべてのウェブサイトと同様に、このページを配信するサーバーは、応答するためにお使いのデバイスの IP アドレスを受け取ります。
 Aspect	アスペクト
 At rest	初期状態
+Author	作成者
 Automatic	自動
 Automation	自動化
 Aux	補助
@@ -85,6 +86,7 @@ Change	変更
 Changing the data or the results afterwards takes the signature away.	後からデータや結果を変更するとサインは取り消されます。
 Channel	チャンネル
 Characteristic	特性
+Check	チェック
 Check settings	チェックの設定
 Check {} failed: {}	チェック {} が失敗しました: {}
 Checking the project	プロジェクトをチェック中
@@ -174,7 +176,7 @@ Description (page macros: default the page description)	説明 (ページマク�
 Designation	名称
 Device	デバイス
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	モジュールが属する機器（PV発電機）。その部品が部品表でモジュールを数えます
-Device connection box three-phase	三相機器接続ボックス
+Device box	機器ボックス
 Device connection point	機器接続ポイント
 Device description	デバイス記述
 Device tag	デバイスタグ
@@ -221,6 +223,7 @@ Equipotential bonding	等電位ボンディング
 Error	エラー
 Errors	エラー
 Escape route	避難経路
+Export	エクスポート
 Export as CSV…	CSV としてエクスポート…
 Export as JSON…	JSON としてエクスポート…
 Export failed: {}	エクスポートに失敗しました: {}
@@ -239,6 +242,7 @@ Filter	フィルター
 Filter circuits…	回路を絞り込む…
 Filter connections…	接続をフィルター…
 Filter devices…	デバイスをフィルター…
+Filter projects…	プロジェクトをフィルター…
 First fault current Id (A)	一線地絡電流 Id (A)
 Fit	全体表示
 Fits	適合先
@@ -264,6 +268,7 @@ Functional safety	機能安全
 Functions	機能
 Fuse	ヒューズ
 General	全般
+Generate	生成
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	ストリングの接続先の接続箱 (デバイス)。そこから各インバーターへ直流幹線が通ります。空欄: なし
 Gives up a subproject: its pages are unlocked again	サブプロジェクトを破棄します。そのページのロックが再び解除されます
 Gland plate	グランドプレート
@@ -312,6 +317,7 @@ Insulation test voltage (V)	絶縁試験電圧 (V)
 Integration	統合
 Internal (bottom)	内部 (下)
 Interruption point	中断ポイント
+Invalid item number: {}	無効な項目番号: {}
 Invalid segment name: {}	無効なセグメント名: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	これらの名称の所有者と提携しておらず、承認や後援も受けていません。
 Italic	斜体
@@ -320,8 +326,6 @@ Its MPP tracker (input), from 1	そのMPPトラッカー（入力）、1から
 Job	ジョブ
 Join the Discord server	Discord サーバーに参加
 Jumper	ジャンパー
-Junction box with terminals	端子付きジャンクションボックス
-Junction box with terminals three-phase	端子付き三相ジャンクションボックス
 Key	キー
 Key of the setting, e.g. project.warn_moved or warn_moved	設定のキー（例: project.warn_moved または warn_moved）
 Kind	種類
@@ -392,6 +396,8 @@ Material	材質
 Measured at the origin	引込口で測定
 Median {} %	中央値 {} %
 Medium	媒体
+Message	メッセージ
+Messages	メッセージ
 Metal carriers meeting at a node are connected	ノードで接する金属製支持材は接続されているとみなす
 Metre	メートル
 Millimetre	ミリメートル
@@ -459,6 +465,7 @@ No parts found	部品が見つかりません
 No planned device {}	計画済みデバイス {} がありません
 No plug {}	プラグ {} はありません
 No project is open: use open_project or new_project first	プロジェクトが開かれていません: 最初に open_project または new_project を使用してください
+No projects found	プロジェクトが見つかりません
 No protection {}	保護 {} がありません
 No protective measure of its own	独自の保護方式なし
 No report block named {}	{} という名前のレポートブロックはありません
@@ -510,6 +517,7 @@ Number of down conductors (0: as many as the class needs for the walls)	引下�
 Number the sections 1, 2, 3 … on every level first	最初に各レベルのセクションを 1, 2, 3 … と番号付けする
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	デバイスタグを構造と識別文字ごとに回路図の順序 (ページ、列、上から下) で番号付けします
 OK	OK
+Object	オブジェクト
 Off	オフ
 On	オン
 Only rows containing this text	このテキストを含む行のみ
@@ -613,6 +621,7 @@ Press	プレス
 Previous page	前のページ
 Price	価格
 Price unit	価格単位
+Printing failed: {}	印刷に失敗しました: {}
 Privacy	プライバシー
 Problem	問題
 Problems	問題
@@ -669,6 +678,7 @@ Reject	却下
 Relative humidity	相対湿度
 Relay	リレー
 Relay, time relay, counter	リレー、タイマーリレー、カウンター
+Release	リリース
 Released	リリース済み
 Released pages cannot be moved	リリース済みのページは移動できません
 Remark	備考
@@ -881,6 +891,7 @@ Unknown face: {}	不明な面: {}
 Unknown field: {}	不明なフィールド: {}
 Unknown format: {}	不明な形式: {}
 Unknown function definition: {}	不明な機能定義: {}
+Unknown kind of library item: {}	不明なライブラリ項目の種類: {}
 Unknown kind of library item: {} (kinds: {})	不明なライブラリ項目の種類: {}（種類: {}）
 Unknown language: {}	不明な言語: {}
 Unknown macro box	不明なマクロボックス
@@ -979,6 +990,7 @@ yes	はい
 {} mm	{} mm
 {} must not be negative	{} に負の値は指定できません
 {} parts	{} 個の部品
+{} projects	{} 件のプロジェクト
 {} symbols	{} 個のシンボル
 {} users	ユーザー {} 人
 {} wires	{} 本の電線

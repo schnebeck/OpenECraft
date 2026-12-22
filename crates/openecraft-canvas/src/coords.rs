@@ -4,6 +4,7 @@
 
 use openecraft_core::arrange;
 use openecraft_core::geom::P;
+use openecraft_core::us::INCH;
 
 /// Increments offered beside the grid size (mm).
 pub const INCREMENTS: [f32; 6] = [0.5, 1.0, 2.0, 4.0, 8.0, 16.0];
@@ -26,6 +27,8 @@ pub struct Coords {
     pub entry_focus: bool,
     /// Enter on the empty field of the window: the editor finishes the wire or shape.
     pub finish: bool,
+    /// The project measures in inches (`openecraft_core::us`): shown and typed in inches.
+    pub inches: bool,
 }
 
 /// `v` with `decimals` places: a value the formatting rounds to zero shows as 0, never -0.
@@ -86,6 +89,10 @@ impl Coords {
         let Some(q) = q else { return "x –  y –".to_string() };
         let (x, y) = self.relative(page, q, grid);
         let delta = if self.base_on(page).is_some() { "Δ " } else { "" };
+        if self.inches && !(self.grid_units && grid > 0.0) {
+            let (x, y) = (x / INCH, y / INCH);
+            return if wide { format!("{delta}x {:>7}  y {:>7} in", shown(x, 2), shown(y, 2)) } else { format!("{delta}{} / {}", shown(x, 2), shown(y, 2)) };
+        }
         match (wide, self.grid_units && grid > 0.0) {
             (true, false) => format!("{delta}x {:>7}  y {:>7} mm", shown(x, 1), shown(y, 1)),
             (true, true) => format!("{delta}x {:>6}  y {:>6} × {grid} mm", shown(x, 2), shown(y, 2)),
@@ -97,7 +104,11 @@ impl Coords {
     /// The base point of page `page` as the coordinate window shows it: one decimal like
     /// the status bar.
     pub fn base_text(&self, page: u64) -> Option<(String, String)> {
-        self.base_on(page).map(|b| (shown(b.x, 1), shown(b.y, 1)))
+        if self.inches {
+            self.base_on(page).map(|b| (shown(b.x / INCH, 2), shown(b.y / INCH, 2)))
+        } else {
+            self.base_on(page).map(|b| (shown(b.x, 1), shown(b.y, 1)))
+        }
     }
 
     /// A point typed on page `page` ([`arrange::parse_point`]), always in mm, also while the
@@ -111,7 +122,8 @@ impl Coords {
             Some(rest) => (true, rest.trim_start()),
             None => (false, t),
         };
-        let q = arrange::parse_point(t, last)?;
+        // In inches the whole entry is read in inches: `last` too, and the point found.
+        let q = if self.inches { arrange::parse_point(t, last.map(|l| l * (1.0 / INCH)))? * INCH } else { arrange::parse_point(t, last)? };
         let q = if on_page || t.starts_with('@') { q } else { q + self.origin(page) };
         (q.x.is_finite() && q.y.is_finite()).then_some(q)
     }

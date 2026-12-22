@@ -108,7 +108,7 @@ pub fn condition_edit(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::De
     ui.add(egui::TextEdit::singleline(&mut c.field).desired_width(90.0)).on_hover_text(tr("Field; tech:<name> for tech data of parts, prop:<name> for project properties"));
     combo(ui, (id, "op"), &mut c.op, &Op::ALL, |o| o.title().into());
     if c.op.needs_value() {
-        ui.add(egui::TextEdit::singleline(&mut c.value).desired_width(110.0));
+        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut c.value, 110.0));
     }
 }
 
@@ -166,13 +166,13 @@ pub fn merge_rule_sets(el: &mut Electrical, sets: Vec<RuleSet>) {
 pub fn rule_set_editor(ui: &mut egui::Ui, ri: usize, r: &mut RuleSet, actions: &mut Vec<Action>) {
     egui::Grid::new("rs_head").num_columns(2).show(ui, |ui| {
         ui.label(tr("Name"));
-        ui.add(egui::TextEdit::singleline(&mut r.name).desired_width(240.0));
+        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut r.name, 240.0));
         ui.end_row();
         ui.label(tr("Source"));
         ui.add(egui::TextEdit::singleline(&mut r.source).hint_text(tr("Customer, plant or standard")).desired_width(240.0));
         ui.end_row();
         ui.label(tr("Description"));
-        ui.add(egui::TextEdit::singleline(&mut r.description).desired_width(400.0));
+        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut r.description, 400.0));
         ui.end_row();
     });
     ui.collapsing(tr("Limits"), |ui| {

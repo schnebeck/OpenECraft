@@ -212,7 +212,7 @@ pub fn elements_tab(ui: &mut egui::Ui, prj: &Project, classes: &[ObjectClass], d
                         (changed, done) = (r.changed(), r.lost_focus());
                         ui.label("=");
                     }
-                    let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(320.0).font(egui::TextStyle::Monospace));
+                    let r = ui.add(openecraft_ui::ui_kit::text_field(ui, &mut text, 320.0).font(egui::TextStyle::Monospace));
                     changed |= r.changed();
                     done |= r.lost_focus();
                     if changed {

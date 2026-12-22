@@ -10,6 +10,10 @@ use openecraft_parts::legal::LegalNotice;
 use serde::Deserialize;
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
+use std::time::Duration;
+
+/// Seconds between two looks for changes made outside the server.
+pub const PARTS_CHECK_INTERVAL: u64 = 60;
 
 #[derive(Parser)]
 #[command(version, about = "Data portal (global parts database) server for OpenECraft")]
@@ -33,6 +37,16 @@ pub struct Args {
     /// once [default: `<data>.parts` next to the database].
     #[arg(long, env = "OPENECRAFT_PARTS")]
     parts: Option<PathBuf>,
+    /// Seconds between two looks at the folder of the parts for changes other programs made
+    /// (an edit, a `git pull`, a file dropped beside a part); 0 looks only at startup
+    /// [default: 60].
+    #[arg(long, env = "OPENECRAFT_PARTS_CHECK_INTERVAL")]
+    parts_check_interval: Option<u64>,
+    /// The server holds the shared parts of OpenECraft (`true`): a part suggested on the web
+    /// page or imported with a catalog archive must state its licence. A server of your own
+    /// needs none [default: false].
+    #[arg(long, env = "OPENECRAFT_SHARED_PARTS", value_parser = clap::builder::BoolishValueParser::new())]
+    shared_parts: Option<bool>,
     /// Copy all data of this database into a new, empty `--data` database first
     /// (e.g. `--migrate-from parts-db.json` when changing to SQLite).
     #[arg(long)]
@@ -103,6 +117,8 @@ struct File {
     storage: Option<StorageKind>,
     data: Option<PathBuf>,
     parts: Option<PathBuf>,
+    parts_check_interval: Option<u64>,
+    shared_parts: Option<bool>,
     token: Option<String>,
     admin_user: Option<String>,
     install_catalogs: Vec<String>,
@@ -129,6 +145,10 @@ pub struct Settings {
     pub data: PathBuf,
     /// The folder of the parts folders.
     pub parts: PathBuf,
+    /// Time between two looks for changes made outside the server; none: only at startup.
+    pub parts_check: Option<Duration>,
+    /// The server holds the shared parts of OpenECraft, which state their licence.
+    pub shared_parts: bool,
     pub migrate_from: Option<PathBuf>,
     /// Administrator token (not empty).
     pub token: Option<String>,
@@ -187,6 +207,8 @@ impl Settings {
         Settings {
             bind: args.bind.or(file.bind).unwrap_or(SocketAddr::from(([127, 0, 0, 1], DEFAULT_PORT))),
             storage: StorageKind::resolve(args.storage.or(file.storage), &data),
+            parts_check: Some(args.parts_check_interval.or(file.parts_check_interval).unwrap_or(PARTS_CHECK_INTERVAL)).filter(|s| *s > 0).map(Duration::from_secs),
+            shared_parts: args.shared_parts.or(file.shared_parts).unwrap_or(false),
             migrate_from: args.migrate_from,
             token: args.token.or(file.token).filter(|t| !t.trim().is_empty()),
             admin_user: args.admin_user.or(file.admin_user).filter(|n| !n.trim().is_empty()),

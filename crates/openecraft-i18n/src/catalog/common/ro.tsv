@@ -40,6 +40,7 @@ Area	Zonă
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Ca la orice site web, serverul care livrează această pagină primește adresa IP a dispozitivului dvs. pentru a putea răspunde.
 Aspect	Aspect
 At rest	În repaus
+Author	Autor
 Automatic	Automat
 Automation	Automatizare
 Aux	Aux
@@ -87,6 +88,7 @@ Change	Modificare
 Changing the data or the results afterwards takes the signature away.	Modificarea ulterioară a datelor sau rezultatelor anulează semnătura.
 Channel	Canal
 Characteristic	Caracteristică
+Check	Verificare
 Check settings	Setări de verificare
 Check {} failed: {}	Verificarea {} a eșuat: {}
 Checking the project	Se verifică proiectul
@@ -177,7 +179,7 @@ Description (page macros: default the page description)	Descriere (macro-uri de 
 Designation	Denumire
 Device	Dispozitiv
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Dispozitivul (generator fotovoltaic) căruia îi aparțin modulele; piesele lui le numără atunci în lista de materiale
-Device connection box three-phase	Doză de conectare a aparatului trifazată
+Device box	Casetă de dispozitiv
 Device connection point	Punct de conexiune al dispozitivului
 Device description	Descriere de dispozitiv
 Device tag	Identificator de dispozitiv
@@ -225,6 +227,7 @@ Equipotential bonding	Legătură echipotențială
 Error	Eroare
 Errors	Erori
 Escape route	Cale de evacuare
+Export	Export
 Export as CSV…	Export ca CSV…
 Export as JSON…	Export ca JSON…
 Export failed: {}	Exportul nu a reușit: {}
@@ -243,6 +246,7 @@ Filter	Filtru
 Filter circuits…	Filtrează circuitele…
 Filter connections…	Filtrare conexiuni…
 Filter devices…	Filtrare dispozitive…
+Filter projects…	Filtrare proiecte…
 First fault current Id (A)	Curentul primului defect Id (A)
 Fit	Încadrare
 Fits	Compatibil cu
@@ -268,6 +272,7 @@ Functional safety	Siguranță funcțională
 Functions	Funcții
 Fuse	Siguranță fuzibilă
 General	General
+Generate	Generare
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Cutie de joncțiune a generatorului (aparat) la care merg șirurile, de acolo un cablu principal CC la fiecare invertor; gol: niciuna
 Gives up a subproject: its pages are unlocked again	Renunță la un subproiect: paginile sale sunt deblocate din nou
 Gland plate	Placă pentru presetupe
@@ -317,6 +322,7 @@ Integration	Integrare
 Internal (bottom)	Intern (jos)
 Internal separation	Separare internă
 Interruption point	Punct de întrerupere
+Invalid item number: {}	Număr de element nevalid: {}
 Invalid segment name: {}	Nume de segment nevalid: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Nu este afiliat, aprobat sau sponsorizat de proprietarii acestor denumiri.
 Italic	Cursiv
@@ -325,8 +331,6 @@ Its MPP tracker (input), from 1	Urmăritorul său MPP (intrare), de la 1
 Job	Comandă de lucru
 Join the Discord server	Alătură-te serverului Discord
 Jumper	Punte
-Junction box with terminals	Doză de derivație cu cleme
-Junction box with terminals three-phase	Doză de derivație cu cleme trifazată
 Key	Cheie
 Key of the setting, e.g. project.warn_moved or warn_moved	Cheia setării, de ex. project.warn_moved sau warn_moved
 Kind	Tip
@@ -397,6 +401,8 @@ Material	Material
 Measured at the origin	Măsurat la origine
 Median {} %	Mediană {} %
 Medium	Mediu
+Message	Mesaj
+Messages	Mesaje
 Metal carriers meeting at a node are connected	Suporturile metalice de cabluri care se întâlnesc într-un nod sunt conectate
 Metre	Metru
 Millimetre	Milimetru
@@ -464,6 +470,7 @@ No parts found	Nu s-au găsit articole
 No planned device {}	Nu există dispozitivul planificat {}
 No plug {}	Niciun conector {}
 No project is open: use open_project or new_project first	Niciun proiect deschis: folosiți mai întâi open_project sau new_project
+No projects found	Nu s-au găsit proiecte
 No protection {}	Nicio protecție {}
 No protective measure of its own	Fără măsură de protecție proprie
 No report block named {}	Niciun bloc de raport cu numele {}
@@ -515,6 +522,7 @@ Number of down conductors (0: as many as the class needs for the walls)	Numărul
 Number the sections 1, 2, 3 … on every level first	Numerotează mai întâi secțiunile 1, 2, 3 … pe fiecare nivel
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numerotează identificatorii de dispozitiv pe structură și literă de identificare, în ordinea schemei (pagină, coloană, de sus în jos)
 OK	OK
+Object	Obiect
 Off	Dezactivat
 On	Activat
 Only rows containing this text	Doar rândurile care conțin acest text
@@ -618,6 +626,7 @@ Press	Presă
 Previous page	Pagina anterioară
 Price	Preț
 Price unit	Unitate de preț
+Printing failed: {}	Tipărirea nu a reușit: {}
 Privacy	Confidențialitate
 Problem	Problemă
 Problems	Probleme
@@ -675,6 +684,7 @@ Reject	Respingere
 Relative humidity	Umiditate relativă
 Relay	Releu
 Relay, time relay, counter	Releu, releu de timp, contor
+Release	Aprobare
 Released	Aprobat
 Released pages cannot be moved	Paginile aprobate nu pot fi mutate
 Remark	Observație
@@ -887,6 +897,7 @@ Unknown face: {}	Față necunoscută: {}
 Unknown field: {}	Câmp necunoscut: {}
 Unknown format: {}	Format necunoscut: {}
 Unknown function definition: {}	Definiție de funcție necunoscută: {}
+Unknown kind of library item: {}	Tip de element de bibliotecă necunoscut: {}
 Unknown kind of library item: {} (kinds: {})	Tip de element de bibliotecă necunoscut: {} (tipuri: {})
 Unknown language: {}	Limbă necunoscută: {}
 Unknown macro box	Casetă macro necunoscută
@@ -988,6 +999,7 @@ yes	da
 {} mm	{} mm
 {} must not be negative	{} nu trebuie să fie negativ
 {} parts	{} articole
+{} projects	{} proiecte
 {} symbols	Simboluri: {}
 {} users	{} utilizatori
 {} wires	{} conductoare

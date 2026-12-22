@@ -215,8 +215,8 @@ pub fn set_mark(prj: &mut Project, w: &RoutedWire, mark: Option<Mark>, note: &st
     prj.wiring_marks.retain(|m| !m.matches(w));
     if let Some(mark) = mark {
         prj.wiring_marks.push(WiringMark {
-            from: w.from.clone(),
-            to: w.to.clone(),
+            from: w.from.as_str().into(),
+            to: w.to.as_str().into(),
             mark,
             note: note.trim().to_string(),
             color: w.color.clone(),

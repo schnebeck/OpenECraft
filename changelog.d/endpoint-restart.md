@@ -1,0 +1,1 @@
+- **Editor MCP endpoint:** *New token* starts the endpoint again on the same port at once instead of failing with "Address already in use"; stopping the endpoint waits until its port is free. A start that failed is tried again after a new token, and changes an agent asked for with the old token are refused instead of waiting for the user.

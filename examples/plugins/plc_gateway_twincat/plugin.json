@@ -1,0 +1,8 @@
+{
+  "id": "plc_gateway_twincat",
+  "name": "TwinCAT 3 PLC gateway",
+  "version": "1.0",
+  "description": "Example PLC gateway: runs the simulation with a TwinCAT 3 PLC over ADS (pyads)",
+  "api": 1,
+  "run": ["python3", "plugin.py"]
+}

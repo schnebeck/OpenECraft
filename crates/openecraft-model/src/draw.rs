@@ -123,6 +123,10 @@ pub trait Draw {
     /// shape, …); None: no item of the page (frame, reports). Placed symbols say so with
     /// [`Draw::begin_symbol`].
     fn item(&mut self, _id: Option<u64>) {}
+    /// The following elements draw an item of a reference drawing `size` mm large on the page;
+    /// the canvas scene leaves it out where it is smaller than half a pixel, as [`Draw::view`]
+    /// does on screen. None: drawn at every size.
+    fn detail(&mut self, _size: Option<f32>) {}
     /// The following texts show the field `name` of the symbol, such as `TAG` or
     /// `PIN_1` (DXF / DWG: attributes); None = plain texts.
     fn field(&mut self, _name: Option<&str>) {}

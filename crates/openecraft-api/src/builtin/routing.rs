@@ -343,14 +343,14 @@ fn set_laying(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         }
         match a.req("laying").trim() {
             k if k.eq_ignore_ascii_case("default") => {
-                prj.layout.laying.remove(&key);
+                prj.layout.laying.remove(key.as_str());
             }
             k => {
                 let l = Laying::from_key(k).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown laying: {}", k)))?;
-                prj.layout.laying.insert(key, l);
+                prj.layout.laying.insert(key.into(), l);
             }
         }
-        Ok(json!({ "default": prj.layout.routing.laying.key(), "items": prj.layout.laying.iter().map(|(k, l)| (k.clone(), json!(l.key()))).collect::<serde_json::Map<_, _>>() }))
+        Ok(json!({ "default": prj.layout.routing.laying.key(), "items": prj.layout.laying.iter().map(|(k, l)| (k.to_string(), json!(l.key()))).collect::<serde_json::Map<_, _>>() }))
     })
 }
 

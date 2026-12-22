@@ -38,6 +38,7 @@ A let line is a variable, not an element	Рядок let — це змінна, �
 A letter code has the letters A to Z only: {}	Літерний код містить лише літери від A до Z: {}
 A level, a sort and an input of a view need a format	Рівню, сортуванню та полю введення подання потрібен формат
 A limit of the glare rating lies between 10 and 40; 0 takes that of the use	Межа оцінки засліплення лежить між 10 і 40; 0 бере значення призначення
+A list of devices outside the pages shows a tag other than the name of its device	Список пристроїв поза сторінками показує позначення, відмінне від імені свого пристрою
 A luminaire turns in steps of 90°	Світильник повертається кроками по 90°
 A name expected at the end of the program	У кінці програми очікується ім’я
 A name expected instead of {}	Замість {} очікується ім’я
@@ -74,7 +75,7 @@ A value expected instead of {}	Замість {} очікується значе
 A variable needs a name	Змінній потрібне ім'я
 A view cannot list this kind of object yet	Подання ще не може показувати об'єкти цього виду
 A whole number expected instead of {}	Замість {} очікується ціле число
-A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Провід, символ кабелю, визначення з’єднання або визначення кабелю показує позначення, відмінне від імені свого кабелю
+A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	Провід, символ кабелю, визначення з’єднання, визначення кабелю, шинне з’єднання або польовий кабель показує позначення, відмінне від імені свого кабелю
 A0 landscape	A0 альбомна
 A1 landscape	A1 альбомна
 A2 landscape	A2 альбомна
@@ -511,6 +512,7 @@ Description of the page's location (structure management)	Опис розташ�
 Designer	Конструктор
 Desk	Письмовий стіл
 Device connection box	Приєднувальна коробка приладу
+Device connection box three-phase	Приєднувальна коробка приладу трифазна
 Device connection diagram	Схема підключення пристроїв
 Device data of {} without symbol or panel item	Дані пристрою {} без символу чи елемента компонування
 Device description file	Файл опису пристрою
@@ -611,7 +613,9 @@ Earth electrode	Заземлювач
 Earth rod	Вертикальний заземлювач
 East-west on a flat roof	Схід-захід на плоскому даху
 Edit pages	Редагувати сторінки
+Edit parts	Редагувати вироби
 Edit project data	Редагувати дані проєкту
+Edit the library	Редагувати бібліотеку
 Efficiency	ККД
 Efficiency class	Клас енергоефективності
 Electrical data	Електричні дані
@@ -779,6 +783,8 @@ Full page name (=A1+CAB1&EFS/3)	Повна назва сторінки (=A1+CAB1
 Fullest stretch (mm)	Найбільш заповнена ділянка (мм)
 Function and location	Функція та розташування
 Function category	Категорія функції
+Function definition {} has the item number {} of the built-in definition {}	Визначення функції {} має номер елемента {} постачуваного визначення {}
+Function definitions {} and {} have the same item number {}	Визначення функцій {} і {} мають однаковий номер елемента {}
 Function of the page	Функція сторінки
 Function text shown	Показаний текст функції
 Function, installation site and location	Функція, місце встановлення та розташування
@@ -1006,12 +1012,20 @@ Isolating and switching devices in the right places	Пристрої відкл�
 It holds data of a newer version of OpenECraft: open the project again	Він містить дані новішої версії OpenECraft: відкрийте проєкт знову
 Item	Елемент
 Item ID	Ідентифікатор позиції
+Item number {} has {} segments, the numbering scheme of its kind has {}	Номер елемента {} має {} сегментів, схема нумерації його виду має {}
+Item number {} of function definition {} does not fit the numbering scheme of function definitions	Номер елемента {} визначення функції {} не відповідає схемі нумерації визначень функцій
+Item number {} of function definition {} names {} connection points, the definition has {}	Номер елемента {} визначення функції {} вказує {} точок підключення, у визначення їх {}
+Item number {} of symbol {} does not fit the numbering scheme of symbols	Номер елемента {} символу {} не відповідає схемі нумерації символів
+Item number {} of symbol {} names {} connection points, the symbol has {}	Номер елемента {} символу {} вказує {} точок підключення, у символу їх {}
+Item numbers of the project's symbols and function definitions	Номери елементів символів і визначень функцій проєкту
 Items	Елементи
 Items from standards further down the list	Елементи зі стандартів нижче у списку
 JIS (JIS C 0617)	JIS (JIS C 0617)
 Joule	Джоуль
 Jumpers	Перемички
 Junction box	Відгалужувальна коробка
+Junction box with terminals	Відгалужувальна коробка з клемами
+Junction box with terminals three-phase	Відгалужувальна коробка з клемами трифазна
 Keep a backup of a project file when it is saved	Зберігати резервну копію файлу проєкту під час збереження
 Keep free	Залишати вільним
 Kelvin	Кельвін
@@ -1076,6 +1090,7 @@ Line reactor	Мережевий дросель
 Linear motor 3-phase	Лінійний двигун трифазний
 Lines of the type {} are drawn dashed.	Лінії типу {} малюються штриховими.
 List of values	Список значень
+Lists of devices outside the pages bound to the device of their tag	Списки пристроїв поза сторінками прив'язано до пристрою свого позначення
 Literal braces	Фігурні дужки (буквально)
 Litre per minute	Літр за хвилину
 Litre per second	Літр за секунду
@@ -1283,6 +1298,7 @@ Names section {}, which the files do not have	Посилається на роз
 Names snapshot {}, which the files do not have	Посилається на знімок {}, якого немає у файлах
 Names structure identifier row {}, which the files do not have	Посилається на рядок {} позначень структури, якого немає у файлах
 Names {}, which the files do not have	Посилається на {}, якого немає у файлах
+Needs the right {}	Потрібне право {}
 Net {}	Мережа {}
 Nets	Мережі
 Network (m)	Мережа (м)
@@ -2132,6 +2148,7 @@ Switching frequency	Частота комутацій
 Switching output	Комутаційний вихід
 Symbol {} belongs to no device: it is no placement of a function	Символ {} не належить жодному пристрою: він не є розміщенням функції
 Symbols as single lines and texts instead of blocks with their device tags and connection points as attributes	Символи як окремі лінії й тексти замість блоків із позначеннями пристроїв і точками підключення як атрибутами
+Symbols {} and {} have the same item number {}	Символи {} і {} мають однаковий номер елемента {}
 Syntax error in the formula at {}	Синтаксична помилка у формулі в місці {}
 T-junction on page {} does not fit its wires: it needs one wire in its direction, two across and no connection point there	Т-подібний вузол на сторінці {} не відповідає своїм проводам: потрібен один провід у його напрямку, два впоперек і жодної точки підключення там
 Tabloid landscape	Tabloid альбомна
@@ -2539,7 +2556,7 @@ Wire number {} is used for {} different potentials	Номер проводу {} 
 Wire refers to unknown connection class {}	З’єднання посилається на невідомий клас з’єднання {}
 Wire {} – {} changed after it was wired	Провід {} – {} змінено після монтажу
 Wires at connection points	Проводи в точках підключення
-Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag	Проводи, символи кабелів, визначення з’єднань і визначення кабелів прив’язано до кабелю свого позначення
+Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag	Проводи, символи кабелів, визначення з’єднань, визначення кабелів, шинні з’єднання і польові кабелі прив’язано до кабелю свого позначення
 Wires, cables and tubes	Проводи, кабелі та шланги
 Wiring machine	Автомат обробки проводів
 Wiring machine job list (CSV)	Список завдань для автомата обробки проводів (CSV)

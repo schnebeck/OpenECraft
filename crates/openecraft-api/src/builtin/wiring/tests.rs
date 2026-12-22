@@ -460,7 +460,7 @@ fn the_source_rule_and_a_preset_turn_the_route_of_the_wire_round() {
     let mut s = with_project(prj);
     let keys = |s: &Session| {
         let l = &s.project().unwrap().layout;
-        (l.controls.iter().map(|c| (c.key.clone(), c.points[0].at[0])).collect::<Vec<_>>(), l.laying.keys().cloned().collect::<Vec<_>>())
+        (l.controls.iter().map(|c| (c.key.to_string(), c.points[0].at[0])).collect::<Vec<_>>(), l.laying.keys().map(|k| k.to_string()).collect::<Vec<_>>())
     };
     run(&mut s, "wire_settings", json!({ "source_by": "tag_order" })).unwrap();
     assert_eq!(keys(&s), (vec![("-K1:A1|-K2:A1".to_string(), 2.0)], vec!["-K1:A1|-K2:A1".to_string()]));

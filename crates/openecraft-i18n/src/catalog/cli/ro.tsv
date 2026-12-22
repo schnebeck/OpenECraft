@@ -163,6 +163,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	Numele importatorului (implicit: ales după extensie)
 Name of the knowledge vault (default Vault)	Numele seifului de cunoștințe (implicit Vault)
 Name of the pane	Numele panoului
+Name of the project on the project server	Numele proiectului pe serverul de proiecte
 Name of the scheme to choose; none = the letters of the symbols, unchecked	Numele schemei de ales; none = literele simbolurilor, fără verificare
 Name of the template (default: its template name, otherwise the project name)	Numele șablonului (implicit: numele său de șablon, altfel numele proiectului)
 Name of the workspace	Numele spațiului de lucru
@@ -173,6 +174,7 @@ No grant of {} found	Nu s-a găsit nicio atribuire pentru {}
 No importer named {} (importers: {})	Niciun importator numit {} (importatoare: {})
 No importer reads {} (importers: {})	Niciun importator nu citește {} (importatoare: {})
 No profile named {}	Niciun profil cu numele {}
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	Niciun server de proiecte ales: indicați-l cu --project-server sau OPENECRAFT_PROJECT_SERVER
 No role {} defined	Nu este definit niciun rol {}
 No simulation is running: simulation_step starts one	Nu rulează nicio simulare: simulation_step pornește una
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	Niciun folder de șabloane: indicați --templates <folder> sau setați OPENECRAFT_TEMPLATES
@@ -194,6 +196,7 @@ Open it with upgrade and save it, or convert it with convert_project	Deschideți
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	Deschide șablonul însuși pentru a-l modifica: substituenții, parametrii și condițiile de pagină rămân (save_project_template îl salvează)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	Deschide un fișier de proiect sau o arhivă (unul într-un format de fișier mai vechi se salvează doar cu upgrade)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Deschide un fișier de proiect sau o arhivă din vault; vault_upload fără țintă înregistrează (check-in) o versiune nouă a acestuia
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	Deschide un proiect de pe serverul de proiecte (--project-server, OPENECRAFT_PROJECT_SERVER) cu drepturile acordate de server; modificările nu sunt trimise înapoi, save_project cu o cale scrie o copie
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Deschide fișierul de proiect al altui program, de ex. Elektroplanung (.epr), ca proiect nou; nu are fișier până când save_project primește o cale
 Order: Number, Manufacturer, Description, Price or Modified	Ordine: Number, Manufacturer, Description, Price sau Modified
 Output file	Fișier de ieșire
@@ -302,10 +305,12 @@ Text to search for	Text de căutat
 The catalog needs a name	Catalogul necesită un nume
 The open project has unsaved changes: save it first or pass discard	Proiectul deschis are modificări nesalvate: salvați-l mai întâi sau transmiteți discard
 The part number must not be empty	Numărul de articol nu poate fi gol
+The parts are meant for the shared parts of OpenECraft: each needs its licence	Articolele sunt destinate articolelor comune ale OpenECraft: fiecare are nevoie de licența sa
 The parts server has no form library yet	Serverul de piese nu are încă o bibliotecă de formulare
 The project has no file yet: pass a path	Proiectul nu are încă un fișier: indicați o cale
 The project has no title blocks, report schemes or plot frames of its own	Proiectul nu are cartușe, scheme de rapoarte sau chenare proprii
 The project is not a project folder or split project	Proiectul nu este nici un dosar de proiect, nici un proiect divizat
+The project server has no project {} for this user	Serverul de proiecte nu are niciun proiect {} pentru acest utilizator
 The repository is shallow, so the objects that were pushed cannot be told: fetch its history first (git fetch --unshallow)	Depozitul este superficial, deci obiectele trimise nu pot fi deosebite: preluați mai întâi istoricul (git fetch --unshallow)
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	Starea simulării în curs: dispozitive cu tensiune, curent și putere, potențiale și schimbările de stare de până acum
 The table a pane of a plugin shows of the open project (the panes: plugins)	Tabelul pe care un panou al unui plugin îl arată despre proiectul deschis (panourile: plugins)
@@ -320,6 +325,7 @@ Unknown format {}: give oec, oecp or oecz	Format necunoscut {}: indicați oec, o
 Unknown letter code scheme: {}	Schemă de coduri de litere necunoscută: {}
 Unknown pane: {}	Panou necunoscut: {}
 Unknown plugin: {}	Plugin necunoscut: {}
+Unknown role: {}	Rol necunoscut: {}
 Unknown structure template: {}	Șablon de structură necunoscut: {}
 Unknown template {}: give a built-in one ({}) or a project file	Șablon necunoscut {}: indicați unul integrat ({}) sau un fișier de proiect
 Unknown {}: {} (possible: {})	{} necunoscut: {} (posibil: {})
@@ -362,6 +368,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user sau group
 user, workstation or company	user, workstation sau company
 wire {} on page {}	conductorul {} pe pagina {}
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} este un proiect partajat: linia de comandă nu trimite modificări la serverul de proiecte, nimic nu a fost modificat. Modificați-l în editor
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} este o arhivă și rămâne neschimbată: salvați proiectul ca fișier de proiect (save_project --path <file>.oec) sau convertiți arhiva (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} este o arhivă: indicați o cale pentru a salva proiectul ca fișier de proiect
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{} are formatul de fișier mai vechi {} și nu este scris: convertiți-l mai întâi la formatul {} cu convert_project (originalul se păstrează alături)

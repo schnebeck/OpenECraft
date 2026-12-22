@@ -123,6 +123,13 @@ impl PropRows {
         self.rows.keys().filter(|k| pick(k.1)).count()
     }
 
+    /// The number of rows of each property `pick` takes, in one scan.
+    pub fn counts(&self, pick: impl Fn(PropId) -> bool) -> BTreeMap<PropId, usize> {
+        let mut out = BTreeMap::new();
+        self.rows.keys().filter(|k| pick(k.1)).for_each(|k| *out.entry(k.1).or_default() += 1);
+        out
+    }
+
     /// Whether a row has a property `pick` takes.
     pub fn any_prop(&self, pick: impl Fn(PropId) -> bool) -> bool {
         self.rows.keys().any(|k| pick(k.1))
@@ -145,6 +152,13 @@ impl PropRows {
         self.stray.clear();
         self.rows.retain(|k, c| !matches!(c, Cell::Raw(_)) && known(k.1));
         before - self.len()
+    }
+
+    /// Removes the rows of the properties `pick` takes. Returns how many.
+    pub fn remove_props(&mut self, pick: impl Fn(PropId) -> bool) -> usize {
+        let before = self.rows.len();
+        self.rows.retain(|k, _| !pick(k.1));
+        before - self.rows.len()
     }
 
     /// Removes the rows of objects `live` does not hold, except those of properties

@@ -95,6 +95,7 @@ fn with_every_kind() -> Project {
     with_revision_styles(&mut prj);
     with_interchange(&mut prj);
     with_index_schemes(&mut prj);
+    with_segment_definitions(&mut prj);
     prj.normalize();
     prj.sync_library_ids(&Project::default());
     prj
@@ -183,6 +184,14 @@ fn with_index_schemes(prj: &mut Project) {
     let counter = |characters: &str, width| Element::Counter { characters: characters.into(), width, filler: String::new() };
     prj.revision_marking.index_schemes.push(IndexScheme { name: "AKS".into(), elements: vec![counter("AKS", 0)], ..IndexScheme::default() });
     prj.revision_marking.index_schemes.push(IndexScheme { name: "Numbers".into(), elements: vec![Element::Separator { text: "Rev. ".into() }, counter("", 2)], ..IndexScheme::default() });
+}
+
+/// Gives `prj` two segment definitions, the kind of folder layout 24 (roadmap 2.28), one nesting the other.
+fn with_segment_definitions(prj: &mut Project) {
+    use crate::model::preplanning::{DefinitionChild, PlanningKind, SegmentDefinition};
+    let child = DefinitionChild { key: "segment.2".into(), count: 2, sort_key: String::new() };
+    prj.preplanning.definitions.push(SegmentDefinition { key: "segment.1".into(), name: "Line".into(), kind: PlanningKind::Segment, children: vec![child], user_defined: true, ..Default::default() });
+    prj.preplanning.definitions.push(SegmentDefinition { key: "segment.2".into(), name: "-M".into(), kind: PlanningKind::Function, user_defined: true, ..Default::default() });
 }
 
 /// `with_every_kind` choosing its revision style "Red wires" by its ID.
@@ -969,7 +978,7 @@ fn the_files_of_layout_19_hold_the_import_schemes_and_export_profiles_in_the_int
     assert_eq!(integration["import_schemes"].as_array().map(Vec::len), Some(2));
     assert_eq!(integration["export_profiles"].as_array().map(Vec::len), Some(1));
     // Read back: the project as it was, without IDs of its own for the schemes and profiles (nor for
-    // the numbering schemes of the revision index, files from layout 22).
+    // the numbering schemes of the revision index, files from layout 22, and the segment definitions, from 24).
     let mut back: Files = old.iter().filter(|(p, _)| !is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
     restore(&mut back, &library_of(&old)).unwrap();
     let read = storage::join(&back).unwrap().0;
@@ -977,6 +986,7 @@ fn the_files_of_layout_19_hold_the_import_schemes_and_export_profiles_in_the_int
     without.library_ids.remove("import_scheme");
     without.library_ids.remove("export_profile");
     without.library_ids.remove("revision_index_scheme");
+    without.library_ids.remove("segment_definition");
     assert!(read == without);
     // The next save moves them into files of their own, with the IDs derived from their names.
     let mut new = storage::split(&read).unwrap();
@@ -1096,6 +1106,7 @@ fn the_files_of_layout_10_hold_the_labeling_schemes_in_the_marking_settings() {
     without.library_ids.remove("import_scheme");
     without.library_ids.remove("export_profile");
     without.library_ids.remove("revision_index_scheme");
+    without.library_ids.remove("segment_definition");
     assert!(read == without);
     let mut new = storage::split(&read).unwrap();
     extract(&mut new).unwrap();
@@ -1502,75 +1513,6 @@ fn a_dictionary_taken_from_the_library_keeps_only_the_machine_marks_of_translati
     assert_eq!(prj.languages.machine, BTreeMap::from([("Motor".to_string(), BTreeSet::from(["fr".to_string()]))]), "the replaced and the dropped translations lose their marks");
 }
 
-/// The library files of the shipped symbols (roadmap 3.32), written from the Rust tables:
-/// `UPDATE_GOLDEN=1` writes them. A file keeps the ID it was written with; a file of a symbol
-/// the tables do not have (one contributed as a file) is left as it is, and its order file
-/// lists it after the symbols of the tables.
-#[test]
-fn the_shipped_symbols_are_the_tables_as_canonical_library_files() {
-    use crate::symbols::tables;
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../openecraft-model/library");
-    let written_id = |path: &std::path::Path| -> Option<String> {
-        let text = std::fs::read_to_string(path).ok()?;
-        serde_json::from_str::<Value>(&text).ok()?.get("id")?.as_str().map(str::to_string)
-    };
-    let mut want: BTreeMap<std::path::PathBuf, Vec<u8>> = BTreeMap::new();
-    let mut orders: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-    for (standard, key, def) in tables::files() {
-        let stem = stem_of(key);
-        let path = root.join(standard).join("symbol").join(format!("{stem}.json"));
-        // The IDs of `iec` and `general` are those a project file of the key gets; another standard's
-        // drawing of a key has an ID of its own, derived from the key of the tables (`nfpa_no`), so
-        // that it stays when the drawing moves to the IEC key.
-        let derived = if matches!(standard, "iec" | "general") { Project::derived_library_id("symbol", key) } else { Project::derived_standard_library_id(standard, "symbol", def.key) };
-        let id = written_id(&path).unwrap_or(derived);
-        let mut item = tables::item(&def);
-        item.key = key.into();
-        item.function_kind = crate::parts::kind_by_key(def.key).or(item.function_kind);
-        item.class = crate::letter_codes::class_by_key(&def).unwrap_or_default().to_string();
-        let envelope = Envelope { format: VERSION, id, kind: "symbol".into(), standard: standard.into(), key: key.into(), name: def.name.into(), item };
-        want.insert(path, crate::model::split_form(|| canonical(&envelope)).unwrap());
-        orders.entry(standard).or_default().push(stem);
-    }
-    for (standard, mut stems) in orders {
-        let path = root.join(standard).join("symbol.order.json");
-        let listed: Vec<String> = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        let extra: Vec<String> = listed.into_iter().filter(|s| !stems.contains(s) && root.join(standard).join("symbol").join(format!("{s}.json")).is_file()).collect();
-        stems.extend(extra);
-        want.insert(path, order_file(&stems).unwrap());
-    }
-    if std::env::var_os("UPDATE_GOLDEN").is_some() {
-        for (path, bytes) in &want {
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            if std::fs::read(path).ok().as_ref() != Some(bytes) {
-                std::fs::write(path, bytes).unwrap();
-            }
-        }
-    }
-    let mut problems = Vec::new();
-    for (path, bytes) in &want {
-        match std::fs::read(path) {
-            Ok(got) if got == *bytes => {}
-            Ok(_) => problems.push(format!("{} differs from the tables or is not canonical", path.display())),
-            Err(_) => problems.push(format!("{} is missing", path.display())),
-        }
-    }
-    assert!(problems.is_empty(), "the shipped symbol files (UPDATE_GOLDEN=1 writes them):\n{}", problems.join("\n"));
-}
-
-/// The kind and the class a shipped symbol names are those of the key tables.
-#[test]
-fn the_shipped_symbols_name_the_function_kind_and_class_of_the_tables() {
-    use crate::symbols::tables;
-    for def in tables::reference() {
-        let shipped = crate::symbols::builtin(def.key).unwrap();
-        let kind = crate::parts::kind_by_key(def.key).or_else(|| crate::symbols::iec::kind(def.key));
-        assert_eq!(crate::parts::kind_of_symbol(def.key), kind, "function kind of {}", def.key);
-        assert_eq!(crate::letter_codes::class_of_symbol(shipped), crate::letter_codes::class_by_key(def), "class of {}", def.key);
-        assert_eq!(crate::symbols::latching(def.key), tables::latching_by_key(def.key), "latching of {}", def.key);
-    }
-}
-
 #[test]
 fn a_symbol_file_of_a_project_reads_as_a_shipped_symbol() {
     let mut prj = Project::default();
@@ -1594,7 +1536,7 @@ fn project_with_a_lamp() -> Project {
 
 /// The shipped symbol file of the symbol `key` of `prj`, as the editor and the command line save it.
 fn ship(prj: &Project, key: &str, standard: &str, shipped_key: Option<&str>, category: Option<crate::symbols::Category>) -> Result<(String, Vec<u8>), String> {
-    shipped_symbol_file(&crate::symlib::shipped_symbol(prj, key, shipped_key, category, None)?, standard)
+    shipped_symbol_file(&crate::symlib::shipped_symbol(prj, key, shipped_key, standard, category, None)?, standard)
 }
 
 #[test]
@@ -1640,7 +1582,10 @@ fn a_shipped_symbol_file_of_another_standard_has_its_id_and_category() {
 fn a_symbol_is_not_saved_as_a_shipped_file_under_a_taken_or_bad_key() {
     let mut prj = project_with_a_lamp();
     assert!(ship(&prj, "user:other", "general", None, None).is_err(), "not in the project");
-    assert!(ship(&prj, "user:acme_lamp", "general", Some("lamp"), None).is_err(), "a shipped key");
+    let taken = ship(&prj, "user:acme_lamp", "iec", Some("lamp"), Some(crate::symbols::Category::Loads)).unwrap_err();
+    assert!(taken.contains("iec") && taken.contains("lamp"), "a key of the standard: {taken}");
+    assert!(ship(&prj, "user:acme_lamp", "nfpa", Some("nfpa_no"), Some(crate::symbols::Category::Nfpa)).is_err(), "an old key of NFPA");
+    assert!(ship(&prj, "user:acme_lamp", "ch", Some("gb_coil_km"), Some(crate::symbols::Category::Ch)).is_err(), "an old key of a national set");
     assert!(ship(&prj, "user:acme_lamp", "general", Some("user:lamp"), None).is_err(), "a key of a user symbol");
     assert!(ship(&prj, "user:acme_lamp", "IEC", None, Some(crate::symbols::Category::Loads)).is_err(), "no standard");
     assert!(ship(&prj, "user:acme_lamp", "general", None, None).is_err(), "the category of the symbols of a project");
@@ -1651,6 +1596,64 @@ fn a_symbol_is_not_saved_as_a_shipped_file_under_a_taken_or_bad_key() {
     prj.symbols[0].pins.clear();
     assert!(ship(&prj, "user:acme_lamp", "general", None, Some(crate::symbols::Category::Loads)).is_err(), "a symbol with problems");
     assert_eq!(crate::symlib::shipped_key_of("user:ACME Lamp-2"), "acme_lamp_2");
+}
+
+/// A key a shipped symbol has in other standards is saved as another drawing of it (3.32 PR 5): with its connection
+/// points, its function kind and its class; a standard that draws the key already refuses it.
+#[test]
+fn a_symbol_is_saved_as_another_drawing_of_a_key_of_other_standards() {
+    let mut prj = Project::default();
+    let coil = crate::symlib::from_def(crate::symbols::builtin("coil").unwrap(), &[]);
+    prj.symbols.push(crate::symlib::UserSymbol { key: "user:coil".into(), name: "Relay coil (CH)".into(), based_on: "coil".into(), class: String::new(), function_kind: None, ..coil });
+    let (path, bytes) = ship(&prj, "user:coil", "ch", None, Some(crate::symbols::Category::Ch)).unwrap();
+    assert!(path.starts_with("ch/symbol/coil~"), "{path}");
+    let envelope: Envelope<Value> = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!((envelope.standard.as_str(), envelope.key.as_str()), ("ch", "coil"));
+    assert_eq!(envelope.id, Project::derived_standard_library_id("ch", "symbol", "coil"));
+    let (_, item) = crate::symbols::read_file(std::str::from_utf8(&bytes).unwrap()).unwrap();
+    assert_eq!((item.function_kind, item.class.as_str()), (Some(crate::parts::FnKind::Coil), "relay"), "those of the key");
+    // IEC beside General: not the ID of the General file, which a project file of the key has.
+    let black_box = crate::symbols::library().iter().find(|d| crate::symbols::standards_of(d.key) == ["general"] && !d.pins.is_empty()).expect("a symbol of General alone");
+    let general = crate::symlib::from_def(black_box, &[]);
+    prj.symbols.push(crate::symlib::UserSymbol { key: format!("user:{}", black_box.key), name: "IEC drawing".into(), ..general });
+    let (path, iec) = ship(&prj, &format!("user:{}", black_box.key), "iec", None, Some(black_box.category)).unwrap();
+    assert!(path.starts_with(&format!("iec/symbol/{}~", black_box.key)), "{path}");
+    let envelope: Envelope<Value> = serde_json::from_slice(&iec).unwrap();
+    assert_eq!(envelope.id, Project::derived_standard_library_id("iec", "symbol", black_box.key));
+    assert_ne!(envelope.id, Project::derived_library_id("symbol", black_box.key));
+    prj.symbols.pop();
+    // Standards that draw the key, and General, which holds the keys no other standard draws.
+    for standard in ["iec", "nfpa", "general"] {
+        let error = ship(&prj, "user:coil", standard, None, Some(crate::symbols::Category::Coils)).unwrap_err();
+        assert!(error.to_lowercase().contains(standard) && error.contains("coil"), "{standard}: {error}");
+    }
+    let term = crate::symlib::from_def(crate::symbols::builtin("term").unwrap(), &[]);
+    prj.symbols.push(crate::symlib::UserSymbol { key: "user:term".into(), name: "Terminal".into(), ..term });
+    assert!(ship(&prj, "user:term", "ch", None, Some(crate::symbols::Category::Ch)).is_err(), "ch draws term");
+    assert!(ship(&prj, "user:term", "nfpa", None, Some(crate::symbols::Category::Nfpa)).is_ok());
+    // Another function kind, or other connection points, would change the projects that switch their standard.
+    let error = crate::symlib::shipped_symbol(&prj, "user:coil", None, "ch", Some(crate::symbols::Category::Ch), Some(crate::parts::FnKind::Signal)).unwrap_err();
+    assert!(error.contains("Coil") && error.contains("Signal"), "{error}");
+    prj.symbols[0].pins[0].label = "X1".into();
+    assert!(ship(&prj, "user:coil", "ch", None, Some(crate::symbols::Category::Ch)).unwrap_err().contains("connection points"));
+    prj.symbols[0].pins[0].label = crate::symbols::builtin("coil").unwrap().pins[0].label.into();
+    prj.symbols[0].pins[0].pos.x += 1.0;
+    assert!(ship(&prj, "user:coil", "ch", None, Some(crate::symbols::Category::Ch)).is_err(), "a connection point moved");
+}
+
+/// Another drawing of a 4-pole main switch keeps its function kind: the shipped file names it as a 3-pole one, the
+/// connection points make it a 4-pole one, and either is the kind of the key.
+#[test]
+fn another_drawing_of_a_four_pole_main_switch_is_not_refused_for_its_function_kind() {
+    let mut prj = Project::default();
+    let isol4 = crate::symlib::from_def(crate::symbols::builtin("isol4").unwrap(), &[]);
+    prj.symbols.push(crate::symlib::UserSymbol { key: "user:isol4".into(), name: "Main switch (CH)".into(), based_on: "isol4".into(), class: String::new(), function_kind: None, ..isol4 });
+    let shipped = crate::symbols::iec_kind("isol4");
+    for given in [None, Some(crate::parts::FnKind::Disconnector3), Some(crate::parts::FnKind::Disconnector4)] {
+        let symbol = crate::symlib::shipped_symbol(&prj, "user:isol4", None, "ch", Some(crate::symbols::Category::Ch), given).unwrap_or_else(|e| panic!("{given:?}: {e}"));
+        assert_eq!(symbol.function_kind, shipped, "{given:?}");
+    }
+    assert!(crate::symlib::shipped_symbol(&prj, "user:isol4", None, "ch", Some(crate::symbols::Category::Ch), Some(crate::parts::FnKind::Coil)).is_err());
 }
 
 /// Every file of the shipped symbols, those contributed as files included: canonical, of the kind
@@ -1692,10 +1695,57 @@ fn every_shipped_symbol_file_is_canonical_and_named_by_its_key() {
 #[test]
 fn the_nfpa_drawings_under_iec_keys_keep_the_ids_of_their_old_keys() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../openecraft-model/library/nfpa/symbol");
-    for &(old, key) in crate::symbols::national::NFPA {
+    let twins: Vec<_> = crate::symbols::aliases().iter().filter(|a| a.standard == "nfpa").collect();
+    assert_eq!(twins.len(), 19);
+    for &&crate::symbols::Alias { alias: old, key, .. } in &twins {
         let bytes = std::fs::read(root.join(format!("{}.json", stem_of(key)))).unwrap_or_else(|e| panic!("{key}: {e}"));
         let envelope: Envelope<Value> = serde_json::from_slice(&bytes).unwrap();
         assert_eq!((envelope.key.as_str(), envelope.id), (key, Project::derived_standard_library_id("nfpa", "symbol", old)), "{old}");
         assert!(!root.join(format!("{}.json", stem_of(old))).exists(), "{old} has one file only");
     }
+}
+
+#[test]
+fn a_segment_definition_is_a_file_of_its_own_that_leaves_the_preplanning() {
+    let prj = with_every_kind();
+    let mut files = storage::split(&prj).unwrap();
+    extract(&mut files).unwrap();
+    for (key, holds) in [("segment.1", "\"Line\""), ("segment.2", "\"-M\"")] {
+        let envelope: Envelope = serde_json::from_slice(&files[&item_path("segment_definition", key)]).unwrap();
+        assert_eq!((envelope.kind.as_str(), envelope.key.as_str()), ("segment_definition", key));
+        assert_eq!(envelope.id, prj.library_id("segment_definition", key));
+        assert!(envelope.item.get().contains(holds), "{}", envelope.item.get());
+    }
+    let record = String::from_utf8_lossy(&files["data/preplanning.json"]).to_string();
+    assert!(!record.contains("segment.1"), "{record}");
+    let mut back: Files = files.iter().filter(|(p, _)| !is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    restore(&mut back, &library_of(&files)).unwrap();
+    let read = storage::join(&back).unwrap().0;
+    assert_eq!(read.preplanning, prj.preplanning);
+    assert_eq!(read.library_ids["segment_definition"], prj.library_ids["segment_definition"]);
+}
+
+/// The item numbers of a symbol and a function definition are part of their library files, and
+/// the project folder names the format that keeps them.
+#[test]
+fn item_numbers_are_kept_in_the_files_of_their_items() {
+    let mut prj = project_with_a_lamp();
+    prj.symbols[0].number = "1.50.10.10.2.10.1.A".into();
+    prj.property_db.functions.push(crate::model::functions::FunctionDef { key: "user.own".into(), name: "Own".into(), symbol: "user:acme_lamp".into(), number: "1.50.10.10.2.990".into(), ..Default::default() });
+    prj.sync_device_ids();
+    let mut moved = storage::split(&prj).unwrap();
+    extract(&mut moved).unwrap();
+    let library: Files = moved.iter().filter(|(p, _)| is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    let holds = |kind: &str, number: &str| library.iter().any(|(p, c)| p.contains(&format!("/{kind}/")) && String::from_utf8_lossy(c).contains(number));
+    assert!(holds("symbol", "1.50.10.10.2.10.1.A") && holds("function_definition", "1.50.10.10.2.990"));
+    let mut back: Files = moved.into_iter().filter(|(p, _)| !is_file(p)).collect();
+    restore(&mut back, &library).unwrap();
+    let (read, _) = storage::join(&back).unwrap();
+    assert_eq!(read.symbols[0].number, "1.50.10.10.2.10.1.A");
+    assert_eq!(read.property_db.functions[0].number, "1.50.10.10.2.990");
+    assert_eq!(crate::item_numbers::stored(&read), crate::item_numbers::stored(&prj));
+    assert_eq!(read.file_format(), crate::model::NEWEST_FORMAT);
+    // Shipped symbols have their numbers in a table of their own.
+    let shipped = crate::symlib::shipped_symbol(&prj, "user:acme_lamp", None, "general", Some(crate::symbols::Category::Loads), None).unwrap();
+    assert!(shipped.number.is_empty());
 }

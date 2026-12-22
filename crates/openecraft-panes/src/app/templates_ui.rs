@@ -41,6 +41,8 @@ pub struct Start {
     /// Created by and the date of the new project.
     pub creator: String,
     pub date: String,
+    /// The project takes up the US conventions (`openecraft_core::us::adopt`); off: metric and IEC.
+    pub us: bool,
 }
 
 /// The project to save as a template.

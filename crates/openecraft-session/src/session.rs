@@ -251,6 +251,11 @@ pub struct Session {
     index_db: openecraft_core::index::IndexDb,
     /// The revision and the count of writes the index was built at.
     index_rev: u64,
+    /// The values of the block properties kept between edits.
+    block_values: std::cell::RefCell<openecraft_core::block_format::queries::BlockValues>,
+    /// The generation of the project and the stamp of the settings of this computer the block
+    /// values were synced at.
+    block_values_gen: std::cell::Cell<Option<(u64, u64)>>,
     /// The views asked for, kept to be updated when asked again ([`Session::view`]).
     views: crate::views::Views,
     /// What the event handlers of the plugins were last told of.
@@ -444,6 +449,9 @@ pub struct Session {
     /// Edits taken back, with their reason, to be shown once: they changed a protected object or device (roadmap 2.36),
     /// or their ops did not fit the committed project.
     pub refused: Vec<String>,
+    /// The rights of the user on the project (roadmap 4.11): direct edits are checked against them when committed, as
+    /// the commands of `Plugins` (which hold the same rights) are; the default allows everything.
+    pub rights: openecraft_core::collab::Rights,
     /// The device probed in the views (schematic, layout, 3D, bill of materials, PLC).
     pub probe: openecraft_core::cross_select::probe::Probe,
     /// What the last look at the library folder saw ([`Session::poll_library`]).
@@ -627,6 +635,8 @@ impl Session {
             index: Index::default(),
             index_db: Default::default(),
             index_rev: 0,
+            block_values: Default::default(),
+            block_values_gen: Default::default(),
             views: Default::default(),
             told,
             telling: Slots::default(),
@@ -702,6 +712,7 @@ impl Session {
             parts_narrowing: None,
             structure_kept: Vec::new(),
             refused: Vec::new(),
+            rights: Default::default(),
             probe: Default::default(),
             library_watch: Default::default(),
         }
@@ -759,6 +770,7 @@ impl Session {
         self.page = first_schematic(&self.prj);
         // A new revision, so that the analysis and the index are built again.
         self.restart_history("replace_project");
+        self.resume_history();
         // The folder holds the replacement: no line of the journal.
         self.journaled = self.history.log().entries().last().map_or(0, |e| e.seq);
         self.committed_writes = self.prj.writes();
@@ -804,6 +816,14 @@ impl Session {
         self.history.replace(&self.prj, command);
         self.writer.log_restarted();
         self.told = Told::at(&self.history);
+    }
+
+    /// The undo steps of this client in earlier sessions of its project folder, from the history and
+    /// the journal there (roadmap 3.15, D-R4): undo goes on across a reopen or a takeover.
+    fn resume_history(&mut self) {
+        let Some(dir) = self.stored.as_ref().and(self.stored_at.as_deref()).and_then(std::path::Path::parent) else { return };
+        let past = openecraft_core::store::journal_history::past(&*self.file_system(), dir, self.prj.client, self.history.client);
+        self.history.resume(past);
     }
 
     /// The 3D routing of the project as it is now is searched elsewhere (the worker
@@ -1005,6 +1025,9 @@ impl Session {
         self.journal = None;
         let open = if self.fs.is_some() { Journal::open_inline } else { Journal::open };
         self.journal = manifest.as_deref().and_then(|m| m.parent()).and_then(|dir| open(self.file_system(), dir, self.prj.client).ok());
+        if let Some(j) = &mut self.journal {
+            j.set_author(&self.writer.author);
+        }
         self.stored_at = manifest;
         self.journaled = self.history.log().entries().last().map_or(0, |e| e.seq);
         self.folded_rev = None;
@@ -1921,8 +1944,12 @@ impl Session {
             kept
         };
         let placed = || touched.then(|| openecraft_core::placements::refused(self.history.committed(), &self.prj)).flatten();
+        let rights = || {
+            let function = openecraft_api::builtin::right(command).and_then(|r| self.rights.function(r).err());
+            function.or_else(|| self.rights.refused(self.history.committed(), &self.prj))
+        };
         let prevented = || openecraft_api::prevent::prevented(&self.prevent_checks, self.history.committed(), &self.prj);
-        if let Some(reason) = openecraft_core::model::protection::refused(self.history.committed(), &self.prj, command).or_else(placed).or_else(prevented) {
+        if let Some(reason) = openecraft_core::model::protection::refused(self.history.committed(), &self.prj, command).or_else(placed).or_else(rights).or_else(prevented) {
             self.drop_open();
             return Err(reason);
         }
@@ -1950,10 +1977,13 @@ impl Session {
         self.history.follow_limit();
     }
 
-    /// The next revision lines name the identity set now ([`default_author`]): after the
-    /// settings of this computer changed.
+    /// The next revision lines and journal lines name the identity set now ([`default_author`]):
+    /// after the settings of this computer changed.
     pub fn follow_author(&mut self) {
         self.writer.author = default_author();
+        if let Some(j) = &mut self.journal {
+            j.set_author(&self.writer.author);
+        }
     }
 
     /// Takes the edit still open back: the project as last committed.
@@ -1999,13 +2029,15 @@ impl Session {
     /// chose: the groups it shows and the rows they index. Its rows are kept and brought up to date
     /// here, not when the project changes: a view no pane shows costs nothing. The index is built
     /// first if a committed change has not reached it ([`Session::refresh`]); a view of the analysis
-    /// (the numbering units) reads the analysis of the moment and is built again once per analysis.
+    /// (the numbering units) reads the analysis of the moment and is built again once per analysis;
+    /// a view of the messages when they changed.
     pub fn view(&mut self, plugins: &Plugins, name: &str, params: &openecraft_view::ViewParams) -> Result<(openecraft_view::TreeNode, &openecraft_view::ViewRows), String> {
         self.refresh_index(false);
         let def = plugins.view_of(&self.prj, name).ok_or_else(|| openecraft_i18n::tr_fmt!("Unknown view: {}", name).to_string())?;
         let open = openecraft_core::changes::ChangeSet::of_ops(&self.prj.open);
         let history = &self.history;
-        let rows = self.views.rows(&self.prj, &self.index, &self.analysis, def.clone(), history.rev, |rev| history.changes_since(rev), open)?;
+        let checks = || plugins.checks().map(|c| (c.name.clone(), openecraft_api::params::text(&c.title).to_string())).collect();
+        let rows = self.views.rows(&self.prj, &self.index, &self.analysis, checks, def.clone(), history.rev, |rev| history.changes_since(rev), open)?;
         let tree = openecraft_view::tree(&self.prj, &def, rows, params)?;
         Ok((tree, rows))
     }
@@ -2791,6 +2823,32 @@ impl Session {
     /// The query databases of the analysis, for counters.
     pub fn queries(&self) -> &QueryDb {
         &self.cache
+    }
+
+    /// The value of a property as `properties::get` gives it; a block property is computed again
+    /// only when something its format read changed since it was last asked for (roadmap 2.7 PR 7).
+    pub fn block_value(&self, obj: &openecraft_core::properties::Object, key: &str) -> String {
+        self.values().get(obj, key)
+    }
+
+    /// The values of the project as the front ends read them: block properties kept between
+    /// edits ([`Session::block_value`]), synced with the project first and when a setting of this
+    /// computer changed, which a format may show (`settings::stamp`, as the reports).
+    /// A changed language is seen by `BlockValues::get` itself.
+    pub fn values(&self) -> openecraft_core::block_format::queries::Reader<'_> {
+        let generation = (self.prj.generation(), openecraft_core::settings::stamp());
+        if self.block_values_gen.get() != Some(generation) {
+            if let Ok(mut values) = self.block_values.try_borrow_mut() {
+                values.sync(&self.prj);
+                self.block_values_gen.set(Some(generation));
+            }
+        }
+        openecraft_core::block_format::queries::Reader::kept(&self.prj, &self.block_values)
+    }
+
+    /// The block properties computed by [`Session::block_value`] since the project was opened.
+    pub fn block_values_computed(&self) -> usize {
+        self.block_values.borrow().computed()
     }
 
     /// Where the analysis of the project just opened is while it is built in the

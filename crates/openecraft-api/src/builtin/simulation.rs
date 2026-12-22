@@ -5,29 +5,35 @@
 //! the host.
 
 use super::{add_ctx_commands, info, CtxSpec};
-use crate::params::{optional, param, Args, Kind, Param};
+use crate::params::{optional, optional_values, param, Args, Kind, Param};
 use crate::{Info, Plugin, Registry};
 use openecraft_core::analysis::Analysis;
-use openecraft_core::ext::Export;
+use openecraft_core::ext::{Export, PlcBackend, PlcKind, PlcLinkFn};
 use openecraft_core::model::simulation::{Motion, Scenario, Step};
 use openecraft_core::model::Project;
 use openecraft_core::netlist::Netlist;
 use openecraft_core::simulation::models::{self, Model};
-use openecraft_core::simulation::scenario::{self, Failure, Played};
+use openecraft_core::simulation::plc::{Mode, PlcError, PlcLink, PlcProgram, PlcSetup, StProgram};
+use openecraft_core::simulation::scenario::{self, Failure, Outcome, Played};
 use openecraft_core::simulation::trace::Recorder;
 use openecraft_core::simulation::{motion, reports, snapshot, Circuit, Drive, Run};
-use openecraft_i18n::{tr_const, tr_fmt};
-use serde_json::{json, Value};
+use openecraft_i18n::{tr, tr_const, tr_fmt};
+use serde_json::{json, Map, Value};
 use std::sync::{Arc, RwLock};
 
 /// The device models of the enabled plugins of a host, kept current by `Plugins`.
 pub type Models = Arc<RwLock<ModelSet>>;
 
 /// The models a host set and how often it set them: the generation is the identity of the models for the queries.
+/// Beside them the PLCs of the plugins, and whether a command may link one outside the simulation.
 #[derive(Default)]
 pub struct ModelSet {
     pub generation: u64,
     pub list: Vec<Model>,
+    pub plc_backends: Vec<PlcBackend>,
+    /// The PLCs outside the simulation `simulate` may link (`*`: all): the command line's; the editor runs those
+    /// beside its window instead, never in a command.
+    pub links: Vec<String>,
 }
 
 impl ModelSet {
@@ -74,6 +80,15 @@ fn report(reg: &mut Registry, models: &Models, name: &str, title: &'static str, 
 pub const STEPS: &str = tr_const!("Steps separated by ; or line breaks: press <tag>, release <tag>, set <tag> on|off, wait <seconds>, expect <tag> on|off|works|idle, expect <tag> voltage|current|power >|< <value>; for a variable of the PLC (name or address) also set <variable> on|off|<number>, free <variable>, expect <variable> on|off, expect <variable> =|>|< <number>; fault <tag> short|open|earth, repair <tag>, expect <tag> forward|reverse; for a motion (its name) set <motion> on|off|<percent>, expect <motion> on|off|forward|reverse, expect <motion> =|>|< <percent>");
 
 const SIMULATE: &[Param] = &[optional("scenario", Kind::Str, tr_const!("Name of a scenario of the project to play")), optional("steps", Kind::Str, STEPS)];
+const PLC: &[Param] = &[
+    optional("plc", Kind::Str, tr_const!("The PLC to run with (list_plc_backends): the built-in program of the project, or a PLC outside the simulation through a PLC gateway of a plugin")),
+    optional("plc_args", Kind::Object, tr_const!("The settings of the PLC (list_plc_backends), e.g. its AMS Net ID")),
+    optional_values("plc_mode", tr_const!("How a PLC outside the simulation keeps time: lockstep (each cycle of the simulation is one of the PLC; the default) or free (it runs on its own clock, the simulation follows the clock of the computer)"), &["lockstep", "free"]),
+    optional("all_scenarios", Kind::Bool, tr_const!("Plays every scenario of the project; passed is false when one fails")),
+];
+
+/// The name of the built-in PLC backend: the program of the project in Structured Text.
+pub const STRUCTURED_TEXT: &str = "structured_text";
 const PAGE: Param = param("page", Kind::Str, tr_const!("Page name as shown by list_pages"));
 const PAGES: Param = optional("pages", Kind::Str, tr_const!("Pages: names and ranges, e.g. 1-3, 5 (default: all pages)"));
 
@@ -86,14 +101,18 @@ impl Plugin for Simulation {
         for model in models::builtin() {
             reg.device_model(model);
         }
+        reg.plc_backend(structured_text());
         add_ctx_commands(reg, CTX_COMMANDS)?;
         let m = self.models.clone();
         reg.command_ctx(
             "simulate",
             tr_const!("Simulates the circuits of the project: plays a scenario or steps on the circuit at rest and returns what the expectations found and the state after the last step (devices with voltage, current and power, potentials, events)"),
-            SIMULATE.to_vec(),
-            move |c, a| simulate(c.project(), a, &current(&m)),
+            [SIMULATE, PLC].concat(),
+            move |c, a| simulate(c.project(), a, &m),
         );
+        let m = self.models.clone();
+        reg.command_ctx("list_plc_backends", tr_const!("Lists the PLCs the simulation can run with: the built-in program and the PLC gateways of plugins, with their settings"), vec![], move |_, _| Ok(plc_backends_json(&m)));
+        reg.without_project();
         let m = self.models.clone();
         reg.command_ctx("list_simulation_devices", tr_const!("Lists the devices of the simulated circuit: what moves them, whether they can be operated by hand, and the values assumed without data"), vec![], move |c, _| {
             Ok(devices(&circuit(c.project(), &current(&m))))
@@ -266,10 +285,10 @@ fn set_motion(prj: &mut Project, a: &Args) -> Result<Value, String> {
         list.len() - 1
     });
     if let Some(tags) = a.str("forward") {
-        list[i].forward = motion::tags(tags);
+        openecraft_core::model::device_ref::set_texts(&mut list[i].forward, motion::tags(tags));
     }
     if let Some(tags) = a.str("back") {
-        list[i].back = motion::tags(tags);
+        openecraft_core::model::device_ref::set_texts(&mut list[i].back, motion::tags(tags));
     }
     if let Some(returns) = a.value("returns").and_then(Value::as_bool) {
         list[i].returns = returns;
@@ -375,10 +394,125 @@ pub fn circuit(prj: &Project, models: &[Model]) -> Circuit {
     Circuit::build_with(prj, &Netlist::build(prj, true), models)
 }
 
-fn simulate(prj: &Project, a: &Args, models: &[Model]) -> Result<Value, String> {
+fn simulate(prj: &Project, a: &Args, m: &Models) -> Result<Value, String> {
+    let models = current(m);
+    let plc = PlcChoice::of(m, a)?;
+    if a.flag("all_scenarios") {
+        let mut passed = true;
+        let mut list = Vec::new();
+        for s in &prj.simulation.scenarios {
+            let (outcome, missing) = play(circuit(prj, &models), &s.steps, plc.as_ref())?;
+            let ok = outcome.passed() && outcome.run.plc().error().is_none();
+            passed &= ok;
+            list.push(json!({ "name": s.name, "passed": ok, "steps": steps_json(&s.steps, &outcome.steps), "plc": linked_plc_json(&outcome.run, &missing) }));
+        }
+        return Ok(json!({ "passed": passed, "scenarios": list }));
+    }
     let steps = steps_of(prj, a)?;
-    let outcome = scenario::play(circuit(prj, models), &steps);
-    Ok(json!({ "passed": outcome.passed(), "steps": steps_json(&steps, &outcome.steps), "state": state_json(&outcome.run) }))
+    let (outcome, missing) = play(circuit(prj, &models), &steps, plc.as_ref())?;
+    let mut v = json!({ "passed": outcome.passed(), "steps": steps_json(&steps, &outcome.steps), "state": state_json(&outcome.run) });
+    if plc.is_some() {
+        v["passed"] = (outcome.passed() && outcome.run.plc().error().is_none()).into();
+        v["plc"] = linked_plc_json(&outcome.run, &missing);
+    }
+    Ok(v)
+}
+
+/// The PLC `simulate` was asked to run with.
+struct PlcChoice {
+    backend: PlcBackend,
+    args: Map<String, Value>,
+    mode: Mode,
+}
+
+impl PlcChoice {
+    fn of(m: &Models, a: &Args) -> Result<Option<PlcChoice>, String> {
+        let Some(name) = a.str("plc") else { return Ok(None) };
+        let (backend, links) = {
+            let set = m.read().map_err(|_| tr("The plugins could not be read"))?;
+            (set.plc_backends.iter().find(|b| b.name == name).cloned(), set.links.iter().any(|l| l == "*" || l == name))
+        };
+        let backend = backend.ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No PLC named {}", name)))?;
+        if backend.is_link() && !links {
+            return Err(tr_fmt!("The PLC {} is outside the simulation: it runs from the Simulation control of the editor or the command line, not from a command here", name));
+        }
+        let args = a.value("plc_args").and_then(Value::as_object).cloned().unwrap_or_default();
+        crate::params::check(&backend.params, &args)?;
+        let mode = a.str("plc_mode").and_then(Mode::parse).unwrap_or_default();
+        Ok(Some(PlcChoice { backend, args, mode }))
+    }
+}
+
+/// The built-in PLC: the program of the project in Structured Text, run by the simulation.
+pub fn structured_text() -> PlcBackend {
+    let make = |setup: &PlcSetup, _: &Args| -> Result<Option<Box<dyn PlcProgram>>, PlcError> {
+        Ok(StProgram::compile(&setup.points, &setup.program)?.map(|p| Box::new(p) as Box<dyn PlcProgram>))
+    };
+    PlcBackend { name: STRUCTURED_TEXT.into(), title: tr_const!("Built-in program").into(), params: Vec::new(), kind: PlcKind::Program(Arc::new(make)), starts: None }
+}
+
+/// Links a PLC outside the simulation and checks that it keeps time as the setup asks.
+pub fn open_link(open: &PlcLinkFn, setup: &PlcSetup, args: &Map<String, Value>) -> Result<Box<dyn PlcLink>, PlcError> {
+    let link = open(setup, &Args(args))?;
+    if !link.modes().contains(&setup.mode) {
+        let text = match setup.mode {
+            Mode::Lockstep => tr("The PLC cannot run in lockstep with the simulation, only on its own clock"),
+            Mode::Free => tr("The PLC cannot run on its own clock, only in lockstep with the simulation"),
+        };
+        return Err(PlcError::new(text));
+    }
+    Ok(link)
+}
+
+/// Plays the steps with the PLC asked for, the program of the project without; the names the PLC does not know.
+fn play(circuit: Circuit, steps: &[Step], plc: Option<&PlcChoice>) -> Result<(Outcome, Vec<String>), String> {
+    let Some(plc) = plc else { return Ok((scenario::play(circuit, steps), Vec::new())) };
+    let setup = PlcSetup::of(&circuit, plc.mode);
+    let unlinked = |_: &openecraft_core::simulation::plc::ScanRequest| Err(PlcError::new(tr("No PLC is linked to the simulation")));
+    match &plc.backend.kind {
+        PlcKind::Program(make) => {
+            let run = Run::with_program(circuit, make(&setup, &Args(&plc.args)));
+            Ok((scenario::play_on(run, steps, &mut unlinked.clone(), &mut |_| {}), Vec::new()))
+        }
+        PlcKind::Link(open) => {
+            let mut link = open_link(open.as_ref(), &setup, &plc.args).map_err(|e| e.message)?;
+            let missing = link.missing();
+            let started = std::time::Instant::now();
+            let outcome = scenario::play_on(
+                Run::linked(circuit),
+                steps,
+                &mut |request| {
+                    // A PLC on its own clock gets its cycles when the clock of the computer is there.
+                    if plc.mode == Mode::Free {
+                        let due = started + std::time::Duration::from_secs_f64(request.time.max(0.0));
+                        std::thread::sleep(due.saturating_duration_since(std::time::Instant::now()));
+                    }
+                    link.scan(request)
+                },
+                &mut |_| {},
+            );
+            Ok((outcome, missing))
+        }
+    }
+}
+
+/// What the PLC did: its cycles, the names it does not know and why it stopped.
+fn linked_plc_json(run: &Run, missing: &[String]) -> Value {
+    let plc = run.plc();
+    let mut v = json!({ "cycles": plc.scans(), "missing": missing });
+    if let Some(e) = plc.error() {
+        v["error"] = json!({ "line": e.line, "message": e.message });
+    }
+    v
+}
+
+fn plc_backends_json(m: &Models) -> Value {
+    let list = m.read().map(|set| set.plc_backends.clone()).unwrap_or_default();
+    let list: Vec<Value> = list
+        .iter()
+        .map(|b| json!({ "name": b.name, "title": crate::params::text(&b.title), "kind": if b.is_link() { "link" } else { "program" }, "params": b.params }))
+        .collect();
+    json!({ "plc_backends": list })
 }
 
 /// Four decimals are enough for volts, amperes, watts and seconds.

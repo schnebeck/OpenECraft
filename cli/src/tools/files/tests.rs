@@ -522,3 +522,38 @@ fn check_files_leaves_a_stopped_save_of_a_split_project_as_it_is_and_names_it() 
     assert_eq!(std::fs::read(&journal).unwrap(), content);
     assert_eq!(std::fs::read(dir.join("pages").join("3.json")).unwrap(), page);
 }
+
+#[test]
+fn file_schemas_of_a_project_has_its_own_properties_and_editor_settings() {
+    let dir = temp_dir("files-schemas");
+    let mut s = session();
+    run(&mut s, "new_project", json!({})).unwrap();
+    run(&mut s, "define_property", json!({ "key": "user.max_load", "name": "Max load", "class": "device", "type": "quantity", "unit_group": "power", "unit": "kW" })).unwrap();
+    run(&mut s, "save_project", json!({ "path": dir.join("p.oecproj").to_str().unwrap() })).unwrap();
+    let id = openecraft_core::schema::Schema::of(&OnDisk::named(&dir).unwrap().open().unwrap()).by_name("user.max_load").unwrap().id.to_string();
+
+    let out = run(&mut s, "file_schemas", json!({ "project": dir.to_str().unwrap() })).unwrap();
+    assert_eq!(out["settings"]["written"], true, "{out}");
+    let rows: Value = serde_json::from_slice(&std::fs::read(dir.join(".cache/schemas/data.property_rows.schema.json")).unwrap()).unwrap();
+    let load = &rows["$defs"]["values"]["properties"][&id];
+    assert_eq!(load["title"], "user.max_load");
+    assert_eq!(load["anyOf"][0]["properties"]["group"], json!({ "const": "power" }));
+    assert!(load["description"].as_str().unwrap().contains("kW"), "{load}");
+    let settings: Value = serde_json::from_slice(&std::fs::read(dir.join(".vscode/settings.json")).unwrap()).unwrap();
+    assert!(settings["json.schemas"].as_array().unwrap().iter().any(|s| s["url"] == "./.cache/schemas/page.schema.json"));
+    assert_eq!(std::fs::read(dir.join(".cache/.gitignore")).unwrap(), b"*\n");
+
+    // Settings of the folder's own stay; the project's files still check.
+    std::fs::write(dir.join(".vscode/settings.json"), "{}").unwrap();
+    let out = run(&mut s, "file_schemas", json!({ "project": dir.to_str().unwrap() })).unwrap();
+    assert_eq!(out["settings"]["written"], false);
+    assert_eq!(std::fs::read_to_string(dir.join(".vscode/settings.json")).unwrap(), "{}");
+    run(&mut s, "check_files", json!({ "path": dir.to_str().unwrap() })).unwrap();
+
+    // The schemas of the skill: built-in definitions only.
+    let plain = temp_dir("files-schemas-plain");
+    run(&mut s, "file_schemas", json!({ "path": plain.to_str().unwrap() })).unwrap();
+    let rows: Value = serde_json::from_slice(&std::fs::read(plain.join("data.property_rows.schema.json")).unwrap()).unwrap();
+    assert!(rows["$defs"]["values"]["properties"].get(&id).is_none());
+    assert!(run(&mut s, "file_schemas", json!({})).is_err());
+}

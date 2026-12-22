@@ -213,6 +213,19 @@ const FIXTURES: [(u32, &str); 8] = [
     (7, include_str!("fixtures/format7.oec")),
 ];
 
+/// One fixture per format this version reads without a conversion: from [`FORMAT`] to
+/// [`NEWEST_FORMAT`], the project of `format7.oec` with what each format holds first (a
+/// standard, a region, a keyed accepted message, a property row). `format11.oec` is the
+/// file of 2026.12.20 as the development builds of that format numbered it.
+const CURRENT_FIXTURES: [(FileFormat, &str); 6] = [
+    (FileFormat::counted(8), include_str!("fixtures/format8.oec")),
+    (FileFormat::counted(9), include_str!("fixtures/format9.oec")),
+    (FileFormat::counted(10), include_str!("fixtures/format10.oec")),
+    (FileFormat::counted(11), include_str!("fixtures/format11.oec")),
+    (FileFormat::dated(2026, 12, 20), include_str!("fixtures/format2026.12.20.oec")),
+    (FileFormat::dated(2026, 12, 21), include_str!("fixtures/format2026.12.21.oec")),
+];
+
 /// The project file in an archive of version 1.
 fn archive_of_version_1(text: &str) -> Vec<u8> {
     let mut zip = ZipWriter::new("2026-01-02");
@@ -237,6 +250,26 @@ fn every_old_fixture_upgrades_on_open() {
             assert!(again == prj, "format {from}");
         }
     }
+}
+
+/// The formats from [`FORMAT`] on are this version's own: read without a conversion, kept as
+/// they are (11 as the 2026.12.20 it stands for) and written back the same.
+#[test]
+fn every_current_fixture_opens_without_a_conversion() {
+    for (from, text) in CURRENT_FIXTURES {
+        for bytes in [text.as_bytes().to_vec(), archive_of_version_1(text)] {
+            let (prj, conv) = read_project(&bytes).unwrap_or_else(|e| panic!("format {from}: {e}"));
+            assert_eq!(conv, Conversion { from, steps: Vec::new() }, "format {from}");
+            assert!(!conv.converted() && conv.message().is_none(), "format {from}");
+            let kept = if from == FileFormat::counted(11) { DATED_FORMAT } else { from };
+            assert_eq!((prj.format, prj.file_format()), (kept, kept), "format {from}");
+            let (again, conv) = read_project(prj.to_json().as_bytes()).unwrap();
+            assert_eq!(conv, Conversion { from: kept, steps: Vec::new() });
+            assert!(again == prj, "format {from}");
+        }
+    }
+    assert_eq!(CURRENT_FIXTURES[0].0, FORMAT);
+    assert_eq!(CURRENT_FIXTURES[5].0, NEWEST_FORMAT);
 }
 
 #[test]

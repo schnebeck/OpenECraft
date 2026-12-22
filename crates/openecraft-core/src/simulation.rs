@@ -51,7 +51,7 @@ pub use devices::{Drive, Follow, Path, Shape};
 pub use models::{Declared, Model};
 pub use phasor::Phasor;
 pub use ratings::{Assumed, Assumption};
-pub use run::{Event, Run};
+pub use run::{Advance, Event, Run};
 pub use short::Short;
 
 /// Sets of nodes that are connected.

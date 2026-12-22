@@ -31,6 +31,9 @@ pub(in crate::app) enum Step {
     OpenDefaultLayers(DefaultLayers),
     /// An object replaced by a click, under the name of the click.
     Replace { page: usize, name: &'static str, before: Object, after: Object },
+    /// An object replaced by a suggestion of the dictionaries chosen under its text, the translations of `chosen` the
+    /// project dictionary has not yet going into it in the same step.
+    Suggestion { page: usize, before: Object, after: Object, chosen: openecraft_core::translation::Suggestion },
     /// A new layer with the next free name.
     AddLayer,
     /// The wires of the connection of the point at page row and id take its values again.
@@ -215,6 +218,17 @@ pub(in crate::app) fn drawing_step(session: &mut Session, plugins: &Plugins, ste
         }
         Step::Replace { page, name, before, after } => {
             session.edit_typed(engine::Origin::Editor, name, |prj| Ok(vec![replace(prj, page, before, after)?]))?;
+            Ok(Done::Nothing)
+        }
+        Step::Suggestion { page, before, after, chosen } => {
+            session.edit_typed(engine::Origin::Editor, "take_translation_suggestion", |prj| {
+                let mut ops = vec![replace(prj, page, before, after)?];
+                let mut taken = prj.languages.clone();
+                if openecraft_core::translation::take(&mut taken, &chosen) > 0 {
+                    ops.push(TypedOp::set_field(FieldValue::languages(prj.languages.clone()), FieldValue::languages(taken)));
+                }
+                Ok(ops)
+            })?;
             Ok(Done::Nothing)
         }
         Step::AddLayer => {

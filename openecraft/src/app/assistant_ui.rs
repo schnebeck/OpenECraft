@@ -80,6 +80,13 @@ impl Workspace for Tools<'_> {
         self.0.writer.note_sync(notes);
     }
 
+    fn library_files(&mut self) -> Result<openecraft_core::store::library_watch::LibraryFiles, String> {
+        if self.1 {
+            return Err("The user is editing the project in the editor right now: try apply_library_files again once the edit is done".into());
+        }
+        self.0.check_library(openecraft_core::engine::Origin::Mcp).ok_or_else(|| "The project is not in a project folder on this computer, or an edit is open: its library files cannot be read back now".to_string())
+    }
+
     fn undo(&mut self) -> Result<Value, String> {
         self.settle()?;
         let next = self.0.history.next_undo().map(|t| (t.origin, t.command.clone()));
@@ -869,7 +876,7 @@ impl App {
             openecraft_ui::ui_kit::card(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.radio_value(&mut self.assistant.settings.current, p.id.clone(), "");
-                    ui.add(egui::TextEdit::singleline(&mut p.name).desired_width(200.0));
+                    ui.add(openecraft_ui::ui_kit::text_field(ui, &mut p.name, 200.0));
                     ui.weak(tr(p.kind.title()));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if icons::button(ui, Icon::Delete, tr("Remove")).clicked() {
@@ -894,7 +901,7 @@ impl App {
                                 ui.selectable_value(&mut p.model, m.clone(), m);
                             }
                         });
-                        ui.add(egui::TextEdit::singleline(&mut p.model).desired_width(150.0));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut p.model, 150.0));
                         let loading = self.assistant.models_loading.contains(&p.id);
                         if ui.add_enabled(!loading, egui::Button::new(tr("Load models"))).clicked() {
                             load = Some(p.id.clone());

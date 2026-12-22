@@ -216,11 +216,13 @@ fn a_machine_translation_asked_by_the_command_is_checked_by_the_pane() {
     let ctx = egui::Context::default();
     for (lang, name, error) in [("fr", "", "fr"), ("de", "deepl", "deepl")] {
         st.asked = Some((lang.into(), name.into()));
+        // egui may run the frame more than once (a discarded first pass): the request is taken in the first.
+        let mut errors = Vec::new();
         ctx.run_ui(egui::RawInput::default(), |ui| {
-            let out = languages_pane(&mut session, &mut st, std::slice::from_ref(&translator), ui);
-            assert!(out.errors.iter().any(|e| e.contains(error)), "{:?}", out.errors);
+            errors.extend(languages_pane(&mut session, &mut st, std::slice::from_ref(&translator), ui).errors);
         })
         .drop_without_applying_deltas();
+        assert!(errors.iter().any(|e| e.contains(error)), "{errors:?}");
         assert!(st.asked.is_none() && st.machine.is_none());
     }
 }

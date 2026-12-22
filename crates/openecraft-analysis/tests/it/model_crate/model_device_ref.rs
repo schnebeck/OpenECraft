@@ -510,7 +510,7 @@ fn a_cable_text_that_bypassed_the_setter_is_repaired() {
     assert!(!prj.refs_agree().1);
     let done = openecraft_core::verify::repair(&mut prj);
     assert!(prj.refs_agree().1);
-    assert!(done.iter().any(|d| d == "Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag"), "{done:?}");
+    assert!(done.iter().any(|d| d == "Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag"), "{done:?}");
 }
 
 #[test]
@@ -657,11 +657,11 @@ fn a_snapshot_keeps_its_cable_texts_when_the_project_renames_a_cable() {
 }
 
 /// Text and id of every holder (devices and cables) agree after every step of a random run: cables
-/// typed into wires, cables renamed and added, devices renamed beside them, a text that bypasses
+/// typed into wires and side tables, cables renamed and added, devices renamed beside them, a text that bypasses
 /// the setter, undo and redo; no sync after a rename.
 #[test]
 fn id_and_text_of_cables_agree_after_every_step_of_a_random_run() {
-    let mut prj = cabled_project();
+    let mut prj = side_cabled();
     let mut history = History::new(&prj);
     let mut seed = 7u64;
     let mut next = move || {
@@ -670,7 +670,18 @@ fn id_and_text_of_cables_agree_after_every_step_of_a_random_run() {
     };
     for step in 0..500 {
         let wires: Vec<(usize, usize)> = prj.pages.iter().enumerate().flat_map(|(p, pg)| (0..pg.wires.len()).map(move |w| (p, w))).collect();
-        match next() % 12 {
+        match next() % 13 {
+            12 => {
+                // A cable typed into a bus connection, a field route or a cable accessory.
+                let tags: Vec<String> = prj.cables.iter().map(|c| c.tag.clone()).collect();
+                let tag = if next() % 3 > 0 && !tags.is_empty() { tags[next() % tags.len()].clone() } else { format!("-WS{step}") };
+                match next() % 3 {
+                    0 => prj.plc.connections[0].cable.set(tag),
+                    1 => prj.field.routes[0].cable.set(tag),
+                    _ => prj.field.accessories[0].cable.set(tag),
+                }
+                prj.sync_device_ids();
+            }
             0..=2 => {
                 // A cable typed into a wire: one that exists, or one that does not.
                 let (p, w) = wires[next() % wires.len()];
@@ -1482,4 +1493,907 @@ fn renaming_a_device_reorders_only_the_connections_at_it() {
     openecraft_core::ops::rename_device(&mut prj, "-X1", "-Z9");
     assert_eq!(last(&prj), ["-K1:13", "-Z9:1"]);
     assert!(four_agree(&prj));
+}
+
+// ---- Loops, safety subsystems, change requests and inspection records name their devices by id ----
+
+/// The kind, the text and the bound id of every device the side tables list.
+fn side_holders(prj: &Project) -> Vec<(&'static str, String, Option<u64>)> {
+    let mut v = Vec::new();
+    for t in prj.pct_loops.iter().flat_map(|l| &l.devices) {
+        v.push(("loop", t.to_string(), t.id()));
+    }
+    for s in prj.electrical.safety.iter().flat_map(|f| &f.subsystems) {
+        v.extend(s.devices.iter().map(|t| ("channel", t.to_string(), t.id())));
+        v.extend(s.channel2.iter().map(|t| ("channel2", t.to_string(), t.id())));
+    }
+    for t in prj.review.requests.iter().flat_map(|r| &r.devices) {
+        v.push(("request", t.to_string(), t.id()));
+    }
+    v.extend(prj.inspection.results.iter().map(|r| ("circuit", r.circuit.to_string(), r.circuit.id())));
+    v.extend(prj.inspection.sources.iter().map(|s| ("source", s.device.to_string(), s.device.id())));
+    // Part 2: per-device records.
+    let mut push = |kind: &'static str, t: &DeviceText| v.push((kind, t.to_string(), t.id()));
+    for g in &prj.fluid.groups {
+        push("group", &g.tag);
+        g.members.iter().for_each(|t| push("member", t));
+    }
+    prj.fluid.links.values().flatten().for_each(|t| push("link", t));
+    prj.plc.stations.iter().for_each(|s| push("station", &s.tag));
+    for pl in prj.layout.manufacturing.bars.iter().filter_map(|b| b.place.as_ref()) {
+        push("joint", &pl.start_joint);
+        push("joint", &pl.end_joint);
+    }
+    for a in prj.layout.plot.solar.iter().chain(prj.layout.buildings.iter().flat_map(|b| b.roofs.iter().flat_map(|r| &r.solar))) {
+        push("pv", &a.device);
+        push("earthing", &a.earthing);
+        push("combiner", &a.combiner);
+        a.strings.iter().for_each(|s| push("inverter", &s.inverter));
+    }
+    prj.layout.buildings.iter().flat_map(|b| &b.electrodes).for_each(|e| push("electrode", &e.busbar));
+    for m in &prj.simulation.motions {
+        m.forward.iter().chain(&m.back).for_each(|t| push("motion", t));
+        m.switches.iter().for_each(|c| push("cam", &c.device));
+    }
+    prj.simulation.scenarios.iter().flat_map(|s| &s.steps).filter_map(|s| s.device()).for_each(|t| push("step", t));
+    v.retain(|h| !h.1.is_empty());
+    v
+}
+
+/// The demo project with a loop listing -K1 and -S1, a safety subsystem with -S1 and -K1 on its two
+/// channels, a change request naming -M1 and a tag without a device, and inspection records of -F1 and -T1.
+fn side_tabled() -> Project {
+    use openecraft_core::model::{inspection, process, review, safety};
+    let mut prj = sample::demo_project();
+    prj.pct_loops.push(process::PctLoop { name: "101".into(), devices: vec!["-K1".into(), "-S1".into()], ..Default::default() });
+    let sub = safety::Subsystem { name: "Stop".into(), devices: vec!["-S1".into()], channel2: vec!["-K1".into()], ..Default::default() };
+    prj.electrical.safety.push(safety::SafetyFunction { name: "SF1".into(), subsystems: vec![sub], ..Default::default() });
+    prj.review.requests.push(review::ChangeRequest { id: 900, rev: 1, number: "CR-1".into(), devices: vec!["-M1".into(), "-NOROW".into()], ..Default::default() });
+    prj.inspection.results.push(inspection::TestResult { circuit: "-F1".into(), rev: 1, ..Default::default() });
+    prj.inspection.sources.push(inspection::SourceResult { device: "-T1".into(), rev: 1, ..Default::default() });
+    side_tabled_2(&mut prj);
+    prj.sync_device_ids();
+    // The station raises the format the project is written in.
+    prj.format = prj.file_format();
+    prj
+}
+
+/// Part 2: a fluid group -K1 of -S1 and a member without a device, -QM1 linked to -K1 and -M1, a PLC station
+/// headed by -S1, a copper bar joined to -K1 and to bar L2, a solar array of -M1 earthed at -S1 with combiner
+/// and inverter -K1, an earth electrode at -S1, a motion and a scenario of -K1, -M1 and -S1.
+fn side_tabled_2(prj: &mut Project) {
+    use openecraft_core::model::{electrofluid, manufacturing, panel, plc_hw, simulation};
+    let [bar, string, pv, electrode, building, station]: [u64; 6] = std::array::from_fn(|_| prj.new_id());
+    prj.fluid.groups.push(electrofluid::DeviceGroup { tag: "-K1".into(), members: vec!["-S1".into(), "-NOGRP".into()], ..Default::default() });
+    prj.fluid.links.insert("-QM1".into(), vec!["-K1".into(), "-M1".into()]);
+    prj.plc.stations.push(plc_hw::Station { id: station, name: "ST9".into(), tag: "-S1".into(), ..Default::default() });
+    let place = manufacturing::BarPlace { start_joint: "-K1".into(), end_joint: "L2".into(), ..Default::default() };
+    prj.layout.manufacturing.bars.push(manufacturing::CopperBar { id: bar, name: "L9".into(), place: Some(place), ..Default::default() });
+    let string = panel::PvString { id: string, name: "S1".into(), inverter: "-K1".into(), ..Default::default() };
+    prj.layout.plot.solar.push(panel::PvArray { id: pv, device: "-M1".into(), earthing: "-S1".into(), combiner: "-K1".into(), strings: vec![string], ..Default::default() });
+    let electrode = panel::Electrode { id: electrode, busbar: "-S1".into(), ..Default::default() };
+    prj.layout.buildings.push(panel::Building { id: building, name: "B9".into(), electrodes: vec![electrode], ..Default::default() });
+    let cam = simulation::Cam { device: "-S1".into(), from: 90.0, to: 100.0 };
+    prj.simulation.motions.push(simulation::Motion { name: "Slide".into(), forward: vec!["-K1".into()], back: vec!["-M1".into()], switches: vec![cam], ..Default::default() });
+    let steps = vec![simulation::Step::Set { device: "-S1".into(), on: true }, simulation::Step::Expect { device: "-K1".into(), state: simulation::Expected::On }, simulation::Step::Fault { device: "-M1".into(), fault: None }];
+    prj.simulation.scenarios.push(simulation::Scenario { name: "Start".into(), steps, ..Default::default() });
+}
+
+fn with_sides_agree(prj: &Project) -> bool {
+    four_agree(prj) && prj.side_refs_agree()
+}
+
+/// Whether every holder bound to `id` shows `tag` and there is at least one.
+fn shows(prj: &Project, id: u64, tag: &str) -> bool {
+    let bound: Vec<_> = side_holders(prj).into_iter().filter(|h| h.2 == Some(id)).collect();
+    !bound.is_empty() && bound.iter().all(|h| h.1 == tag)
+}
+
+#[test]
+fn the_side_tables_are_bound_after_building_and_reading_and_their_exchange_form_is_unchanged() {
+    for (key, prj) in examples().into_iter().chain([("side_tabled", side_tabled())]) {
+        assert!(prj.side_refs_agree(), "{key} built");
+        let mut unbound = Project::from_json(&prj.to_json()).unwrap();
+        unbound.unbind_devices();
+        assert!(side_holders(&unbound).iter().all(|h| h.2.is_none()), "{key}: unbound");
+        assert_eq!(prj.to_json(), unbound.to_json(), "{key}");
+        assert_eq!(prj, unbound, "{key}: ids take no part in ==");
+        let back = Project::from_json(&prj.to_json()).unwrap();
+        assert!(back.side_refs_agree(), "{key} read");
+        assert_eq!(side_holders(&back), side_holders(&prj), "{key} read: the same holders are bound");
+        for (kind, tag, id) in side_holders(&back) {
+            assert_eq!(id, back.names.get(tag.as_str()).copied(), "{key} {kind} {tag}");
+        }
+    }
+    let holders = side_holders(&side_tabled());
+    for kind in ["loop", "channel", "channel2", "request", "circuit", "source", "group", "member", "link", "station", "joint", "pv", "earthing", "combiner", "inverter", "electrode", "motion", "cam", "step"] {
+        assert!(holders.iter().any(|h| h.0 == kind && h.2.is_some()), "{kind}: {holders:?}");
+    }
+    assert!(holders.iter().any(|h| h.1 == "-NOROW" && h.2.is_none()), "a tag without a device stays unbound");
+    assert!(holders.iter().any(|h| h.1 == "-NOGRP" && h.2.is_none()) && holders.iter().any(|h| h.1 == "L2" && h.2.is_none()), "a member without a device and a joint to a bar stay unbound");
+}
+
+#[test]
+fn the_old_file_form_of_the_side_tables_round_trips_unchanged() {
+    let prj = side_tabled();
+    let json = prj.to_json();
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(value["pct_loops"][0]["devices"], serde_json::json!(["-K1", "-S1"]));
+    assert_eq!(value["review"]["requests"][0]["devices"], serde_json::json!(["-M1", "-NOROW"]));
+    assert_eq!(value["inspection"]["results"][0]["circuit"], "-F1");
+    assert_eq!(value["inspection"]["sources"][0]["device"], "-T1");
+    assert_eq!(value["fluid"]["groups"][0]["tag"], "-K1");
+    assert_eq!(value["fluid"]["groups"][0]["members"], serde_json::json!(["-S1", "-NOGRP"]));
+    assert_eq!(value["fluid"]["links"], serde_json::json!({"-QM1": ["-K1", "-M1"]}));
+    assert_eq!(value["plc"]["stations"][0]["tag"], "-S1");
+    let bar = value["layout"]["manufacturing"]["bars"].as_array().unwrap().iter().find(|b| b["name"] == "L9").unwrap();
+    assert_eq!((&bar["place"]["start_joint"], &bar["place"]["end_joint"]), (&serde_json::json!("-K1"), &serde_json::json!("L2")));
+    let pv = value["layout"]["plot"]["solar"].as_array().unwrap().last().unwrap();
+    assert_eq!([&pv["device"], &pv["earthing"], &pv["combiner"], &pv["strings"][0]["inverter"]], [&serde_json::json!("-M1"), &serde_json::json!("-S1"), &serde_json::json!("-K1"), &serde_json::json!("-K1")]);
+    let building = value["layout"]["buildings"].as_array().unwrap().last().unwrap();
+    assert_eq!(building["electrodes"][0]["busbar"], "-S1");
+    let motion = value["simulation"]["motions"].as_array().unwrap().last().unwrap();
+    assert_eq!((&motion["forward"], &motion["back"], &motion["switches"][0]["device"]), (&serde_json::json!(["-K1"]), &serde_json::json!(["-M1"]), &serde_json::json!("-S1")));
+    let steps = &value["simulation"]["scenarios"].as_array().unwrap().last().unwrap()["steps"];
+    assert_eq!(steps[0], serde_json::json!({"Set": {"device": "-S1", "on": true}}));
+    // An empty device of a solar array or an electrode is left out as before.
+    let mut empty = prj.clone();
+    empty.layout.plot.solar.last_mut().unwrap().combiner.set("");
+    let value: serde_json::Value = serde_json::from_str(&empty.to_json()).unwrap();
+    assert!(value["layout"]["plot"]["solar"].as_array().unwrap().last().unwrap().get("combiner").is_none());
+    assert_eq!(Project::from_json(&json).unwrap().to_json(), json);
+}
+
+#[test]
+fn renaming_a_device_row_shows_the_new_tag_in_the_side_tables() {
+    let mut prj = side_tabled();
+    let (k1, f1) = (prj.names["-K1"], prj.names["-F1"]);
+    prj.names.rename("-K1", "-K9");
+    prj.names.rename("-F1", "-F9");
+    assert!(!prj.side_refs_agree(), "the texts are behind the rows");
+    prj.refresh_device_tags();
+    assert!(with_sides_agree(&prj));
+    assert!(shows(&prj, k1, "-K9") && shows(&prj, f1, "-F9"));
+}
+
+#[test]
+fn the_rename_of_a_device_moves_the_side_tables_and_a_merge_joins_the_other_device() {
+    let mut prj = side_tabled();
+    let (k1, m1) = (prj.names["-K1"], prj.names["-M1"]);
+    openecraft_core::ops::rename_device(&mut prj, "-K1", "-K7");
+    openecraft_core::ops::rename_device(&mut prj, "-M1", "-M7");
+    assert!(with_sides_agree(&prj));
+    assert!(shows(&prj, k1, "-K7") && shows(&prj, m1, "-M7"));
+    assert_eq!(prj.review.requests[0].rev, 2, "a request that named the device gets a new revision");
+    let s1 = prj.names["-S1"];
+    openecraft_core::ops::rename_device(&mut prj, "-K7", "-S1");
+    assert!(with_sides_agree(&prj));
+    assert!(side_holders(&prj).iter().filter(|h| h.1 == "-S1").all(|h| h.2 == Some(s1)));
+    assert!(side_holders(&prj).iter().all(|h| h.2 != Some(k1)));
+}
+
+/// Decision 10 of plan 2.2: a placed function retagged leaves its device. The sole function of a device moved to a
+/// free tag renames the device, so the side tables follow; a function of a device with others leaves them with it.
+#[test]
+fn retagging_a_placed_function_moves_the_side_tables_only_when_the_device_is_renamed() {
+    let mut prj = side_tabled();
+    let functions = |prj: &Project, tag: &str| prj.pages.iter().flat_map(|pg| &pg.symbols).filter(|s| s.tag == tag).map(|s| s.id).collect::<Vec<_>>();
+    let (k1, t1) = (prj.names["-K1"], prj.names["-T1"]);
+    assert_eq!(functions(&prj, "-T1").len(), 1, "-T1 has one function");
+    let t1_function = functions(&prj, "-T1")[0];
+    assert!(openecraft_core::placement_ops::retag(&mut prj, t1_function, "-T8").unwrap());
+    prj.sync_device_ids();
+    assert!(with_sides_agree(&prj));
+    assert_eq!(prj.names.get("-T8"), Some(&t1), "the device is renamed and keeps its id");
+    assert!(shows(&prj, t1, "-T8"));
+    let contact = *functions(&prj, "-K1").last().unwrap();
+    assert!(functions(&prj, "-K1").len() > 1);
+    assert!(openecraft_core::placement_ops::retag(&mut prj, contact, "-K8").unwrap());
+    prj.sync_device_ids();
+    assert!(with_sides_agree(&prj));
+    assert!(shows(&prj, k1, "-K1"), "the device -K1 stays in the loop and the safety function");
+}
+
+#[test]
+fn deleting_a_device_leaves_its_tag_in_the_side_tables_unbound() {
+    let mut prj = side_tabled();
+    let m1 = prj.names["-M1"];
+    for pg in &mut prj.pages {
+        pg.symbols.retain(|s| s.tag != "-M1");
+    }
+    prj.devices.remove("-M1");
+    prj.layout.enclosures.iter_mut().for_each(|e| e.items.retain(|it| it.tag != "-M1"));
+    prj.sync_device_ids();
+    assert!(!prj.names.contains_key("-M1"));
+    assert!(with_sides_agree(&prj));
+    assert!(side_holders(&prj).iter().any(|h| h.1 == "-M1" && h.2.is_none()));
+    assert!(side_holders(&prj).iter().all(|h| h.2 != Some(m1)));
+}
+
+#[test]
+fn entering_a_tag_into_a_side_table_joins_that_device_and_an_edit_keeps_the_ids_of_the_others() {
+    let mut prj = side_tabled();
+    let (k1, s1, p1) = (prj.names["-K1"], prj.names["-S1"], prj.names["-P1"]);
+    // A list edited in a form or a command: the tags that stay keep their ids.
+    prj.names.rename("-K1", "-K5");
+    openecraft_core::model::device_ref::set_texts(&mut prj.pct_loops[0].devices, ["-P1".to_string(), "-K1".into(), "-S1".into()]);
+    let ids: Vec<_> = prj.pct_loops[0].devices.iter().map(|t| t.id()).collect();
+    assert_eq!(ids, [None, Some(k1), Some(s1)]);
+    prj.names.rename("-K5", "-K1");
+    prj.sync_device_ids();
+    assert_eq!(prj.pct_loops[0].devices.iter().map(|t| t.id()).collect::<Vec<_>>(), [Some(p1), Some(k1), Some(s1)]);
+    prj.inspection.results[0].circuit.set("-K1");
+    prj.sync_device_ids();
+    assert_eq!(prj.inspection.results[0].circuit.id(), Some(k1));
+    assert!(with_sides_agree(&prj));
+}
+
+#[test]
+fn a_side_table_bound_to_another_device_is_repaired() {
+    let mut prj = side_tabled();
+    let k1 = prj.names["-K1"];
+    // A row renamed without the walk that follows it: the texts are behind the row.
+    prj.names.rename("-S1", "-S5");
+    assert!(!prj.side_refs_agree());
+    let v = openecraft_core::verify::verify_with(&prj, &openecraft_core::analysis::Analysis::build(&prj));
+    assert!(v.findings.iter().any(|i| i.message == "A list of devices outside the pages shows a tag other than the name of its device"), "{:?}", v.findings);
+    let done = openecraft_core::verify::repair(&mut prj);
+    assert!(done.iter().any(|d| d == "Lists of devices outside the pages bound to the device of their tag"), "{done:?}");
+    assert!(prj.side_refs_agree());
+    assert_eq!(prj.pct_loops[0].devices[0].id(), Some(k1));
+    assert_eq!(prj.pct_loops[0].devices[1].id(), None, "-S1 names no device now");
+    assert_eq!(prj.plc.stations[0].tag.id(), None, "nor at the PLC station");
+    assert_eq!(prj.fluid.groups[0].tag.id(), Some(k1));
+}
+
+/// A device renamed only in its row by a patch of the names, forward and back, and by whole-field ops of
+/// each side table and of the names in either order.
+#[test]
+fn a_side_table_or_names_change_decides_the_text_forward_and_back() {
+    use openecraft_core::engine::{FieldValue, Op, Patch, TypedOp};
+    use std::sync::Arc;
+    let before = side_tabled();
+    let (k1, s1) = (before.names["-K1"], before.names["-S1"]);
+    let check = |prj: &Project, k: &str, s: &str, what: &str| {
+        assert!(with_sides_agree(prj), "{what}");
+        assert!(shows(prj, k1, k) && shows(prj, s1, s), "{what}: {:?}", side_holders(prj));
+    };
+    let mut after = before.clone();
+    after.names.rename("-K1", "-K1X");
+    after.names.rename("-S1", "-S1X");
+    let patch = Patch::between(&before, &after).unwrap();
+    let mut prj = before.clone();
+    Op::Rebase(Box::new(patch.clone())).apply(&mut prj).unwrap();
+    check(&prj, "-K1X", "-S1X", "names patch forward");
+    Op::Rebase(Box::new(patch.inverse())).apply(&mut prj).unwrap();
+    check(&prj, "-K1", "-S1", "names patch back");
+    let mut both = before.clone();
+    openecraft_core::ops::rename_device(&mut both, "-K1", "-K1Y");
+    openecraft_core::ops::rename_device(&mut both, "-S1", "-S1Y");
+    for field in ["pct_loops", "electrical", "review", "inspection", "fluid", "plc", "simulation", "layout"] {
+        for order in [[true, false], [false, true]] {
+            let value = |p: &Project| match field {
+                "pct_loops" => FieldValue::pct_loops(p.pct_loops.clone()),
+                "electrical" => FieldValue::electrical(p.electrical.clone()),
+                "review" => FieldValue::review(p.review.clone()),
+                "fluid" => FieldValue::fluid(p.fluid.clone()),
+                "plc" => FieldValue::plc(p.plc.clone()),
+                "simulation" => FieldValue::simulation(p.simulation.clone()),
+                "layout" => FieldValue::layout(p.layout.clone()),
+                _ => FieldValue::inspection(p.inspection.clone()),
+            };
+            let ops: Vec<TypedOp> = order
+                .iter()
+                .map(|first| {
+                    let (b, a) = if *first { (value(&before), value(&both)) } else { (FieldValue::names(before.names.clone()), FieldValue::names(both.names.clone())) };
+                    TypedOp::SetField { before: Arc::new(b), after: Arc::new(a) }
+                })
+                .collect();
+            let mut prj = before.clone();
+            ops.iter().for_each(|op| Op::Typed(op.clone()).apply(&mut prj).unwrap());
+            prj.settle_device_refs();
+            check(&prj, "-K1Y", "-S1Y", &format!("{field} forward {order:?}"));
+            ops.iter().rev().for_each(|op| Op::Typed(op.inverse()).apply(&mut prj).unwrap());
+            prj.settle_device_refs();
+            check(&prj, "-K1", "-S1", &format!("{field} back {order:?}"));
+        }
+    }
+}
+
+#[test]
+fn undo_and_redo_of_a_rename_keep_the_side_tables_with_their_devices() {
+    let mut prj = side_tabled();
+    let k1 = prj.names["-K1"];
+    let mut history = History::new(&prj);
+    let snapshot = prj.clone();
+    openecraft_core::ops::rename_device(&mut prj, "-K1", "-K1Q");
+    assert!(shows(&snapshot, k1, "-K1") && snapshot.side_refs_agree());
+    super::commit(&mut history, &prj);
+    assert!(history.committed().side_refs_agree());
+    history.undo(&mut prj);
+    assert!(with_sides_agree(&prj));
+    assert!(shows(&prj, k1, "-K1"));
+    history.redo(&mut prj);
+    assert!(with_sides_agree(&prj));
+    assert!(shows(&prj, k1, "-K1Q"));
+}
+
+/// Text and id of every side-table holder agree after every step of a random run: tags typed into the
+/// lists, records added, devices renamed (also into each other), rows renamed alone, undo and redo.
+#[test]
+fn id_and_text_of_the_side_tables_agree_after_every_step_of_a_random_run() {
+    let mut prj = side_tabled();
+    let mut history = History::new(&prj);
+    let mut seed = 23u64;
+    let mut next = move || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) as usize
+    };
+    for step in 0..400 {
+        let tags: Vec<String> = prj.names.keys().cloned().collect();
+        let tag = if next() % 3 > 0 { tags[next() % tags.len()].clone() } else { format!("-HL{step}") };
+        match next() % 17 {
+            0 => {
+                let mut texts: Vec<String> = prj.pct_loops[0].devices.iter().map(|t| t.to_string()).collect();
+                if texts.len() > 3 {
+                    texts.remove(next() % texts.len());
+                }
+                texts.push(tag);
+                openecraft_core::model::device_ref::set_texts(&mut prj.pct_loops[0].devices, texts);
+                prj.sync_device_ids();
+            }
+            1 => {
+                let s = &mut prj.electrical.safety[0].subsystems[0];
+                let list = if next() % 2 == 0 { &mut s.devices } else { &mut s.channel2 };
+                openecraft_core::model::device_ref::set_texts(list, [tag]);
+                prj.sync_device_ids();
+            }
+            2 => {
+                openecraft_core::inspection::set(&mut prj, &tag, openecraft_core::inspection::Field::Remark, &format!("r{step}")).unwrap();
+                prj.sync_device_ids();
+            }
+            3 => {
+                prj.review.requests[0].devices.push(tag.into());
+                prj.sync_device_ids();
+            }
+            4 | 5 => {
+                let old = tags[next() % tags.len()].clone();
+                let new = if next() % 3 == 0 { tags[next() % tags.len()].clone() } else { format!("{old}x") };
+                if openecraft_core::ops::rename_problem(&prj, &old, &new).is_none() {
+                    openecraft_core::ops::rename_device(&mut prj, &old, &new);
+                }
+            }
+            12 => {
+                let mut texts: Vec<String> = prj.fluid.groups[0].members.iter().map(|t| t.to_string()).collect();
+                texts.rotate_left(1);
+                texts.truncate(2);
+                texts.push(tag);
+                openecraft_core::model::device_ref::set_texts(&mut prj.fluid.groups[0].members, texts);
+                prj.sync_device_ids();
+            }
+            13 => {
+                let list = &mut prj.simulation.motions.last_mut().unwrap().forward;
+                openecraft_core::model::device_ref::set_texts(list, [tag]);
+                prj.sync_device_ids();
+            }
+            14 => {
+                match next() % 4 {
+                    0 => prj.plc.stations[0].tag.set(tag),
+                    1 => prj.layout.plot.solar.last_mut().unwrap().strings[0].inverter.set(tag),
+                    2 => prj.layout.buildings.last_mut().unwrap().electrodes[0].busbar.set(tag),
+                    _ => prj.layout.manufacturing.bars.iter_mut().find_map(|b| b.place.as_mut()).unwrap().end_joint.set(tag),
+                }
+                prj.sync_device_ids();
+            }
+            15 => {
+                let step = prj.simulation.scenarios.last_mut().unwrap().steps.iter_mut().find_map(|s| s.device_mut()).unwrap();
+                step.set(tag);
+                prj.sync_device_ids();
+            }
+            16 => {
+                let links = prj.fluid.links.entry("-QM1".into()).or_default();
+                let mut texts: Vec<String> = links.iter().map(|t| t.to_string()).collect();
+                texts.retain(|t| *t != tag);
+                texts.insert(0, tag);
+                texts.truncate(3);
+                openecraft_core::model::device_ref::set_texts(links, texts);
+                prj.sync_device_ids();
+            }
+            6 | 7 => _ = history.undo(&mut prj),
+            8 | 9 => _ = history.redo(&mut prj),
+            _ => {
+                let mut names = prj.names.clone();
+                let old = tags[next() % tags.len()].clone();
+                if !names.contains_key(format!("{old}r").as_str()) {
+                    names.rename(&old, &format!("{old}r"));
+                    prj.names = names;
+                    prj.settle_device_refs();
+                }
+            }
+        }
+        assert!(with_sides_agree(&prj), "after step {step}");
+        super::commit(&mut history, &prj);
+        assert!(with_sides_agree(history.committed()), "committed after step {step}");
+    }
+}
+
+// ---- Bus connections, field routes and cable accessories name their cable by id (part 3) ----
+
+/// [`cabled_project`] with a bus connection on -WT1, a field route of -WT2 and a cable accessory of -WT1.
+fn side_cabled() -> Project {
+    use openecraft_core::model::{field, plc_hw};
+    let mut prj = cabled_project();
+    prj.plc.connections.push(plc_hw::BusConnection { cable: "-WT1".into(), ..Default::default() });
+    prj.field.routes.push(field::RouteDef { cable: "-WT2".into(), ..Default::default() });
+    let id = prj.new_id();
+    prj.field.accessories.push(field::Accessory { id, cable: "-WT1".into(), count: 1, ..Default::default() });
+    prj.sync_device_ids();
+    prj
+}
+
+/// The kind, text and bound id of the cable of every bus connection, field route and cable accessory.
+fn side_cable_holders(prj: &Project) -> Vec<(&'static str, String, Option<u64>)> {
+    let mut v: Vec<_> = prj.plc.connections.iter().map(|c| ("bus", c.cable.to_string(), c.cable.id())).collect();
+    v.extend(prj.field.routes.iter().map(|r| ("route", r.cable.to_string(), r.cable.id())));
+    v.extend(prj.field.accessories.iter().map(|a| ("accessory", a.cable.to_string(), a.cable.id())));
+    v.retain(|h| !h.1.is_empty());
+    v
+}
+
+#[test]
+fn the_side_cables_are_bound_after_building_and_reading_and_their_exchange_form_is_unchanged() {
+    let prj = side_cabled();
+    assert!(prj.refs_agree().1);
+    let holders = side_cable_holders(&prj);
+    for kind in ["bus", "route", "accessory"] {
+        assert!(holders.iter().any(|h| h.0 == kind && h.2.is_some()), "{kind}: {holders:?}");
+    }
+    for (kind, tag, id) in &holders {
+        assert_eq!(*id, Some(cable_id(&prj, tag)), "{kind} {tag}");
+    }
+    let json = prj.to_json();
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(value["plc"]["connections"][0]["cable"], "-WT1");
+    assert_eq!(value["field"]["routes"][0]["cable"], "-WT2");
+    assert_eq!(value["field"]["accessories"][0]["cable"], "-WT1");
+    let mut unbound = Project::from_json(&json).unwrap();
+    unbound.unbind_devices();
+    assert!(side_cable_holders(&unbound).iter().all(|h| h.2.is_none()));
+    assert_eq!(unbound.to_json(), json);
+    assert_eq!(prj, unbound, "ids take no part in ==");
+    let back = Project::from_json(&json).unwrap();
+    assert!(back.refs_agree().1);
+    assert_eq!(side_cable_holders(&back), holders);
+    // A cable that does not exist stays unbound and agrees.
+    let mut prj = prj;
+    prj.field.routes[0].cable.set("-NOCABLE");
+    prj.sync_device_ids();
+    assert_eq!(prj.field.routes[0].cable.id(), None);
+    assert!(prj.refs_agree().1);
+}
+
+#[test]
+fn the_side_cables_follow_the_row_and_the_rename_of_their_cable() {
+    let mut prj = side_cabled();
+    let (w1, w2) = (cable_id(&prj, "-WT1"), cable_id(&prj, "-WT2"));
+    prj.cables.iter_mut().find(|c| c.id == w1).unwrap().tag = "-WT1X".into();
+    assert!(!prj.refs_agree().1, "the texts are behind the row");
+    prj.refresh_device_tags();
+    assert!(prj.refs_agree().1);
+    assert_eq!(prj.plc.connections[0].cable, "-WT1X");
+    assert_eq!(prj.field.accessories[0].cable, "-WT1X");
+    openecraft_core::ops::rename_project_cable(&mut prj, w2, "-WT2Z").unwrap();
+    assert!(prj.refs_agree().1);
+    assert_eq!((prj.field.routes[0].cable.as_str(), prj.field.routes[0].cable.id()), ("-WT2Z", Some(w2)));
+    // A device renamed to nothing of a cable leaves them alone.
+    let device = prj.names.keys().next().unwrap().clone();
+    openecraft_core::ops::rename_device(&mut prj, &device, "-WT1Q");
+    assert_eq!(side_cable_holders(&prj).iter().map(|h| h.2).collect::<Vec<_>>(), [Some(w1), Some(w2), Some(w1)]);
+}
+
+#[test]
+fn a_side_cable_behind_its_row_is_repaired() {
+    let mut prj = side_cabled();
+    let w2 = cable_id(&prj, "-WT2");
+    // A row renamed without the walk that follows it: the texts are behind the row.
+    prj.cables.iter_mut().find(|c| c.tag == "-WT1").unwrap().tag = "-WT1R".into();
+    assert!(!prj.refs_agree().1);
+    let v = openecraft_core::verify::verify_with(&prj, &openecraft_core::analysis::Analysis::build(&prj));
+    assert!(v.findings.iter().any(|i| i.message == "A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable"), "{:?}", v.findings);
+    let done = openecraft_core::verify::repair(&mut prj);
+    assert!(done.iter().any(|d| d == "Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag"), "{done:?}");
+    assert!(prj.refs_agree().1);
+    assert_eq!(prj.plc.connections[0].cable.id(), None, "-WT1 names no cable now");
+    assert_eq!(prj.field.routes[0].cable.id(), Some(w2));
+}
+
+#[test]
+fn a_cable_removed_clears_its_bus_connection_and_undo_binds_it_again() {
+    let mut prj = side_cabled();
+    let mut history = History::new(&prj);
+    let index = prj.cables.iter().position(|c| c.tag == "-WT1").unwrap();
+    openecraft_core::ops::remove_cable(&mut prj, index);
+    prj.sync_device_ids();
+    assert!(prj.refs_agree().1);
+    assert_eq!((prj.plc.connections[0].cable.as_str(), prj.plc.connections[0].cable.id()), ("", None));
+    assert!(prj.field.accessories.is_empty());
+    super::commit(&mut history, &prj);
+    history.undo(&mut prj);
+    assert!(prj.refs_agree().1);
+    let id = cable_id(&prj, "-WT1");
+    assert_eq!(prj.plc.connections[0].cable.id(), Some(id));
+    assert_eq!(prj.field.accessories[0].cable.id(), Some(id));
+}
+
+/// A cable renamed only in its row by a patch of the cables, forward and back, and by whole-field ops of
+/// the PLC hardware or the field wiring and of the cables in either order.
+#[test]
+fn a_side_table_or_cables_change_decides_the_cable_text_forward_and_back() {
+    use openecraft_core::engine::{FieldValue, Op, Patch, TypedOp};
+    use std::sync::Arc;
+    let before = side_cabled();
+    let (w1, w2) = (cable_id(&before, "-WT1"), cable_id(&before, "-WT2"));
+    let check = |prj: &Project, a: &str, b: &str, what: &str| {
+        assert!(prj.refs_agree().1, "{what}");
+        let holders = side_cable_holders(prj);
+        assert!(holders.iter().all(|h| h.2 == Some(if h.1 == a { w1 } else { w2 }) && (h.1 == a || h.1 == b)), "{what}: {holders:?}");
+    };
+    let mut after = before.clone();
+    after.cables.iter_mut().find(|c| c.id == w1).unwrap().tag = "-WT1X".into();
+    after.cables.iter_mut().find(|c| c.id == w2).unwrap().tag = "-WT2X".into();
+    let patch = Patch::between(&before, &after).unwrap();
+    let mut prj = before.clone();
+    Op::Rebase(Box::new(patch.clone())).apply(&mut prj).unwrap();
+    check(&prj, "-WT1X", "-WT2X", "cables patch forward");
+    Op::Rebase(Box::new(patch.inverse())).apply(&mut prj).unwrap();
+    check(&prj, "-WT1", "-WT2", "cables patch back");
+    let mut both = before.clone();
+    openecraft_core::ops::rename_project_cable(&mut both, w1, "-WT1Y").unwrap();
+    openecraft_core::ops::rename_project_cable(&mut both, w2, "-WT2Y").unwrap();
+    for field in ["plc", "field"] {
+        for order in [[true, false], [false, true]] {
+            let value = |p: &Project| if field == "plc" { FieldValue::plc(p.plc.clone()) } else { FieldValue::field(p.field.clone()) };
+            let ops: Vec<TypedOp> = order
+                .iter()
+                .map(|first| {
+                    let (b, a) = if *first { (value(&before), value(&both)) } else { (FieldValue::cables(before.cables.clone()), FieldValue::cables(both.cables.clone())) };
+                    TypedOp::SetField { before: Arc::new(b), after: Arc::new(a) }
+                })
+                .collect();
+            let mut prj = before.clone();
+            ops.iter().for_each(|op| Op::Typed(op.clone()).apply(&mut prj).unwrap());
+            prj.settle_device_refs();
+            check(&prj, "-WT1Y", "-WT2Y", &format!("{field} forward {order:?}"));
+            ops.iter().rev().for_each(|op| Op::Typed(op.inverse()).apply(&mut prj).unwrap());
+            prj.settle_device_refs();
+            check(&prj, "-WT1", "-WT2", &format!("{field} back {order:?}"));
+        }
+    }
+}
+
+// ---- Connection points `tag:pin` and route keys name their devices and cables by id (part 4) ----
+
+/// [`cabled_project`] with a wiring mark, terminations and a connection source at connection points of -K1,
+/// -S1 and -T1 and of a tag without a device, frozen routes and control points of a wire, a tube and the cable
+/// -WT1, layings of a wire and of the cable -WT2, and fluid links of -K1 and -S1.
+fn side_pointed() -> Project {
+    use openecraft_core::model::panel::{ConnectionSource, WireTermination};
+    use openecraft_core::model::routing3d::{ControlPoint, FrozenRoute, Laying, RouteControl};
+    use openecraft_core::model::wiring::WiringMark;
+    let mut prj = cabled_project();
+    prj.wiring_marks.push(WiringMark { from: "-K1:A1".into(), to: "-S1:13".into(), ..Default::default() });
+    prj.wiring_marks.push(WiringMark { from: "-T1:1".into(), to: "-NOROW:2".into(), ..Default::default() });
+    let termination = |at: &str, to: &str| WireTermination { at: at.into(), to: to.into(), kind: openecraft_core::production::Termination::Bare };
+    prj.layout.terminations.extend([termination("-K1:A2", ""), termination("-S1", "-K1:A1")]);
+    prj.layout.connection_sources.push(ConnectionSource { source: "-S1:14".into(), target: "-K1:A1".into() });
+    for key in ["-K1:A1|-S1:13", "hose:-M1:1|-K1:2", "-WT1"] {
+        prj.layout.frozen.push(FrozenRoute { key: key.into(), ..Default::default() });
+        prj.layout.controls.push(RouteControl { key: key.into(), points: vec![ControlPoint::default()] });
+    }
+    prj.layout.laying.insert("-S1:14|-M1:1".into(), Laying::Wall);
+    prj.layout.laying.insert("-K1:1|-M1:1".into(), Laying::Floor);
+    prj.layout.laying.insert("-WT2".into(), Laying::Surface);
+    prj.fluid.links.insert("-K1".into(), vec!["-M1".into()]);
+    prj.fluid.links.insert("-S1".into(), vec!["-T1".into()]);
+    prj.sync_device_ids();
+    prj
+}
+
+/// The kind, the device tag (the cable tag of a cable route) and the bound id of every connection point and
+/// route key end of [`side_pointed`], in the order of the fields.
+fn point_holders(prj: &Project) -> Vec<(&'static str, String, Option<u64>)> {
+    let mut v = Vec::new();
+    let mut point = |kind: &'static str, t: &DeviceText| v.push((kind, point_tag(t).to_string(), t.id()));
+    prj.wiring_marks.iter().flat_map(|m| [&m.from, &m.to]).for_each(|t| point("mark", t));
+    prj.layout.terminations.iter().flat_map(|t| [&t.at, &t.to]).for_each(|t| point("termination", t));
+    prj.layout.connection_sources.iter().flat_map(|c| [&c.source, &c.target]).for_each(|t| point("source", t));
+    prj.fluid.links.keys().for_each(|t| point("link_key", t));
+    let l = &prj.layout;
+    let keys = l.frozen.iter().map(|f| ("frozen", &f.key)).chain(l.controls.iter().map(|c| ("control", &c.key))).chain(l.laying.keys().map(|k| ("laying", k)));
+    for (kind, key) in keys {
+        let r = key.reference();
+        match key.strip_prefix("hose:").unwrap_or(key).split_once('|') {
+            Some((a, b)) => v.extend([(kind, point_tag(a).to_string(), r.ends[0].id()), (kind, point_tag(b).to_string(), r.ends[1].id())]),
+            None => v.push((kind, key.to_string(), r.cable.id())),
+        }
+    }
+    v.retain(|h| !h.1.is_empty());
+    v
+}
+
+/// The texts of the connection points and route keys.
+fn point_texts(prj: &Project) -> Vec<String> {
+    let l = &prj.layout;
+    let points = prj.wiring_marks.iter().flat_map(|m| [&m.from, &m.to]).chain(l.terminations.iter().flat_map(|t| [&t.at, &t.to])).chain(l.connection_sources.iter().flat_map(|c| [&c.source, &c.target]));
+    let keys = l.frozen.iter().map(|f| &f.key).chain(l.controls.iter().map(|c| &c.key)).chain(l.laying.keys());
+    points.map(|t| t.to_string()).chain(keys.map(|k| k.to_string())).chain(prj.fluid.links.keys().map(|k| k.to_string())).collect()
+}
+
+fn points_agree(prj: &Project) -> bool {
+    with_sides_agree(prj) && prj.refs_agree().1
+}
+
+/// Whether every point or route end bound to `id` shows `tag` and there is at least one.
+fn points_show(prj: &Project, id: u64, tag: &str) -> bool {
+    let bound: Vec<_> = point_holders(prj).into_iter().filter(|h| h.2 == Some(id)).collect();
+    !bound.is_empty() && bound.iter().all(|h| h.1 == tag)
+}
+
+#[test]
+fn the_points_and_route_keys_are_bound_after_building_and_reading_and_their_exchange_form_is_unchanged() {
+    let prj = side_pointed();
+    assert!(points_agree(&prj));
+    let holders = point_holders(&prj);
+    for (kind, tag, id) in &holders {
+        let row = if prj.cables.iter().any(|c| c.tag == *tag) { Some(cable_id(&prj, tag)) } else { prj.names.get(tag.as_str()).copied() };
+        assert_eq!(*id, row, "{kind} {tag}");
+    }
+    for kind in ["mark", "termination", "source", "link_key", "frozen", "control", "laying"] {
+        assert!(holders.iter().any(|h| h.0 == kind && h.2.is_some()), "{kind}: {holders:?}");
+    }
+    assert!(holders.iter().any(|h| h.1 == "-NOROW" && h.2.is_none()), "a tag without a device stays unbound");
+    assert!(holders.iter().any(|h| h.1 == "-WT1" && h.2 == Some(cable_id(&prj, "-WT1"))), "a cable route names its cable");
+    let json = prj.to_json();
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(value["wiring_marks"][0]["from"], "-K1:A1");
+    assert_eq!(value["wiring_marks"][0]["to"], "-S1:13");
+    let terminations = &value["layout"]["terminations"];
+    assert_eq!((&terminations[0]["at"], terminations[0].get("to")), (&serde_json::json!("-K1:A2"), None), "an empty other end is left out as before");
+    assert_eq!(terminations[1]["to"], "-K1:A1");
+    assert_eq!(value["layout"]["connection_sources"][0], serde_json::json!({"source": "-S1:14", "target": "-K1:A1"}));
+    let frozen: Vec<_> = value["layout"]["frozen"].as_array().unwrap().iter().map(|f| f["key"].clone()).collect();
+    assert!(frozen.ends_with(&[serde_json::json!("-K1:A1|-S1:13"), serde_json::json!("hose:-M1:1|-K1:2"), serde_json::json!("-WT1")]), "{frozen:?}");
+    assert_eq!(value["layout"]["laying"]["-WT2"], serde_json::json!("Surface"));
+    assert_eq!(value["layout"]["laying"]["-S1:14|-M1:1"], serde_json::json!("Wall"));
+    assert_eq!(value["fluid"]["links"]["-K1"], serde_json::json!(["-M1"]));
+    let mut unbound = Project::from_json(&json).unwrap();
+    unbound.unbind_devices();
+    assert!(point_holders(&unbound).iter().all(|h| h.2.is_none()));
+    assert_eq!(unbound.to_json(), json);
+    assert_eq!(prj, unbound, "ids take no part in ==");
+    let back = Project::from_json(&json).unwrap();
+    assert!(points_agree(&back));
+    assert_eq!(point_holders(&back), holders);
+    assert_eq!(back.to_json(), json, "the old file form round-trips unchanged");
+}
+
+#[test]
+fn renaming_a_device_or_cable_row_shows_the_new_tag_in_the_points_and_route_keys_with_their_pins() {
+    let mut prj = side_pointed();
+    let (k1, s1, w1) = (prj.names["-K1"], prj.names["-S1"], cable_id(&prj, "-WT1"));
+    prj.names.rename("-K1", "-K9");
+    prj.cables.iter_mut().find(|c| c.id == w1).unwrap().tag = "-WT9".into();
+    assert!(!prj.side_refs_agree() && !prj.refs_agree().1, "the texts are behind the rows");
+    prj.refresh_device_tags();
+    assert!(points_agree(&prj));
+    assert!(points_show(&prj, k1, "-K9") && points_show(&prj, s1, "-S1"));
+    let texts = point_texts(&prj);
+    for t in ["-K9:A1", "-S1:13", "-K9:A2", "-K9:A1|-S1:13", "hose:-M1:1|-K9:2", "-WT9", "-K9:1|-M1:1", "-WT2", "-K9"] {
+        assert!(texts.iter().any(|x| x == t), "{t}: {texts:?}");
+    }
+    assert!(texts.iter().all(|t| !t.contains("-K1") && t != "-WT1"), "{texts:?}");
+    assert_eq!(prj.layout.laying.get("-K9:1|-M1:1"), Some(&openecraft_core::model::routing3d::Laying::Floor), "the laying moved to its new key");
+    assert_eq!(prj.fluid.links.get("-K9").map(|l| l[0].as_str()), Some("-M1"));
+}
+
+#[test]
+fn the_rename_of_a_device_moves_the_points_and_route_keys_and_a_merge_joins_the_other_device() {
+    use openecraft_core::model::routing3d::Laying;
+    let mut prj = side_pointed();
+    let (k1, s1, m1) = (prj.names["-K1"], prj.names["-S1"], prj.names["-M1"]);
+    openecraft_core::ops::rename_device(&mut prj, "-M1", "-M7");
+    assert!(points_agree(&prj));
+    assert!(points_show(&prj, m1, "-M7") && point_texts(&prj).iter().any(|t| t == "hose:-M7:1|-K1:2"));
+    // -K1 merged into -S1: the laying of -K1:1|-M7:1 moves, the fluid links join.
+    prj.layout.laying.insert("-S1:1|-M7:1".into(), Laying::Wall);
+    prj.sync_device_ids();
+    openecraft_core::ops::rename_device(&mut prj, "-K1", "-S1");
+    assert!(points_agree(&prj));
+    assert!(point_holders(&prj).iter().all(|h| h.2 != Some(k1)), "{:?}", point_holders(&prj));
+    assert!(points_show(&prj, s1, "-S1"));
+    assert_eq!(prj.layout.laying.get("-S1:1|-M7:1"), Some(&Laying::Wall), "a key that existed stays");
+    assert_eq!(prj.fluid.links.get("-S1").map(|l| l.iter().map(|t| t.to_string()).collect::<Vec<_>>()), Some(vec!["-T1".to_string(), "-M7".into()]));
+    assert_eq!(prj.fluid.links.keys().find(|k| *k == "-S1").and_then(|k| k.id()), Some(s1));
+}
+
+/// Decision 10 of plan 2.2: the sole function of -T1 moved to a free tag renames the device, so its points follow.
+#[test]
+fn retagging_the_sole_function_of_a_device_moves_its_points() {
+    let mut prj = side_pointed();
+    let t1 = prj.names["-T1"];
+    let function = prj.pages.iter().flat_map(|pg| &pg.symbols).find(|s| s.tag == "-T1").unwrap().id;
+    assert!(openecraft_core::placement_ops::retag(&mut prj, function, "-T8").unwrap());
+    prj.sync_device_ids();
+    assert!(points_agree(&prj));
+    assert!(points_show(&prj, t1, "-T8"));
+    assert_eq!(prj.wiring_marks[1].from, "-T8:1");
+}
+
+#[test]
+fn deleting_a_device_leaves_its_points_and_route_keys_unbound() {
+    let mut prj = side_pointed();
+    let m1 = prj.names["-M1"];
+    for pg in &mut prj.pages {
+        pg.symbols.retain(|s| s.tag != "-M1");
+    }
+    prj.devices.remove("-M1");
+    prj.layout.enclosures.iter_mut().for_each(|e| e.items.retain(|it| it.tag != "-M1"));
+    prj.sync_device_ids();
+    assert!(!prj.names.contains_key("-M1"));
+    assert!(points_agree(&prj));
+    assert!(point_holders(&prj).iter().any(|h| h.1 == "-M1" && h.2.is_none()));
+    assert!(point_holders(&prj).iter().all(|h| h.2 != Some(m1)));
+}
+
+#[test]
+fn a_point_behind_its_row_is_repaired() {
+    let mut prj = side_pointed();
+    prj.names.rename("-S1", "-S5");
+    assert!(!prj.side_refs_agree());
+    let done = openecraft_core::verify::repair(&mut prj);
+    assert!(done.iter().any(|d| d == "Lists of devices outside the pages bound to the device of their tag"), "{done:?}");
+    assert!(points_agree(&prj));
+    assert_eq!(prj.wiring_marks[0].to.id(), None, "-S1 names no device now");
+    assert_eq!(prj.wiring_marks[0].from.id(), Some(prj.names["-K1"]));
+}
+
+/// A device renamed only in its row by a patch of the names, forward and back, and by whole-field ops of the wiring
+/// marks, the layout or the fluid settings and of the names in either order; a cable the same with the cables.
+#[test]
+fn a_points_or_names_change_decides_the_text_forward_and_back() {
+    use openecraft_core::engine::{FieldValue, Op, Patch, TypedOp};
+    use std::sync::Arc;
+    let before = side_pointed();
+    let (k1, s1, w1) = (before.names["-K1"], before.names["-S1"], cable_id(&before, "-WT1"));
+    let check = |prj: &Project, k: &str, s: &str, w: &str, what: &str| {
+        assert!(points_agree(prj), "{what}");
+        assert!(points_show(prj, k1, k) && points_show(prj, s1, s), "{what}: {:?}", point_holders(prj));
+        assert!(point_holders(prj).iter().filter(|h| h.2 == Some(w1) && prj.cables.iter().any(|c| c.tag == h.1)).all(|h| h.1 == w), "{what}");
+    };
+    let mut after = before.clone();
+    after.names.rename("-K1", "-K1X");
+    after.names.rename("-S1", "-S1X");
+    after.cables.iter_mut().find(|c| c.id == w1).unwrap().tag = "-WT1X".into();
+    let patch = Patch::between(&before, &after).unwrap();
+    let mut prj = before.clone();
+    Op::Rebase(Box::new(patch.clone())).apply(&mut prj).unwrap();
+    check(&prj, "-K1X", "-S1X", "-WT1X", "rows patch forward");
+    Op::Rebase(Box::new(patch.inverse())).apply(&mut prj).unwrap();
+    check(&prj, "-K1", "-S1", "-WT1", "rows patch back");
+    let mut both = before.clone();
+    openecraft_core::ops::rename_device(&mut both, "-K1", "-K1Y");
+    openecraft_core::ops::rename_device(&mut both, "-S1", "-S1Y");
+    openecraft_core::ops::rename_project_cable(&mut both, w1, "-WT1Y").unwrap();
+    for field in ["wiring_marks", "layout", "fluid"] {
+        for order in [[true, false], [false, true]] {
+            let value = |p: &Project| match field {
+                "wiring_marks" => FieldValue::wiring_marks(p.wiring_marks.clone()),
+                "layout" => FieldValue::layout(p.layout.clone()),
+                _ => FieldValue::fluid(p.fluid.clone()),
+            };
+            let ops: Vec<TypedOp> = order
+                .iter()
+                .flat_map(|first| {
+                    if *first {
+                        vec![(value(&before), value(&both))]
+                    } else {
+                        vec![(FieldValue::names(before.names.clone()), FieldValue::names(both.names.clone())), (FieldValue::cables(before.cables.clone()), FieldValue::cables(both.cables.clone()))]
+                    }
+                })
+                .map(|(b, a)| TypedOp::SetField { before: Arc::new(b), after: Arc::new(a) })
+                .collect();
+            let mut prj = before.clone();
+            ops.iter().for_each(|op| Op::Typed(op.clone()).apply(&mut prj).unwrap());
+            prj.settle_device_refs();
+            check(&prj, "-K1Y", "-S1Y", "-WT1Y", &format!("{field} forward {order:?}"));
+            ops.iter().rev().for_each(|op| Op::Typed(op.inverse()).apply(&mut prj).unwrap());
+            prj.settle_device_refs();
+            check(&prj, "-K1", "-S1", "-WT1", &format!("{field} back {order:?}"));
+        }
+    }
+}
+
+#[test]
+fn undo_and_redo_of_a_rename_keep_the_points_with_their_devices() {
+    let mut prj = side_pointed();
+    let k1 = prj.names["-K1"];
+    let mut history = History::new(&prj);
+    openecraft_core::ops::rename_device(&mut prj, "-K1", "-K1Q");
+    super::commit(&mut history, &prj);
+    assert!(points_agree(history.committed()));
+    history.undo(&mut prj);
+    assert!(points_agree(&prj));
+    assert!(points_show(&prj, k1, "-K1"));
+    history.redo(&mut prj);
+    assert!(points_agree(&prj));
+    assert!(points_show(&prj, k1, "-K1Q"));
+    assert!(point_texts(&prj).iter().any(|t| t == "-K1Q:A1|-S1:13"));
+}
+
+/// Text and id of every connection point and route key agree after every step of a random run: points and keys
+/// typed, devices and cables renamed (also into each other), rows renamed alone, undo and redo.
+#[test]
+fn id_and_text_of_the_points_and_route_keys_agree_after_every_step_of_a_random_run() {
+    use openecraft_core::model::routing3d::{Laying, RouteControl};
+    let mut prj = side_pointed();
+    let mut history = History::new(&prj);
+    let mut seed = 29u64;
+    let mut next = move || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) as usize
+    };
+    for step in 0..400 {
+        let tags: Vec<String> = prj.names.keys().cloned().collect();
+        let tag = if next() % 3 > 0 { tags[next() % tags.len()].clone() } else { format!("-HL{step}") };
+        let other = tags[next() % tags.len()].clone();
+        match next() % 12 {
+            0 => {
+                let m = &mut prj.wiring_marks[next() % 2];
+                if next() % 2 == 0 { m.from.set(format!("{tag}:1")) } else { m.to.set(format!("{tag}:2")) }
+                prj.sync_device_ids();
+            }
+            1 => {
+                let t = &mut prj.layout.terminations[next() % 2];
+                if next() % 2 == 0 { t.at.set(tag) } else { t.to.set(format!("{tag}:3")) }
+                prj.sync_device_ids();
+            }
+            2 => {
+                let key = if next() % 3 == 0 { "-WT2".to_string() } else { format!("{tag}:1|{other}:2") };
+                prj.layout.laying.insert(key.as_str().into(), [Laying::Wall, Laying::Floor][next() % 2]);
+                prj.layout.controls.retain(|c| c.key != key);
+                prj.layout.controls.push(RouteControl { key: key.into(), points: Vec::new() });
+                prj.sync_device_ids();
+            }
+            3 => {
+                prj.fluid.links.insert(tag.into(), vec![other.into()]);
+                prj.sync_device_ids();
+            }
+            4 | 5 => {
+                let old = tags[next() % tags.len()].clone();
+                let new = if next() % 3 == 0 { other } else { format!("{old}x") };
+                if openecraft_core::ops::rename_problem(&prj, &old, &new).is_none() {
+                    openecraft_core::ops::rename_device(&mut prj, &old, &new);
+                }
+            }
+            6 => _ = history.undo(&mut prj),
+            7 => _ = history.redo(&mut prj),
+            8 => {
+                let c = &prj.cables[next() % prj.cables.len()];
+                let (id, new) = (c.id, format!("{}c", c.tag));
+                _ = openecraft_core::ops::rename_project_cable(&mut prj, id, &new);
+            }
+            _ => {
+                let mut names = prj.names.clone();
+                let old = tags[next() % tags.len()].clone();
+                if !names.contains_key(format!("{old}r").as_str()) {
+                    names.rename(&old, &format!("{old}r"));
+                    prj.names = names;
+                    prj.settle_device_refs();
+                }
+            }
+        }
+        assert!(points_agree(&prj), "after step {step}: {:?}", point_holders(&prj));
+        super::commit(&mut history, &prj);
+        assert!(points_agree(history.committed()), "committed after step {step}");
+    }
 }

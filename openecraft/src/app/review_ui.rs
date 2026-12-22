@@ -3,7 +3,6 @@ use super::{App, LeftTab};
 use crate::editor::{ReviewInput, Tool};
 use openecraft_core::geom::P;
 use openecraft_core::review::{self, Hit, MarkupKind, Status};
-use openecraft_core::structure;
 use egui::RichText;
 use openecraft_i18n::{tr, tr_fmt};
 pub(crate) use openecraft_panes::app::review_ui::*;
@@ -107,30 +106,25 @@ impl App {
         let open = self.session.prj.review.live_comments().filter(|c| !c.status.is_done()).count();
         let mut goto = None;
         let selected = self.review_ui.selected_comment(&self.session.prj.review);
+        if !self.review_ui.is_current(&self.session) {
+            // The comments follow in the next frame (`ReviewUi::update`).
+            ui.ctx().request_repaint();
+        }
+        let comments = self.review_ui.shown_comments(self.session.page, selected);
         openecraft_ui::ui_kit::card(ui, |ui| {
             openecraft_ui::ui_kit::card_header(ui, &tr_fmt!("Comments ({} open)", open));
-            let mut n = 0;
-            let mut shown = 0;
-            for (row, c) in self.session.prj.review.comments.iter().enumerate().filter(|(_, c)| !c.deleted) {
-                n += 1;
-                let this = selected == Some(Target::Comment { id: c.id, row });
-                if !self.review_ui.all_pages && c.page != page_id || !self.review_ui.show_done && c.status.is_done() && !this {
-                    continue;
-                }
-                shown += 1;
-                let page = self.session.prj.pages.iter().position(|p| p.id == c.page);
-                let page_name = page.map(|i| structure::page_full_name(&self.session.prj.pages[i])).unwrap_or_default();
-                let first = c.text.lines().next().unwrap_or("");
+            for c in &comments {
+                let this = selected == Some(Target::Comment { id: c.id, row: c.row });
                 let mut job = egui::text::LayoutJob::default();
                 let normal = egui::TextFormat { color: ui.visuals().text_color(), ..Default::default() };
-                job.append(&format!("#{n} "), 0.0, normal.clone());
+                job.append(&format!("#{} ", c.number), 0.0, normal.clone());
                 job.append(&format!("• {} ", c.status.title()), 0.0, egui::TextFormat { color: status_color(c.status), ..normal.clone() });
-                job.append(&format!("{page_name} · {}: {first}", c.author), 0.0, normal);
+                job.append(&format!("{} · {}: {}", c.page_name, c.author, c.first_line()), 0.0, normal);
                 if ui.selectable_label(this, job).clicked() {
-                    goto = Some((page, c.id, row));
+                    goto = Some((c.page, c.id, c.row));
                 }
             }
-            if shown == 0 {
+            if comments.is_empty() {
                 ui.weak(tr("(no entries)"));
             }
         });

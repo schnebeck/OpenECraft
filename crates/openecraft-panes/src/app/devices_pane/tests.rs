@@ -26,7 +26,7 @@ fn texts(prj: &Project, idx: &Index, tags: &[String], lines: &[Line]) -> Vec<Str
         .iter()
         .map(|l| match l {
             Line::Group { depth, title, .. } => format!("{}# {title}", "  ".repeat(*depth)),
-            Line::Device { depth, row, structured, .. } => format!("{}{}", "  ".repeat(*depth), openecraft_view::device_title(&tags[*row], *structured)),
+            Line::Device { depth, row, structured, .. } => format!("{}{}", "  ".repeat(*depth), openecraft_view::device_title(prj, &tags[*row], *structured)),
             Line::Place { depth, row, place } => format!("{}> {}", "  ".repeat(*depth), openecraft_view::places(prj, &idx.devices[&tags[*row]])[*place].text(|t| t)),
         })
         .collect()
@@ -52,7 +52,7 @@ fn navigator_lines(prj: &Project, idx: &Index, by_type: bool, filter: &str, devi
     let structured = !by_type && groups.iter().any(|g| !g.0.is_empty());
     let mut out = Vec::new();
     let device = |out: &mut Vec<String>, tag: &String, depth: usize| {
-        out.push(format!("{}{}", "  ".repeat(depth), openecraft_view::device_title(tag, structured)));
+        out.push(format!("{}{}", "  ".repeat(depth), openecraft_view::device_title(prj, tag, structured)));
         if devices {
             out.extend(openecraft_view::places(prj, &idx.devices[tag]).iter().map(|p| format!("{}> {}", "  ".repeat(depth + 1), p.text(|t| t))));
         }

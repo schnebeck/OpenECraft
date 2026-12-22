@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.0">
+  <GVL Name="GVL_IO">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+    Part_present AT %I* : BOOL; // -A1 Part present
+    Reset AT %I* : BOOL; // -A1 Reset
+    Motor_running AT %I* : BOOL; // -A1 Motor running
+    Valve AT %Q* : BOOL; // -A2 Valve
+    Fault AT %Q* : BOOL; // -A2 Fault
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

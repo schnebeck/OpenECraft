@@ -259,14 +259,16 @@ pub fn request_details(session: &Session, st: &mut RequestsUi, user: &str, out: 
                 ui.label(tr("Devices"));
                 let devices_id = ui.make_persistent_id(("request_devices", r.id));
                 // Refilled when another request is shown, or the list changed (undo, import) while the field is not being typed in.
-                if st.devices_for != r.id || (st.devices_from != r.devices && !ui.memory(|m| m.has_focus(devices_id))) {
-                    st.devices = r.devices.join(", ");
-                    st.devices_from = r.devices.clone();
+                let shown: Vec<String> = r.devices.iter().map(|d| d.to_string()).collect();
+                if st.devices_for != r.id || (st.devices_from != shown && !ui.memory(|m| m.has_focus(devices_id))) {
+                    st.devices = shown.join(", ");
+                    st.devices_from = shown;
                     st.devices_for = r.id;
                 }
                 if ui.add(egui::TextEdit::singleline(&mut st.devices).id(devices_id).hint_text(tr("Device tags, separated by commas")).desired_width(f32::INFINITY)).changed() {
-                    e.devices = st.devices.split(',').map(|d| d.trim().to_string()).filter(|d| !d.is_empty()).collect();
-                    st.devices_from = e.devices.clone();
+                    let typed: Vec<String> = st.devices.split(',').map(|d| d.trim().to_string()).filter(|d| !d.is_empty()).collect();
+                    openecraft_core::model::device_ref::set_texts(&mut e.devices, typed.clone());
+                    st.devices_from = typed;
                 }
                 ui.end_row();
             });

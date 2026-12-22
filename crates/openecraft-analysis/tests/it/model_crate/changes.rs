@@ -204,7 +204,7 @@ fn a_set_field_of_the_layout_gives_the_keys_of_the_layout_patch() {
 fn a_device_row_is_named_by_its_tag_beside_the_devices() {
     use openecraft_core::engine::{Op, TypedOp};
     let of = |op: TypedOp| ChangeSet::of_ops(&[Op::Typed(op)]);
-    let row = of(TypedOp::Device { tag: "-K1".into(), before: None, after: Some(Box::default()) });
+    let row = of(TypedOp::Device { tag: "-K1".into(), id: None, before: None, after: Some(Box::default()) });
     assert_eq!(row, set(&[Input::Area("devices"), Input::device("-K1")]));
     assert_eq!(row.devices(), Some(BTreeSet::from([match Input::device("-K1") { Input::Device(h) => h, _ => unreachable!() }])));
     assert_ne!(Input::device("-K1"), Input::device("-K2"));
@@ -243,7 +243,7 @@ fn a_page_deleted_names_its_objects_and_a_device_row_its_device() {
     assert!(!o.partial);
     // A row set for a device that has its id already: the device changed.
     let (tag, id) = prj.names.iter().next().map(|(t, id)| (t.clone(), *id)).unwrap();
-    let row = Op::Typed(TypedOp::Device { tag: tag.clone(), before: None, after: Some(Box::default()) });
+    let row = Op::Typed(TypedOp::Device { tag: tag.clone(), id: None, before: None, after: Some(Box::default()) });
     let o = Objects::of_ops_in(std::slice::from_ref(&row), &prj);
     assert_eq!(o.ids[&(ObjectChange::Changed, "device")], BTreeSet::from([id]));
     // Created with its id: created only.

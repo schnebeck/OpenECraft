@@ -64,19 +64,26 @@ impl Run {
 }
 
 #[test]
-fn text_mode_shows_the_labels_of_the_selection_a_label_is_dragged_on_the_grid_and_esc_ends_it() {
+fn text_mode_shows_the_labels_of_the_item_clicked_a_label_is_dragged_on_the_grid_and_only_esc_ends_it() {
     let mut r = Run::new(&[]);
-    assert!(!r.ui.set_text_mode(&r.prj, true), "nothing selected");
-    r.ui.selection = BTreeSet::from([1]);
-    assert!(r.ui.set_text_mode(&r.prj, true));
+    assert!(r.ui.set_text_mode(&r.prj, true), "switched on without a selection");
+    r.frame(vec![], Modifiers::default());
+    assert!(r.ui.text.as_ref().unwrap().mode.fields.is_empty());
+    // A click on an item shows its labels.
+    r.click(r.screen(p(122.0, 180.0)), Modifiers::default());
     r.frame(vec![], Modifiers::default());
     let f = r.label(1);
-    assert_eq!(r.ui.text.as_ref().unwrap().mode.fields.len(), 1, "only the labels of the selection");
+    assert_eq!(r.ui.text.as_ref().unwrap().mode.fields.len(), 1, "only the labels of the item clicked");
     let at = r.screen(f.bounds.center());
     r.drag(at, at + vec2(12.0, -31.0));
     let l = r.item_label(1);
     assert_eq!(l.offset, Some(p(10.0, -30.0)), "on the grid of the layout");
     assert_eq!(r.ui.text.as_ref().unwrap().mode.active, vec![1]);
+    // A click beside every item takes its labels away; text mode stays on until Esc.
+    r.click(r.screen(p(400.0, 400.0)), Modifiers::default());
+    r.frame(vec![], Modifiers::default());
+    assert!(r.ui.text_mode() && r.ui.selection.is_empty());
+    assert!(r.ui.text.as_ref().unwrap().mode.fields.is_empty());
     r.frame(vec![Event::Key { key: Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::default() }], Modifiers::default());
     assert!(!r.ui.text_mode());
 }
@@ -123,7 +130,7 @@ fn several_labels_turn_together_discard_takes_them_back_and_reset_to_the_drawing
 }
 
 #[test]
-fn text_mode_begins_in_the_floor_plan_of_a_room_without_a_selection_and_in_the_front_view_with_one() {
+fn text_mode_begins_in_the_floor_plan_of_a_room_and_in_the_front_view_without_a_selection() {
     let mut prj = Project::default();
     let room = openecraft_core::panel::new_room(&mut prj, "+R1", 4000.0, 3000.0, 2500.0);
     prj.layout.enclosures.push(room);
@@ -132,5 +139,7 @@ fn text_mode_begins_in_the_floor_plan_of_a_room_without_a_selection_and_in_the_f
     assert!(ui.set_text_mode(&prj, false) && !ui.text_mode());
     ui.view = View::Front;
     ui.in_room = false;
-    assert!(!ui.set_text_mode(&prj, true), "nothing selected");
+    assert!(ui.set_text_mode(&prj, true) && ui.text_mode(), "also without a selection");
+    ui.view = View::ThreeD;
+    assert!(ui.set_text_mode(&prj, false) && !ui.set_text_mode(&prj, true), "not in the 3D view");
 }

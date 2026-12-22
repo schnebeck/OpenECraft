@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "format": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "id": {
+      "type": "string"
+    },
+    "item": {},
+    "key": {
+      "type": "string"
+    },
+    "kind": {
+      "const": "report_form"
+    },
+    "name": {
+      "type": "string"
+    },
+    "standard": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "kind",
+    "standard",
+    "key",
+    "name",
+    "item"
+  ],
+  "title": "library.report_form",
+  "type": "object"
+}

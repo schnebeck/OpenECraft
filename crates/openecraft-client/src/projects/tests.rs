@@ -237,3 +237,20 @@ fn failures_tell_an_outage_from_an_ended_session_and_a_lost_sign_in() {
     assert_eq!(failed.to_string(), "expired");
     assert_eq!(decode_failure::<Status>(answer(200, r#"{"revision":3}"#)).unwrap().revision, 3);
 }
+
+#[test]
+fn requests_of_the_folders() {
+    let e = endpoint();
+    assert_eq!((e.folders().url.as_str(), e.folders().method), ("http://host:8091/api/v1/folders", ehttp::Method::GET));
+    let create = e.create_folder("Customers/Customer A");
+    assert_eq!((create.url.as_str(), create.method), ("http://host:8091/api/v1/folders", ehttp::Method::POST));
+    assert_eq!(serde_json::from_slice::<FolderRequest>(&create.body).unwrap().path, "Customers/Customer A");
+    let rename = e.rename_folder("Customers", "Archive/Customers");
+    assert_eq!(rename.url, "http://host:8091/api/v1/folders/rename");
+    assert_eq!(serde_json::from_slice::<FolderRename>(&rename.body).unwrap(), FolderRename { from: "Customers".into(), to: "Archive/Customers".into() });
+    assert_eq!(e.delete_folder("Archive").url, "http://host:8091/api/v1/folders/delete");
+    let put = e.move_project("Plant 1", "Archive");
+    assert_eq!((put.url.as_str(), put.method), ("http://host:8091/api/v1/projects/Plant%201/folder", ehttp::Method::PUT));
+    assert_eq!(serde_json::from_slice::<ProjectMove>(&put.body).unwrap().folder, "Archive");
+    assert_eq!(put.headers.get("Authorization"), Some("Bearer secret"));
+}

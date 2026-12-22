@@ -160,7 +160,6 @@ Check the entire project whatever the scope says	检查整个项目，不论范�
 Checks the panel layout: collisions, clearances (mounting, ventilation, EMC), service space, heights above the floor, collision classes, temperatures and manufacturability	检查安装板布局：碰撞、间距（安装、通风、EMC）、维护空间、离地高度、碰撞类别、温度和可制造性
 Checks the project (errors, warnings, hints), or a part of it: pages, a structure node, a device or objects	检查项目（错误、警告、提示）或其中一部分：页、结构节点、设备或对象
 Checks the project and explains its errors and warnings	检查项目并解释其错误和警告
-Chooses how the changes since a revision are marked on the pages and in the exports: the revision style by its name (empty: the built-in style) and the revision they are marked since (empty: the last released one). Without parameters it only reports the setting	选择如何在页面和导出中标记自某个修订以来的更改：按名称选择修订样式（空：内置样式），以及标记所依据的修订（空：最后发布的修订）。不带参数时仅报告设置
 Chooses how wire ends are terminated: bare, with a ferrule or a crimped terminal; at a connection point, at all connection points of a device or for one wire only	选择导线端头的端接方式：剥线、管型端子或压接端子；用于一个连接点、设备的所有连接点或仅一根导线
 Chosen value	所选值
 Class name	类别名称
@@ -538,7 +537,6 @@ Interruption point {} is not vertical: its texts already run along the conductor
 Interruption points refer to: all (default), star, pairs or chain	中断点引用：all（默认）、star、pairs 或 chain
 Invalid answer of the plugin: {}	插件的应答无效：{}
 Invalid form: {}	无效表单：{}
-Invalid item number: {}	无效的条目编号：{}
 Invalid region type: {}	无效的区域类型：{}
 Invalid report definition: {}	无效的报表定义：{}
 Invalid title block elements: {}	无效的标题栏元素：{}
@@ -1041,6 +1039,7 @@ Plugin id '{}' is not snake_case	插件 ID '{}' 不是 snake_case
 Plugin {} is loaded twice	插件 {} 被加载了两次
 Plugin {} needs a newer OpenECraft (API {})	插件 {} 需要更新版本的 OpenECraft (API {})
 Plugin {}: command {} needs no project but may change it; only a command with the effect read can run without a project	插件 {}：命令 {} 不需要项目，但可能会更改项目；只有效果为 read 的命令才能在没有项目时运行
+Plugin {}: command {} needs the right {}, which does not exist	插件 {}：命令 {} 需要权限 {}，但该权限不存在
 Plugin {}: the name '{}' is invalid or already taken	插件 {}：名称 '{}' 无效或已被占用
 Plugin {}: the ribbon button {} starts the command {}, which the plugin does not have	插件 {}：功能区按钮 {} 启动命令 {}，但该插件没有此命令
 Plugin {}: the symbol key '{}' must start with user: and be its own	插件 {}：符号键 '{}' 必须以 user: 开头且不能重复
@@ -1412,7 +1411,7 @@ The copies would leave the page	副本将移出页面
 The counting step must be at least 1	计数步长必须至少为 1
 The cross references (default: shown)	交叉引用（默认：显示）
 The cycle time has to be between 1 and 10000 ms	周期时间必须在 1 到 10000 ms 之间
-The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	JSON 格式的定义，包含名称 (snake_case) 和标题：root (device)、filter、levels (by: structure、type 或 {\"format\": \"…\"})、leaf (对象标题的格式)、sorts (format, descending)、columns (header, format, width) 和 inputs (name, label, of: 搜索的格式)
+The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	JSON 格式的定义，包含名称 (snake_case) 和标题：root (device)、filter、levels (by: structure、type 或 {\"format\": \"…\"})、leaf (对象标题的格式)、sorts (format, descending)、columns (header, format, width) 和 inputs (name, label, of: 搜索的格式)
 The definition as JSON with its name (snake_case) and title: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (a step of list_report_steps)	JSON 格式的定义，含名称 (snake_case) 和标题：root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip 或 strip_element), filter, each, sorts (format, descending) 和 columns (header, format, width, optional, aggregate, tags, device_links), groups, total，code (list_report_steps 的步骤)
 The definition as JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total	JSON 格式的定义：root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip 或 strip_element), filter, each, sorts (format, descending) 和 columns (header, format, width, optional, aggregate, tags, device_links), groups, total
 The devices do not fit onto rail {}	设备无法放入导轨 {}
@@ -1541,7 +1540,6 @@ Unknown insulation: {}	未知绝缘：{}
 Unknown jump style: {}	未知的跳线样式：{}
 Unknown jumper kind: {}	未知跳线类型：{}
 Unknown jumping wire: {}	未知的跳线导线：{}
-Unknown kind of library item: {}	未知的库条目类型：{}
 Unknown kind of library item: {} (one of {})	未知的库项类型：{}（应为 {} 之一）
 Unknown kind of mounting plane: {}	未知的安装平面类型：{}
 Unknown kind: {}	未知类型：{}

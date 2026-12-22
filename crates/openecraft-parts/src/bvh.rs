@@ -210,6 +210,29 @@ impl Bvh {
             }
         }
     }
+
+    /// Sets `out` to the boxes that may lie inside `frustum`, in ascending order: the few
+    /// of a narrow frustum without a pass over all of them (see [`Bvh::cull`]).
+    pub fn inside(&self, frustum: &Frustum, out: &mut Vec<usize>) {
+        out.clear();
+        let mut stack = Vec::with_capacity(64);
+        if !self.nodes.is_empty() {
+            stack.push(0usize);
+        }
+        while let Some(n) = stack.pop() {
+            let node = &self.nodes[n];
+            if !frustum.may_contain(&node.bounds) {
+                continue;
+            }
+            if node.count == 0 {
+                stack.push(node.first as usize);
+                stack.push(n + 1);
+            } else {
+                out.extend(self.order[node.first as usize..(node.first + node.count) as usize].iter().map(|&i| i as usize).filter(|&i| frustum.may_contain(&self.boxes[i])));
+            }
+        }
+        out.sort_unstable();
+    }
 }
 
 #[cfg(test)]

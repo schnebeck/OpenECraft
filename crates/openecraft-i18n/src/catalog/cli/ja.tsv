@@ -152,6 +152,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	インポーターの名前 (既定: 拡張子で選択)
 Name of the knowledge vault (default Vault)	ナレッジ Vault の名前 (既定 Vault)
 Name of the pane	ペインの名前
+Name of the project on the project server	プロジェクトサーバー上のプロジェクトの名前
 Name of the scheme to choose; none = the letters of the symbols, unchecked	選択する方式の名前。none = シンボルの英字（チェックなし）
 Name of the template (default: its template name, otherwise the project name)	テンプレートの名前 (既定: テンプレート名、なければプロジェクト名)
 Name of the workspace	ワークスペースの名前
@@ -162,6 +163,7 @@ No grant of {} found	{} の付与が見つかりません
 No importer named {} (importers: {})	{} という名前のインポーターはありません (インポーター: {})
 No importer reads {} (importers: {})	{} を読み取れるインポーターがありません (インポーター: {})
 No profile named {}	{} という名前のプロファイルはありません
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	プロジェクトサーバーが選択されていません: --project-server または OPENECRAFT_PROJECT_SERVER で指定してください
 No role {} defined	ロール {} は定義されていません
 No simulation is running: simulation_step starts one	実行中のシミュレーションがありません: simulation_step で開始します
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	テンプレートフォルダーがありません: --templates <フォルダー> を指定するか OPENECRAFT_TEMPLATES を設定してください
@@ -182,6 +184,7 @@ Open it with upgrade and save it, or convert it with convert_project	upgrade を
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	テンプレート自体を開いて変更します: プレースホルダー、パラメーター、ページ条件は保持されます (save_project_template で保存)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	プロジェクトファイルまたはアーカイブを開きます (古いファイル形式のものは upgrade を指定した場合のみ保存)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Vault からプロジェクトファイルまたはアーカイブを開きます。ターゲットを指定しない vault_upload では、その新しいバージョンがチェックインされます
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	プロジェクトサーバーのプロジェクト (--project-server, OPENECRAFT_PROJECT_SERVER) を、サーバーが与える権限で開きます。変更は送り返されません。save_project にパスを指定するとコピーを書き込みます
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Elektroplanung (.epr) など他のプログラムのプロジェクトファイルを新しいプロジェクトとして開きます。save_project がパスを受け取るまでファイルはありません
 Order: Number, Manufacturer, Description, Price or Modified	並び順: Number、Manufacturer、Description、Price または Modified
 Output file	出力ファイル
@@ -289,6 +292,7 @@ The part number must not be empty	部品番号は空にできません
 The parts server has no form library yet	部品サーバーにはまだフォームライブラリがありません
 The project has no file yet: pass a path	プロジェクトにはまだファイルがありません: パスを指定してください
 The project has no title blocks, report schemes or plot frames of its own	プロジェクトに独自の表題欄、レポートスキーム、図枠はありません
+The project server has no project {} for this user	プロジェクトサーバーにこのユーザーのプロジェクト {} はありません
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	実行中のシミュレーションの状態: デバイス (電圧、電流、電力)、電位、これまでの状態変化
 The table a pane of a plugin shows of the open project (the panes: plugins)	プラグインのペインが開いているプロジェクトについて表示する表（ペイン: plugins）
 The value; empty removes the value of the level	値。空にするとレベルの値を削除します
@@ -301,6 +305,7 @@ Unknown format {}: give oec, oecp or oecz	不明な形式 {}: oec、oecp、oecz 
 Unknown letter code scheme: {}	不明な英字コードスキーム: {}
 Unknown pane: {}	不明なペイン: {}
 Unknown plugin: {}	不明なプラグイン: {}
+Unknown role: {}	不明なロール: {}
 Unknown structure template: {}	不明な構造テンプレート: {}
 Unknown template {}: give a built-in one ({}) or a project file	不明なテンプレート {}: 組み込みのもの ({}) かプロジェクトファイルを指定してください
 Unknown {}: {} (possible: {})	不明な {}: {} (使用可能: {})
@@ -341,6 +346,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user または group
 user, workstation or company	user、workstation または company
 wire {} on page {}	ページ {1} 上の電線 {0}
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} は共有プロジェクトです: コマンドラインは変更をプロジェクトサーバーに送信しません。何も変更されていません。エディターで変更してください
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} はアーカイブのため変更されません: プロジェクトをプロジェクトファイルとして保存する (save_project --path <file>.oec) か、アーカイブを変換してください (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} はアーカイブです: プロジェクトをプロジェクトファイルとして保存するにはパスを指定してください
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{} は古いファイル形式 {} のため書き込まれません: 先に convert_project で形式 {} に変換してください (元のファイルは横に保持されます)

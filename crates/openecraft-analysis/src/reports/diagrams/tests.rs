@@ -218,7 +218,7 @@ fn a_terminal_with_four_connection_points_has_two_clamps_a_side() {
         let mut k = Kit::new();
         k.sym(sym, 100.0, 100.0, "-X2", "1");
         if twin {
-            k.prj.layout.terminations.push(openecraft_core::model::panel::WireTermination { at: "-X2:1".into(), to: String::new(), kind: openecraft_core::production::Termination::TwinFerrule });
+            k.prj.layout.terminations.push(openecraft_core::model::panel::WireTermination { at: "-X2:1".into(), to: Default::default(), kind: openecraft_core::production::Termination::TwinFerrule });
         }
         for (tag, x, y) in [("-E1", 60.0, 40.0), ("-E2", 140.0, 40.0), ("-E3", 100.0, 160.0)] {
             k.sym("lamp", x, y, tag, "");

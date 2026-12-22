@@ -92,9 +92,9 @@ impl PanelUi {
         self.text.is_some() || self.plan_text.is_some()
     }
 
-    /// Switches text mode on for the selected items of the front view or for the floor plan of
-    /// a room, or off. False when it cannot begin: nothing selected in the front view, or
-    /// another view.
+    /// Switches text mode on for the front view (the labels of the selected items, later of the
+    /// item clicked) or for the floor plan of a room, or off. False when it cannot begin: another
+    /// view.
     pub fn set_text_mode(&mut self, prj: &Project, on: bool) -> bool {
         if !on {
             self.text = None;
@@ -106,7 +106,7 @@ impl PanelUi {
             self.plan_text = Some((self.enclosure, Default::default()));
             return true;
         }
-        if self.selection.is_empty() || self.view != View::Front || self.site {
+        if self.view != View::Front || self.site {
             return false;
         }
         let Some(ei) = Some(self.enclosure).filter(|ei| *ei < prj.layout.enclosures.len()) else { return false };
@@ -149,12 +149,14 @@ impl PanelUi {
             }
             self.selection.insert(id);
         }
-        if let Some(click) = out.leave {
-            // Beside every label: text mode ends, the click selects as usual.
+        if out.leave {
             self.text = None;
-            if let Some(q) = click {
-                self.selection = item_at(&prj.layout.enclosures[ei], self.face, self.door_inside, q, 2.0 / self.zoom).into_iter().collect();
-            }
+        }
+        // Beside every label: the labels of the item clicked are shown instead (none beside
+        // every item); text mode stays on.
+        if let (Some(q), Some(t)) = (out.pick, &mut self.text) {
+            self.selection = item_at(&prj.layout.enclosures[ei], self.face, self.door_inside, q, 2.0 / self.zoom).into_iter().collect();
+            t.owners = self.selection.clone();
         }
     }
 

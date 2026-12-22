@@ -69,6 +69,14 @@ de planificación y planes de conexiones (`create_planning_object`; un objeto va
 o en uno de sus contenedores, nunca en una función). Cada uno tiene un nivel de detalle
 (`set_planning_level`, 0 para el más grueso); la comprobación `preplanning` informa de un
 nivel por encima del ajuste `project.max_planning_level` (3 sin valor).
+Un objeto de planificación puede crearse a partir de una definición de tramo
+(`create_planning_object` con `definition`), un elemento de biblioteca con el tipo de
+objeto, valores predeterminados e hijos anidados; las definiciones integradas, una por tipo,
+tienen el tipo como clave (`segment`, `function`, …). Tras un detallado, `refinement_diff`
+lista los valores de planificación (descripción, artículo) cambiados desde la transferencia;
+un valor cambiado a mano en el equipo es un conflicto. `apply_refinement_update` aplica los
+demás en un paso y conserva los conflictos. La comprobación `preplanning` informa de un
+equipo que ya no existe, que no se vuelve a generar.
 
 ## Ingeniería unifilar / multifilar
 

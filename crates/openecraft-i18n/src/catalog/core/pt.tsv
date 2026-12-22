@@ -38,6 +38,7 @@ A let line is a variable, not an element	Uma linha let é uma variável, não um
 A letter code has the letters A to Z only: {}	Um código de letras tem apenas as letras de A a Z: {}
 A level, a sort and an input of a view need a format	Um nível, uma ordenação e uma entrada de uma vista precisam de um formato
 A limit of the glare rating lies between 10 and 40; 0 takes that of the use	Um limite do índice de ofuscamento fica entre 10 e 40; 0 adota o do uso
+A list of devices outside the pages shows a tag other than the name of its device	Uma lista de dispositivos fora das páginas mostra uma identificação diferente do nome do seu dispositivo
 A luminaire turns in steps of 90°	Uma luminária gira em passos de 90°
 A name expected at the end of the program	Um nome é esperado no fim do programa
 A name expected instead of {}	Um nome é esperado em vez de {}
@@ -74,7 +75,7 @@ A value expected instead of {}	Um valor é esperado em vez de {}
 A variable needs a name	Uma variável precisa de um nome
 A view cannot list this kind of object yet	Uma vista ainda não pode listar este tipo de objeto
 A whole number expected instead of {}	Um número inteiro é esperado em vez de {}
-A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Um fio, símbolo de cabo, definição de conexão ou definição de cabo mostra um identificador diferente do nome do seu cabo
+A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	Um fio, símbolo de cabo, definição de conexão, definição de cabo, conexão de barramento ou cabo de campo mostra um identificador diferente do nome do seu cabo
 A0 landscape	A0 paisagem
 A1 landscape	A1 paisagem
 A2 landscape	A2 paisagem
@@ -512,6 +513,7 @@ Description of the page's location (structure management)	Descrição da localiz
 Designer	Projetista
 Desk	Mesa de trabalho
 Device connection box	Caixa de ligação de aparelho
+Device connection box three-phase	Caixa de ligação de aparelho trifásica
 Device connection diagram	Diagrama de conexões de dispositivos
 Device data of {} without symbol or panel item	Dados de dispositivo de {} sem símbolo ou item do painel
 Device description file	Arquivo de descrição do dispositivo
@@ -612,7 +614,9 @@ Earth electrode	Eletrodo de aterramento
 Earth rod	Haste de aterramento
 East-west on a flat roof	Leste-oeste em telhado plano
 Edit pages	Editar páginas
+Edit parts	Editar peças
 Edit project data	Editar dados do projeto
+Edit the library	Editar biblioteca
 Efficiency	Rendimento
 Efficiency class	Classe de eficiência
 Electrical data	Dados elétricos
@@ -780,6 +784,8 @@ Full page name (=A1+CAB1&EFS/3)	Nome completo da página (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Trecho mais cheio (mm)
 Function and location	Função e localização
 Function category	Categoria de função
+Function definition {} has the item number {} of the built-in definition {}	A definição de função {} tem o número de item {} da definição integrada {}
+Function definitions {} and {} have the same item number {}	As definições de função {} e {} têm o mesmo número de item {}
 Function of the page	Função da página
 Function text shown	Texto de função exibido
 Function, installation site and location	Função, local de instalação e localização
@@ -1007,12 +1013,20 @@ Isolating and switching devices in the right places	Dispositivos de seccionament
 It holds data of a newer version of OpenECraft: open the project again	Ele contém dados de uma versão mais recente do OpenECraft: abra o projeto novamente
 Item	Item
 Item ID	ID do item
+Item number {} has {} segments, the numbering scheme of its kind has {}	O número de item {} tem {} segmentos, o esquema de numeração do seu tipo tem {}
+Item number {} of function definition {} does not fit the numbering scheme of function definitions	O número de item {} da definição de função {} não se ajusta ao esquema de numeração das definições de função
+Item number {} of function definition {} names {} connection points, the definition has {}	O número de item {} da definição de função {} indica {} pontos de conexão, a definição tem {}
+Item number {} of symbol {} does not fit the numbering scheme of symbols	O número de item {} do símbolo {} não se ajusta ao esquema de numeração dos símbolos
+Item number {} of symbol {} names {} connection points, the symbol has {}	O número de item {} do símbolo {} indica {} pontos de conexão, o símbolo tem {}
+Item numbers of the project's symbols and function definitions	Números de item dos símbolos e definições de função do projeto
 Items	Itens
 Items from standards further down the list	Itens de normas mais abaixo na lista
 JIS (JIS C 0617)	JIS (JIS C 0617)
 Joule	Joule
 Jumpers	Pontes
 Junction box	Caixa de derivação
+Junction box with terminals	Caixa de derivação com bornes
+Junction box with terminals three-phase	Caixa de derivação com bornes trifásica
 Keep a backup of a project file when it is saved	Manter um backup do arquivo de projeto ao salvá-lo
 Keep free	Manter livre
 Kelvin	Kelvin
@@ -1077,6 +1091,7 @@ Line reactor	Reator de linha
 Linear motor 3-phase	Motor linear trifásico
 Lines of the type {} are drawn dashed.	Linhas do tipo {} são desenhadas tracejadas.
 List of values	Lista de valores
+Lists of devices outside the pages bound to the device of their tag	Listas de dispositivos fora das páginas vinculadas ao dispositivo de sua identificação
 Literal braces	Chaves literais
 Litre per minute	Litro por minuto
 Litre per second	Litro por segundo
@@ -1284,6 +1299,7 @@ Names section {}, which the files do not have	Nomeia a seção {}, que os arquiv
 Names snapshot {}, which the files do not have	Nomeia o snapshot {}, que os arquivos não têm
 Names structure identifier row {}, which the files do not have	Nomeia a linha {} dos identificadores de estrutura, que os arquivos não têm
 Names {}, which the files do not have	Nomeia {}, que os arquivos não têm
+Needs the right {}	Requer o direito {}
 Net {}	Rede {}
 Nets	Redes
 Network (m)	Rede (m)
@@ -1358,6 +1374,7 @@ Not in the single-line diagram	Fora do diagrama unifilar
 Not of the form the reader takes: {}	Não tem a forma que o leitor aceita: {}
 Not reached	Não atingido
 Not redone: {} changed {} since the undo	Não refeito: {} alterou {} desde que foi desfeito
+Not undone: the project no longer holds what this step left	Não desfeito: o projeto não contém mais o que esta etapa deixou
 Not undone: {} changed {} since this step	Não desfeito: {} alterou {} desde esta etapa
 Nothing required	Nada exigido
 Number of NC contacts	Número de contatos NF
@@ -2134,6 +2151,7 @@ Switching frequency	Frequência de manobras
 Switching output	Saída de comutação
 Symbol {} belongs to no device: it is no placement of a function	O símbolo {} não pertence a nenhum dispositivo: não é um posicionamento de uma função
 Symbols as single lines and texts instead of blocks with their device tags and connection points as attributes	Símbolos como linhas e textos soltos em vez de blocos com as identificações dos dispositivos e os pontos de conexão como atributos
+Symbols {} and {} have the same item number {}	Os símbolos {} e {} têm o mesmo número de item {}
 Syntax error in the formula at {}	Erro de sintaxe na fórmula em {}
 T-junction on page {} does not fit its wires: it needs one wire in its direction, two across and no connection point there	A peça em T na página {} não corresponde aos seus fios: precisa de um fio na sua direção, dois transversais e nenhum ponto de conexão ali
 Tabloid landscape	Tabloid paisagem
@@ -2541,7 +2559,7 @@ Wire number {} is used for {} different potentials	O número de fio {} é usado 
 Wire refers to unknown connection class {}	A conexão refere-se à classe de conexão desconhecida {}
 Wire {} – {} changed after it was wired	O fio {} – {} foi alterado após a fiação
 Wires at connection points	Fios nos pontos de conexão
-Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag	Fios, símbolos de cabo, definições de conexão e definições de cabo vinculados ao cabo do seu identificador
+Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag	Fios, símbolos de cabo, definições de conexão, definições de cabo, conexões de barramento e cabos de campo vinculados ao cabo do seu identificador
 Wires, cables and tubes	Fios, cabos e tubos
 Wiring machine	Máquina de processamento de fios
 Wiring machine job list (CSV)	Lista de ordens para máquina de processamento de fios (CSV)

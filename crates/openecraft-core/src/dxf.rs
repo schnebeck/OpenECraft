@@ -237,7 +237,12 @@ fn text_start(pos: P, text: &str, st: &TextStyle) -> P {
         Anchor::Center => 0.5,
         Anchor::Right => 1.0,
     };
-    pos + crate::text::rotate(P { x: -left, y: st.size * crate::render::baseline(st.v) }, st.angle)
+    baseline_at(pos, st) + crate::text::rotate(P { x: -left, y: 0.0 }, st.angle)
+}
+
+/// The point of the baseline of a text placed at `pos` below (turned: beside) its anchor.
+fn baseline_at(pos: P, st: &TextStyle) -> P {
+    pos + crate::text::rotate(P { x: 0.0, y: st.size * crate::render::baseline(st.v) }, st.angle)
 }
 
 impl DxfDraw {
@@ -343,14 +348,12 @@ impl DxfDraw {
             Anchor::Center => 1,
             Anchor::Right => 2,
         };
-        let v = match st.v {
-            VAnchor::Top => 3,
-            VAnchor::Middle => 2,
-            VAnchor::Bottom => 1,
-        };
-        // Attributes keep the vertical alignment in 74 (73 is their field length).
-        let _ = write!(out, "72\n{h}\n{}\n{v}\n", if attribute.is_some() { 74 } else { 73 });
-        self.pt(11, pos);
+        // Vertically every text stands on its baseline: CAD programs measure top, middle and
+        // bottom by their own fonts, and nanoCAD ignores them on attributes (#1023). The
+        // aligned point is the baseline below the anchor; attributes keep the vertical
+        // alignment in 74 (73 is their field length).
+        let _ = write!(out, "72\n{h}\n{}\n0\n", if attribute.is_some() { 74 } else { 73 });
+        self.pt(11, baseline_at(pos, st));
     }
 
     /// An attribute of the symbol drawn now: its definition and its value.
@@ -475,11 +478,26 @@ impl Draw for DxfDraw {
         }
     }
 
-    fn circle(&mut self, c: P, r: f32, _width: f32, ink: Ink, _fill: bool) {
+    fn circle(&mut self, c: P, r: f32, _width: f32, ink: Ink, fill: bool) {
         self.entity("CIRCLE", ink, false);
         self.pt(10, c);
-        let r = r * self.placed().0;
-        let _ = write!(self.target(), "40\n{r:.3}\n");
+        let k = self.placed().0;
+        let _ = write!(self.target(), "40\n{:.3}\n", r * k);
+        if !fill {
+            return;
+        }
+        // A filled circle (the dot of a junction) as a donut over it: a closed polyline of two
+        // half circles through the middle of the radius, as wide as the radius, which every
+        // reader fills; CIRCLE has no fill (#1023).
+        self.entity("POLYLINE", ink, false);
+        let w = r * k;
+        let _ = write!(self.target(), "66\n1\n70\n1\n40\n{w:.3}\n41\n{w:.3}\n10\n0.0\n20\n0.0\n30\n0.0\n");
+        for x in [-r / 2.0, r / 2.0] {
+            self.entity("VERTEX", ink, false);
+            self.pt(10, c + P { x, y: 0.0 });
+            self.target().push_str("42\n1.0\n");
+        }
+        self.entity("SEQEND", ink, false);
     }
 
     fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, v: VAnchor, ink: Ink) {

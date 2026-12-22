@@ -84,6 +84,11 @@ Further design decisions (lane A, open to change):
    zero number or an empty list inherits from the base. `parts::resolved(prj, db, number)` gives the merged part, and
    every reader of part data goes through it. A chain of variants is resolved in order; a cycle ends at the part met
    before and is reported by a check.
+   - **Decided (2026-12-21): all variants of a part are in the part's one file**, not in
+     a folder of variant files. Each entry holds a variant ID, a part number and only the fields that differ; a field
+     it names is its own, also empty or zero, so a variant can clear a field. In memory a variant is a whole part with
+     `variant_of` and `variant` (`openecraft_parts::variant`, `docs/architecture/storage.md`). The rule above stays
+     for parts without a variant ID.
    - `replace_part` from a part to its variant, or back, keeps the row's ID and the template pairing where the
      definitions still fit.
 9. **Required accessories.** `Part::required_accessories: Vec<String>` is a subset of `accessories`; the old field
@@ -133,4 +138,10 @@ and, from PR 2 on, an update of `docs/features/parts.md` and its translations. E
 - Accessory placement (`none`, `beside`, `within`) in the panel layout belongs to 2.26. `accessory_mount` stays as
   it is.
 - Quantities in decimals for part references.
-- Reading `required` flags and variants from EDZ and the CSV import: a follow-up once the fields exist.
+- ~~Reading `required` flags and variants from EDZ and the CSV import~~: done in #1355 (EPLAN variants are imported as
+  whole parts numbered `<part number>-V<variant>`, not as part variants). Next, now that a variant can clear a field:
+  the EPLAN import groups the variants of a part under it (`variant_of` and `variant`), and the export writes them as
+  the `<variant>`s of one `<part>`.
+- ~~Components (`<assemblyposition>`, `<moduleposition>`) from EDZ and EPLAN parts XML, and accessory positions and
+  components in the EPLAN parts XML export~~: done in #1381 (every part, a variant too, a `<part>` of its own). Still
+  left out: `<variantx>`, writing accessory lists and the part type (assembly, module) to EPLAN.

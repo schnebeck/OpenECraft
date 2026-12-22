@@ -301,7 +301,6 @@ At the origin	În origine
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	La punctul de alimentare: Ik3 max {} kA, Ik1 min {} kA
 At the top level	La nivelul superior
 Attach an enclosure here	Alătură aici o carcasă
-Author	Autor
 Auto-connect	Conectare automată
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Conectarea automată nu a găsit niciun punct de conexiune liber în fața brațelor sale: desenați firele lipsă până la el, sau plasați-l în linie cu puncte de conexiune libere
 Auto-connect selection	Conectare automată selecție
@@ -429,7 +428,6 @@ Changes the page order; the name stays	Schimbă ordinea paginilor; numele rămâ
 Changes the tag of all functions of this device	Modifică identificatorul tuturor funcțiilor acestui dispozitiv
 Chat with an AI model of your choice that reads the project and changes it with your approval	Discutați cu un model IA ales de dvs. care citește proiectul și îl modifică cu aprobarea dvs.
 Chats	Discuții
-Check	Verificare
 Check ({} errors)	Verificare ({} erori)
 Check again	Verifică din nou
 Check all	Bifare totală
@@ -784,7 +782,6 @@ Deselect	Deselectare
 Designation side	Latura denumirii
 Designations separated by blanks; empty: those of the symbol	Denumiri separate prin spații; gol: cele ale simbolului
 Destination: each end shows the connection point at the other end	Destinație: fiecare capăt afișează punctul de conexiune de la celălalt capăt
-Device box	Casetă de dispozitiv
 Device description (GSDML, ESI)	Descriere de dispozitiv (GSDML, ESI)
 Device descriptions	Descrieri de dispozitiv
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Descrieri de dispozitiv pentru dispozitive PROFINET (GSDML) și EtherCAT (ESI)
@@ -1012,7 +1009,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	Schimb 
 Explain the selected items and how they are connected.	Explică elementele selectate și cum sunt conectate.
 Explain this message of the project check and how to fix it: {}	Explică acest mesaj al verificării proiectului și cum se remediază: {}
 Explain this message of the project check on page {} and how to fix it: {}	Explică acest mesaj al verificării proiectului de pe pagina {} și cum se remediază: {}
-Export	Export
 Export AutomationML…	Export AutomationML…
 Export CSV	Export CSV
 Export CSV…	Export CSV…
@@ -1159,7 +1155,6 @@ Further project settings	Alte setări ale proiectului
 Gap	Distanță
 Gap between devices	Distanță între dispozitive
 Gather windows	Adună ferestrele
-Generate	Generare
 Generate all	Generare toate
 Generate pages	Generare pagini
 Generate pages from page macros by options and rules	Generare pagini din macro-uri de pagină după opțiuni și reguli
@@ -1593,8 +1588,6 @@ Measures against common cause failure (at least 65 points)	Măsuri împotriva de
 Median illuminance outside	Mediana iluminării exterioare
 Merge a symbol library file	Combinare cu un fișier de bibliotecă de simboluri
 Merged with the parts already known: {}	Combinate cu articolele deja cunoscute: {}
-Message	Mesaj
-Messages	Mesaje
 Messages ({})	Mesaje ({})
 Messages of this session	Mesajele acestei sesiuni
 Middle	Mijloc
@@ -1868,7 +1861,6 @@ Number within the section if the target is in the same section	Număr în secți
 Numbering	Numerotare
 Numbers removed from {} wires	Numerele au fost eliminate de la {} conductoare
 Numeric	Numeric
-Object	Obiect
 Observer	Observator
 Of the outer diameter, as laid fixed	Din diametrul exterior, pozat fix
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	Din diametrul exterior; țevile se curbează cu coturi de un diametru și jumătate
@@ -1965,7 +1957,7 @@ Opens	Deschidere
 Opens its properties (in the 3D view: turns the view to it)	Deschide proprietățile sale (în vederea 3D: rotește vederea spre el)
 Opens the downloaded disk image: drag OpenECraft into Applications	Deschide imaginea de disc descărcată: trageți OpenECraft în Aplicații
 Opens the page of the release	Deschide pagina versiunii
-Opens the pages for printing in the browser with its print dialog	Deschide paginile pentru tipărire în browser, cu dialogul de tipărire al acestuia
+Opens the print dialog of the system with the pages; in the browser, the browser's	Deschide dialogul de tipărire al sistemului cu paginile; în browser, pe cel al browserului
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Deschide fișierul de proiect al altui program, cum ar fi Elektroplanung (.epr), ca proiect nou
 Open…	Deschidere…
 Operate	Acționare
@@ -2204,7 +2196,6 @@ Print all pages…	Tipărire toate paginile…
 Print current page…	Tipărire pagina curentă…
 Printed	Tipărit
 Printing and export	Imprimare și export
-Printing failed: {}	Tipărirea nu a reușit: {}
 Priority	Prioritate
 Production	Producție
 Production wire list and bill of materials	Listă de conductoare pentru producție și listă de materiale
@@ -2305,7 +2296,6 @@ Region	Regiune
 Rejected and closed ones too	Și cele respinse și închise
 Relative column width	Lățime relativă a coloanei
 Relative to the project folder where the file lies in it or beside it	Relativ la folderul proiectului când fișierul se află în el sau lângă el
-Release	Aprobare
 Release all	Eliberare toate
 Release page	Pagina versiunii
 Release route	Eliberare traseu

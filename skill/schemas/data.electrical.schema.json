@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "conditions": {
+      "properties": {
+        "ambient": {
+          "type": "number"
+        },
+        "grouped": {
+          "type": "number"
+        },
+        "insulation": {
+          "type": "string"
+        },
+        "material": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "diversity": {
+      "type": "number"
+    },
+    "supply": {
+      "properties": {
+        "earthing": {
+          "type": "string"
+        },
+        "frequency": {
+          "type": "number"
+        },
+        "ik_max": {
+          "type": "number"
+        },
+        "ik_min": {
+          "type": "number"
+        },
+        "motors": {
+          "type": "boolean"
+        },
+        "neutral": {
+          "type": "boolean"
+        },
+        "rated_current": {
+          "type": "number"
+        },
+        "rx": {
+          "type": "number"
+        },
+        "voltage": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "title": "data.electrical",
+  "type": "object"
+}

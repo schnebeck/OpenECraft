@@ -139,7 +139,7 @@ pub fn loops(prj: &Project, idx: &Index) -> Vec<LoopInfo> {
             let mut functions: Vec<String> = mine.iter().map(|i| i.letters.clone()).collect();
             functions.dedup();
             let mut devices: Vec<String> = mine.iter().map(|i| i.tag.clone()).filter(|t| !t.is_empty()).collect();
-            devices.extend(def.map(|d| d.devices.clone()).unwrap_or_default());
+            devices.extend(def.into_iter().flat_map(|d| d.devices.iter().map(|t| t.to_string())));
             devices.sort_by(|a, b| natural_cmp(a, b));
             devices.dedup();
             let missing: Vec<String> = devices.iter().filter(|t| !engineered(idx, t)).cloned().collect();

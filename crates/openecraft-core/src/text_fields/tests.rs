@@ -229,3 +229,36 @@ fn every_frame_encloses_its_drawn_text_upright_and_turned() {
         }
     }
 }
+
+#[test]
+fn every_field_of_a_symbol_or_wire_has_a_name_for_the_command_line() {
+    let prj = sample();
+    let f = page_fields(&prj, 0, None);
+    assert!(f.iter().any(|f| f.owner == 7) && f.iter().any(|f| f.owner == 9), "every object of the page");
+    for f in &f {
+        assert_eq!(FieldKey::parse(&f.key.id()), Some(f.key), "{:?}", f.key);
+    }
+    for k in [FieldKey::Intr(IntrText::Label), FieldKey::Intr(IntrText::Xref), FieldKey::ContactImage, FieldKey::OnlyPin, FieldKey::Core(CoreText::Core), FieldKey::Core(CoreText::Cable)] {
+        assert_eq!(FieldKey::parse(&k.id()), Some(k));
+    }
+    assert_eq!(FieldKey::parse(" prop: 2 "), Some(FieldKey::Prop(2)));
+    for bad in ["", "prop", "tag:1", "pin:x", "label:-1", "item_label", "element"] {
+        assert_eq!(FieldKey::parse(bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn move_by_moves_a_field_from_where_it_is_now() {
+    let mut prj = sample();
+    let from = origin(&prj, &Index::build(&prj), 0, 7, FieldKey::Tag, &[]);
+    move_by(&mut prj, 0, 7, FieldKey::Tag, p(8.0, -4.0));
+    assert_eq!(prj.pages[0].symbols[0].tag_offset, Some(from.offset + p(8.0, -4.0)));
+    // Then from its place set by hand.
+    let before = page_fields(&prj, 0, None).into_iter().find(|f| f.owner == 7 && f.key == FieldKey::Tag).unwrap();
+    move_by(&mut prj, 0, 7, FieldKey::Tag, p(4.0, 0.0));
+    let after = page_fields(&prj, 0, None).into_iter().find(|f| f.owner == 7 && f.key == FieldKey::Tag).unwrap();
+    let d = after.bounds.min - before.bounds.min;
+    assert!((d.x - 4.0).abs() < 1e-3 && d.y.abs() < 1e-3, "{d:?}");
+    move_by(&mut prj, 0, 9, FieldKey::Label(0), p(0.0, 4.0));
+    assert_eq!(prj.pages[0].wires[0].labels[0].offset, WireLabel::default().offset + p(0.0, 4.0));
+}

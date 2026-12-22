@@ -327,6 +327,9 @@ pub enum Field {
     Document,
     DocumentNumber,
     State,
+    /// The GUID of the object in exchange files (`Project::guid`), by which an import
+    /// finds it again after a rename.
+    Guid,
 }
 
 /// Number, revision and state of a document (the project or a page) in the PDM system.
@@ -342,7 +345,7 @@ pub struct DocLink {
 }
 
 impl Field {
-    pub const ALL: [Field; 52] = [
+    pub const ALL: [Field; 53] = [
         Field::PartNumber,
         Field::ErpNumber,
         Field::ItemId,
@@ -395,6 +398,7 @@ impl Field {
         Field::Document,
         Field::DocumentNumber,
         Field::State,
+        Field::Guid,
     ];
 
     pub fn code(self) -> &'static str {
@@ -451,6 +455,7 @@ impl Field {
             Field::Document => "document",
             Field::DocumentNumber => "document_number",
             Field::State => "state",
+            Field::Guid => "guid",
         }
     }
 
@@ -512,6 +517,7 @@ impl Field {
             Field::Document => tr("Document"),
             Field::DocumentNumber => tr("Document number"),
             Field::State => tr("State"),
+            Field::Guid => "GUID",
         }
     }
 
@@ -571,6 +577,7 @@ impl Field {
             Field::Document => &["page", "sheet", "blatt", "documentname"],
             Field::DocumentNumber => &["docno", "documentno", "dokumentnummer", "drawingnumber", "zeichnungsnummer"],
             Field::State => &["documentstate", "status", "dokumentstatus", "workflowstate"],
+            Field::Guid => &["uuid", "globalid", "objectguid"],
         }
     }
 }

@@ -255,3 +255,98 @@ fn a_connector_names_its_file_after_the_project_with_its_dots() {
     let erp = CONNECTORS.iter().find(|c| c.id == "erp").unwrap();
     assert_eq!(erp.file_name("Plant 1.2"), "Plant 1.2_erp.csv");
 }
+
+/// The demo project with an ID, so that its objects have GUIDs in exchange files.
+fn with_id() -> (Project, Analysis) {
+    let (mut prj, _) = setup();
+    prj.renew_id();
+    let an = Analysis::build(&prj);
+    (prj, an)
+}
+
+#[test]
+fn exchange_files_carry_the_guids_of_devices_placements_and_pages() {
+    let (prj, an) = with_id();
+    let tag = prj.devices.keys().next().unwrap().clone();
+    let guid = prj.guid(prj.device_id(&tag).unwrap());
+    let ecad: Value = serde_json::from_str(&(connector("ecad").unwrap().export)(&prj, &an)).unwrap();
+    let component = ecad["components"].as_array().unwrap().iter().find(|c| c["tag"] == tag.as_str()).unwrap();
+    assert_eq!(component["guid"], guid.as_str());
+    let pdm: Value = serde_json::from_str(&(connector("pdm").unwrap().export)(&prj, &an)).unwrap();
+    assert_eq!(pdm["documents"][0]["guid"], prj.guid(prj.pages[0].id).as_str());
+    let mcad = openecraft_parts::parse_csv(&(connector("mcad").unwrap().export)(&prj, &an));
+    assert_eq!(mcad[0].last().map(String::as_str), Some("guid"));
+    let placed = &mcad[1][1];
+    assert_eq!(mcad[1].last().unwrap(), &prj.guid(prj.device_id(placed).unwrap()));
+    // A project without an ID writes none: the GUIDs of all such projects would be alike.
+    let (old, an) = setup();
+    assert!(old.info.id.is_empty());
+    let ecad: Value = serde_json::from_str(&(connector("ecad").unwrap().export)(&old, &an)).unwrap();
+    assert!(ecad["components"].as_array().unwrap().iter().all(|c| c["guid"] == ""));
+}
+
+#[test]
+fn ecad_finds_devices_renamed_since_the_export_by_their_guid() {
+    let (mut prj, an) = with_id();
+    let c = connector("ecad").unwrap();
+    let tag = prj.devices.keys().next().unwrap().clone();
+    let mut v: Value = serde_json::from_str(&export(&mut prj, &an, c, "")).unwrap();
+    openecraft_core::ops::rename_device(&mut prj, &tag, "-RENAMED1");
+    let an = Analysis::build(&prj);
+    // The ECAD system answers with the tag of the export.
+    let component = v["components"].as_array_mut().unwrap().iter_mut().find(|c| c["tag"] == tag.as_str()).unwrap();
+    component["description"] = "From PCB".into();
+    let p = import(&prj, &an, c, &v.to_string(), &BTreeMap::new()).unwrap();
+    assert!(p.unmatched.is_empty(), "{p:?}");
+    assert_eq!(p.changes.iter().map(|ch| (ch.key.as_str(), ch.field, ch.new.as_str())).collect::<Vec<_>>(), [("-RENAMED1", Field::Description, "From PCB")]);
+    apply(&mut prj, &an, c, &p.changes, false, "");
+    assert_eq!(prj.devices["-RENAMED1"].description, "From PCB");
+}
+
+#[test]
+fn mcad_moves_devices_renamed_since_the_export() {
+    let (mut prj, an) = with_id();
+    let c = connector("mcad").unwrap();
+    let rows = openecraft_parts::parse_csv(&export(&mut prj, &an, c, ""));
+    let (tag, x, guid) = (rows[1][1].clone(), number(&rows[1][4]).unwrap(), rows[1].last().unwrap().clone());
+    openecraft_core::ops::rename_device(&mut prj, &tag, "-RENAMED2");
+    let an = Analysis::build(&prj);
+    let moved = format!("tag;x;guid\n{tag};{};{guid}\n", x + 25.0);
+    let p = import(&prj, &an, c, &moved, &BTreeMap::new()).unwrap();
+    assert_eq!(p.changes.iter().map(|ch| ch.key.as_str()).collect::<Vec<_>>(), ["-RENAMED2"], "{p:?}");
+    apply(&mut prj, &an, c, &p.changes, false, "");
+    let (e, i) = placement(&prj, "-RENAMED2").unwrap();
+    assert_eq!(prj.layout.enclosures[e].items[i].x, x + 25.0);
+}
+
+#[test]
+fn pdm_finds_pages_renamed_since_the_export_by_their_guid() {
+    let mut prj = shared_names();
+    prj.renew_id();
+    let an = Analysis::build(&prj);
+    let c = connector("pdm").unwrap();
+    // No export before and no document number: only the GUID names the page.
+    let guid = prj.guid(prj.pages[1].id);
+    prj.pages[1].function = "A3".into();
+    let file = format!(r#"{{"documents": [{{"document": "=A2/1", "guid": "{guid}", "state": "Released"}}]}}"#);
+    let p = import(&prj, &an, c, &file, &BTreeMap::new()).unwrap();
+    assert!(p.unmatched.is_empty(), "{p:?}");
+    assert_eq!(p.changes.iter().map(|ch| (ch.key.as_str(), ch.new.as_str())).collect::<Vec<_>>(), [("=A3/1", "Released")]);
+    apply(&mut prj, &an, c, &p.changes, false, "");
+    assert_eq!(prj.integration.page_links[&prj.pages[1].id].state, "Released");
+}
+
+#[test]
+fn guids_of_another_project_or_of_deleted_objects_fall_back_to_the_tag() {
+    let (prj, an) = with_id();
+    let c = connector("ecad").unwrap();
+    let tag = prj.devices.keys().next().unwrap().clone();
+    let (other, _) = with_id();
+    let foreign = other.guid(prj.device_id(&tag).unwrap());
+    let deleted = prj.guid(prj.peek_id().0);
+    for guid in [foreign, deleted] {
+        let file = format!("tag;description;guid\n{tag};Other;{guid}\n");
+        let p = import(&prj, &an, c, &file, &BTreeMap::new()).unwrap();
+        assert_eq!(p.changes.iter().map(|ch| ch.key.as_str()).collect::<Vec<_>>(), [tag.as_str()], "{p:?}");
+    }
+}

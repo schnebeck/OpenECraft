@@ -26,8 +26,9 @@ ghcr.io/nilres/openecraft-parts-server` (voir [installation](installation.md)).
 
 - Fichier de configuration (`--config <file>` ou `OPENECRAFT_PARTS_SERVER_CONFIG`) : un
   fichier TOML avec les réglages des options de la ligne de commande sous leurs noms
-  (`bind`, `storage`, `data`, `token`, `admin_user`, `install_catalogs`, `access`, `parts`,
-  `registration`, `dashboard`, `history_keep`, `history_max_age_days` ; voir
+  (`bind`, `storage`, `data`, `token`, `admin_user`, `install_catalogs`, `access`,
+  `parts`, `parts_check_interval`, `shared_parts`, `registration`, `dashboard`,
+  `history_keep`, `history_max_age_days` ; voir
   [`parts-server/parts-server.example.toml`](../../parts-server/parts-server.example.toml)).
   Les options de la ligne de commande ou de l'environnement l'emportent ; les chemins
   relatifs sont relatifs au fichier ; des clés inconnues arrêtent le serveur avec une
@@ -40,22 +41,36 @@ ghcr.io/nilres/openecraft-parts-server` (voir [installation](installation.md)).
   catalogues de fabricants fournis ; `--migrate-from` copie une base de données existante
   dans une nouvelle.
 - Dossiers d'articles (`--parts <dossier>`, par défaut `<data>.parts` à côté de la base) :
-  les articles et les catalogues sont gardés comme partout ailleurs, un dossier
-  d'articles par catalogue (`<dossier>/abb/`, `<dossier>/_/` pour les articles sans
-  catalogue) avec son `catalog.json` et un fichier JSON par article sous `parts/`, son
-  image et son modèle 3D à côté. Le serveur ne fait que les indexer : la recherche, les
-  listes et le tableau de bord répondent depuis un index dans
+  les articles et les catalogues sont gardés comme partout ailleurs, un dossier d'articles
+  par catalogue (`<dossier>/abb/`, `<dossier>/_/` pour les articles sans catalogue) avec
+  son `catalog.json` et un fichier JSON par article sous `parts/`, son image et son modèle
+  3D à côté, ses fichiers joints dans `files/<préfixe>/<reste>/` (la base les garde aussi
+  et les sert par leur identifiant). Le serveur ne fait que les indexer : la recherche,
+  les listes et le tableau de bord répondent depuis un index dans
   `.cache/parts-server-index.json` de chaque dossier, reconstruit à partir des fichiers
-  d'articles s'il est supprimé. La base garde les utilisateurs, l'historique, les
-  fichiers joints, les favoris, les bibliothèques et les propositions. Un fichier
-  d'article modifié hors du serveur (une édition, un `git pull`) est relu au démarrage
-  suivant et reçoit une entrée d'historique sans utilisateur ; un fichier d'article
-  supprimé pendant l'arrêt du serveur reçoit une entrée *Supprimé* (tant que l'index de son
-  dossier est conservé), et un modèle 3D posé à côté d'un fichier d'article inchangé est
-  compté dans le tableau de bord. Au premier démarrage de
-  cette version, les articles d'une base existante sont copiés dans les dossiers, chaque
-  article relu et comparé ; la base garde ses articles, et une copie qui échoue laisse le
-  serveur sur la base (le journal en donne la raison).
+  d'articles s'il est supprimé. La base garde les utilisateurs, l'historique, les fichiers
+  joints, les favoris, les bibliothèques et les propositions. Un fichier d'article
+  modifié, ajouté ou supprimé pendant l'arrêt du serveur est remarqué au démarrage suivant
+  (un fichier supprimé tant que l'index de son dossier est conservé), et un modèle 3D posé
+  à côté d'un fichier d'article inchangé est compté dans le tableau de bord. Au premier
+  démarrage de cette version, les articles d'une base existante sont copiés dans les
+  dossiers, chaque article relu et comparé ; la base garde ses articles, et une copie qui
+  échoue laisse le serveur sur la base (le journal en donne la raison).
+- Modifications hors du serveur (une édition, un `git pull`, un fichier déposé dans le
+  dossier) : le serveur les cherche à chaque démarrage et, pendant qu'il tourne, toutes
+  les 60 secondes (`--parts-check-interval <secondes>`, `OPENECRAFT_PARTS_CHECK_INTERVAL`,
+  `parts_check_interval` ; `0` ne cherche qu'au démarrage). Il liste les dates et les
+  tailles des fichiers et ne lit que ceux qui ont changé, une fois restés identiques
+  pendant deux secondes et demie ; les requêtes continuent pendant ce temps. Un article
+  modifié, ajouté ou supprimé reçoit une entrée d'historique (*Modifié*, *Créé*,
+  *Supprimé*) sans utilisateur. Une image, un modèle 3D ou un autre fichier déposé à côté
+  d'un article ou remplacé à cet endroit est désormais l'actuel, le fichier remplacé reste
+  dans l'historique ; un fichier supprimé à côté de son article reste joint, puisque la
+  base le garde. Un fichier d'article qui ne contient pas d'article (tronqué, un conflit
+  de fusion) ne change rien jusqu'à ce qu'il soit réécrit, et de deux fichiers du même
+  article le premier est servi ; le journal nomme les deux. Quand un article est
+  enregistré sur le serveur avant que l'édition de son fichier soit trouvée, l'article
+  enregistré reste.
 - Catalogues en archives ZIP : `GET /catalogs/{id}/parts.zip` donne un catalogue sous
   forme d'archive ZIP de son dossier d'articles (`catalog.json`, les fichiers d'articles,
   leurs images et modèles 3D, les fichiers joints sous `files/`),
@@ -268,22 +283,26 @@ ghcr.io/nilres/openecraft-parts-server` (voir [installation](installation.md)).
 - Propositions sur la page web : chaque utilisateur connecté propose de nouveaux articles
   avec *Proposer un nouvel article* au-dessus de la liste et demande le retrait d'un
   article avec *Demander le retrait* sur l'article ou dans le formulaire de proposition
-  (`#submit`, `#remove=<numéro>`). Un nouvel article indique la licence ou la source de ses
-  données, conservée avec l'article et affichée sur sa page, avec la confirmation que les données
-  peuvent être transmises sous cette licence. Le serveur fait ses contrôles à l'envoi et de
-  nouveau avant l'approbation : la description, le fabricant et la licence sont remplis, les
+  (`#submit`, `#remove=<numéro>`). Un nouvel article peut indiquer la licence ou la source
+  de ses données, conservée avec l'article et affichée sur sa page. Seul un serveur des
+  articles partagés d'OpenECraft (`--shared-parts true`, `OPENECRAFT_SHARED_PARTS`,
+  `shared_parts` ; désactivé par défaut) l'exige, avec la confirmation que les données
+  peuvent être transmises sous cette licence, pour les propositions et pour les articles
+  d'une archive ZIP ; un article qui n'en indique pas a la licence de son catalogue. Un
+  serveur à vous n'a pas besoin de licences. Le serveur fait ses contrôles à l'envoi et de
+  nouveau avant l'approbation : la description et le fabricant sont remplis, les
   dimensions, le poids et le prix sont plausibles, la tension, le courant et la puissance
-  nomment leur unité, le fabricant s'écrit comme dans les autres articles, la fiche technique
-  est une adresse web. Un retrait
-  exige l'article et un motif. Un administrateur approuve ou refuse les propositions dans
-  *Administration › Propositions*, qui montre toutes les données d'un article proposé : approuver ajoute l'article comme l'utilisateur qui
-  l'a proposé (son historique nomme cet utilisateur), approuver une demande de retrait
-  supprime l'article avec ses versions antérieures et ses fichiers : le serveur garde qui l'a
-  retiré, quand et pourquoi, et répond `410` pour son historique. La gouvernance des
+  nomment leur unité, le fabricant s'écrit comme dans les autres articles, la fiche
+  technique est une adresse web. Un retrait exige l'article et un motif. Un administrateur
+  approuve ou refuse les propositions dans *Administration › Propositions*, qui montre
+  toutes les données d'un article proposé : approuver ajoute l'article comme l'utilisateur
+  qui l'a proposé (son historique nomme cet utilisateur), approuver une demande de retrait
+  supprime l'article avec ses versions antérieures et ses fichiers : le serveur garde qui
+  l'a retiré, quand et pourquoi, et répond `410` pour son historique. La gouvernance des
   contributions de contenu est la décision
-  [0.10 de la feuille de route](../roadmap/decisions.md#d-0-10). Le serveur enregistre qui a proposé un article ou demandé son
-  retrait. (`POST /submissions`, `GET /submissions`, `POST /submissions/{id}/approval`,
-  `DELETE /submissions/{id}`.)
+  [0.10 de la feuille de route](../roadmap/decisions.md#d-0-10). Le serveur enregistre qui
+  a proposé un article ou demandé son retrait. (`POST /submissions`, `GET /submissions`,
+  `POST /submissions/{id}/approval`, `DELETE /submissions/{id}`.)
 - Administration sur la page web (*Administration*, montrée aux administrateurs et aux
   utilisateurs qui peuvent modifier des catalogues ou des articles ; connectez-vous avec un
   utilisateur ou, sur un nouveau serveur, avec le jeton d'administrateur) : une vue

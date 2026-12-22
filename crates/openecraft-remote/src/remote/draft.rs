@@ -238,6 +238,8 @@ impl Remote {
                     // The server's times come with the next list.
                     meta: ProjectMeta { created_by: opened.session.user.clone(), changed_by: opened.session.user.clone(), ..Default::default() },
                     copied_from: Some(CopySource { name: source.clone(), revision }),
+                    // The server puts a copy beside its original.
+                    folder: self.projects.iter().find(|p| p.name == source).map(|p| p.folder.clone()).unwrap_or_default(),
                 });
                 self.copied = Some(source);
                 Some(Reply::Opened(name, Ok(opened)))

@@ -302,7 +302,7 @@ fn add_accessory(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let id = prj.new_id();
         let acc = Accessory {
             id,
-            cable,
+            cable: cable.into(),
             at: a.str("at").map(|t| t.trim().to_string()).unwrap_or_default(),
             kind,
             part: a.str("part").map(String::from).unwrap_or_default(),

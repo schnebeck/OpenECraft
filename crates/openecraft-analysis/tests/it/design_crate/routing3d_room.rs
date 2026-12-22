@@ -337,8 +337,8 @@ fn hoses_laid_flush_run_in_the_walls_and_the_floor() {
     with_roof_gland(&mut prj, c);
     let an = Analysis::build(&prj);
     let (wall_key, floor_key) = (tube(&an, "-QM3").key.clone(), tube(&an, "-QM1").key.clone());
-    prj.layout.laying.insert(wall_key.clone(), openecraft_core::routing3d::Laying::Wall);
-    prj.layout.laying.insert(floor_key.clone(), openecraft_core::routing3d::Laying::Floor);
+    prj.layout.laying.insert(wall_key.as_str().into(), openecraft_core::routing3d::Laying::Wall);
+    prj.layout.laying.insert(floor_key.as_str().into(), openecraft_core::routing3d::Laying::Floor);
     let an = Analysis::build(&prj);
     let pos = panel::positions(&prj.layout);
     let local = |q: &V3| sub(*q, pos[r]);

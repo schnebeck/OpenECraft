@@ -5,6 +5,7 @@
 use openecraft_ui::icons::{self, Icon};
 use crate::session::Session;
 use openecraft_core::engine::{FieldValue, Op, TypedOp};
+use openecraft_core::model::revision_style::MarkerLook;
 use openecraft_core::revision::{self, Status};
 use egui::{Color32, RichText};
 use openecraft_i18n::{tr, tr_fmt};
@@ -25,6 +26,19 @@ pub struct RevisionsUi {
     /// The typed index the user was warned about: it breaks the sequence of the numbering scheme
     /// (roadmap F19.4); creating it again takes it.
     pub warned: String,
+    /// The revision (index) whose date, author and description are being corrected, as edited.
+    pub editing: Option<RevisionEdit>,
+    /// The revision (index) to delete once confirmed.
+    pub deleting: Option<usize>,
+}
+
+/// The fields of a revision being corrected in the pane.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RevisionEdit {
+    pub index: usize,
+    pub date: String,
+    pub author: String,
+    pub description: String,
 }
 
 pub fn status_color(s: Status) -> Color32 {
@@ -65,6 +79,10 @@ pub enum Step {
     Since(String),
     /// Numbers the revision index by the scheme of this name; empty: the built-in counting.
     IndexScheme(String),
+    /// Corrects the date, author and description of a revision as edited.
+    Edit(RevisionEdit),
+    /// Deletes the revision (index), a released one too.
+    Delete(usize),
 }
 
 /// What the pane asks of the app after drawing.
@@ -100,14 +118,17 @@ pub fn revisions_pane(session: &mut Session, st: &mut RevisionsUi, user: &str, m
         let locked = session.prj.pages.iter().filter(|p| p.locked).count();
         let open_rev = revision::open_revision(&session.prj);
         let mut marking = None;
+        let mut edited = None;
+        let mut look = None;
         ui.scope(|ui| {
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 openecraft_ui::ui_kit::card(ui, |ui| {
                     egui::ScrollArea::horizontal().id_salt("revs_scroll").auto_shrink([false, true]).show(ui, |ui| {
-                        egui::Grid::new("revs").striped(true).num_columns(5).spacing([10.0, 4.0]).show(ui, |ui| {
+                        egui::Grid::new("revs").striped(true).num_columns(6).spacing([10.0, 4.0]).show(ui, |ui| {
                             for h in [tr("Index"), tr("Status"), tr("Date"), tr("Author"), tr("Description")] {
                                 ui.label(RichText::new(h).strong());
                             }
+                            ui.label("");
                             ui.end_row();
                             for (i, r) in session.prj.revisions.iter().enumerate() {
                                 let s = revision::status(&session.prj, i);
@@ -116,6 +137,16 @@ pub fn revisions_pane(session: &mut Session, st: &mut RevisionsUi, user: &str, m
                                 ui.label(&r.date);
                                 ui.label(&r.author);
                                 ui.label(&r.description);
+                                ui.horizontal(|ui| {
+                                    if icons::button(ui, Icon::PageProperties, tr("Edit date, author and description")).clicked() {
+                                        st.editing = Some(RevisionEdit { index: i, date: r.date.clone(), author: r.author.clone(), description: r.description.clone() });
+                                        st.deleting = None;
+                                    }
+                                    if icons::button(ui, Icon::Delete, tr("Delete revision")).clicked() {
+                                        st.deleting = Some(i);
+                                        st.editing = None;
+                                    }
+                                });
                                 ui.end_row();
                             }
                         });
@@ -123,6 +154,7 @@ pub fn revisions_pane(session: &mut Session, st: &mut RevisionsUi, user: &str, m
                     if session.prj.revisions.is_empty() {
                         ui.weak(tr("No revision yet. Changes are tracked from the first revision on."));
                     }
+                    revision_edit_row(&session.prj, ui, &mut st.editing, &mut st.deleting, &mut edited);
                 });
 
                 ui.add_space(6.0);
@@ -278,6 +310,7 @@ pub fn revisions_pane(session: &mut Session, st: &mut RevisionsUi, user: &str, m
                         out.overview = icons::text_button(ui, Icon::Report, tr("Revision overview")).clicked();
                     });
                     marking = marking_choice(&session.prj, ui);
+                    look = marker_look(&session.prj.revision_marking.marker, ui);
                     for pc in &session.analysis.changes {
                         let title = match pc.page {
                             Some(_) => tr_fmt!("Page {} ({})", pc.name, pc.changes.len()),
@@ -306,7 +339,11 @@ pub fn revisions_pane(session: &mut Session, st: &mut RevisionsUi, user: &str, m
             });
         });
         open_workflow(session, wf);
+        if let Some(look) = look {
+            open_marker_look(session, look);
+        }
         let mut steps = Vec::new();
+        steps.extend(edited);
         if page_locked != session.prj.pages[session.page].locked {
             steps.push(Step::LockPage(session.page, page_locked));
         }
@@ -375,6 +412,24 @@ pub fn revisions_step(session: &mut Session, st: &mut RevisionsUi, user: &str, s
                 st.warned.clear();
             }
             result.err().map(Err)
+        }
+        Step::Edit(e) => {
+            let result = super::edit_copy(session, "edit_revision", |prj| revision::edit(prj, e.index, Some(&e.date), Some(&e.author), Some(&e.description)));
+            Some(result.map(|_| {
+                st.editing = None;
+                tr_fmt!("Revision {} changed", session.prj.revisions.get(e.index).map_or("", |r| r.name.as_str()))
+            }))
+        }
+        Step::Delete(i) => {
+            let mut name = String::new();
+            let result = super::edit_copy(session, "delete_revision", |prj| revision::delete(prj, i).map(|r| name = r.name));
+            Some(result.map(|_| {
+                st.deleting = None;
+                // The form suggests the index after the revisions left.
+                st.name.clear();
+                st.warned.clear();
+                tr_fmt!("Revision {} deleted", name)
+            }))
         }
         Step::Since(name) => super::edit_copy(session, "set_revision_marking", |prj| {
             prj.revision_marking.since = name;
@@ -487,6 +542,103 @@ fn marking_choice(prj: &openecraft_core::model::Project, ui: &mut egui::Ui) -> O
         }
     });
     step
+}
+
+/// The row below the revisions that corrects the revision being edited or asks before one is
+/// deleted; `step` gets what was confirmed.
+fn revision_edit_row(prj: &openecraft_core::model::Project, ui: &mut egui::Ui, editing: &mut Option<RevisionEdit>, deleting: &mut Option<usize>, step: &mut Option<Step>) {
+    use openecraft_ui::ui_kit::text_field;
+    if let Some(e) = editing.as_mut() {
+        let Some(r) = prj.revisions.get(e.index) else {
+            *editing = None;
+            return;
+        };
+        ui.separator();
+        ui.label(RichText::new(tr_fmt!("Revision {}", r.name)).strong());
+        let mut close = false;
+        egui::Grid::new("rev_edit").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+            ui.label(tr("Date"));
+            ui.add(text_field(ui, &mut e.date, 100.0).hint_text(tr("YYYY-MM-DD")));
+            ui.end_row();
+            ui.label(tr("Author"));
+            ui.add(text_field(ui, &mut e.author, 160.0));
+            ui.end_row();
+            ui.label(tr("Description"));
+            ui.add(text_field(ui, &mut e.description, 260.0));
+            ui.end_row();
+        });
+        ui.horizontal(|ui| {
+            if ui.button(tr("Save")).clicked() {
+                *step = Some(Step::Edit(e.clone()));
+            }
+            close = ui.button(tr("Cancel")).clicked();
+        });
+        if close {
+            *editing = None;
+        }
+    } else if let Some(i) = *deleting {
+        let Some(r) = prj.revisions.get(i) else {
+            *deleting = None;
+            return;
+        };
+        ui.separator();
+        let released = r.state == revision::State::Released;
+        ui.colored_label(
+            if released { crate::style::error() } else { ui.visuals().text_color() },
+            if released { tr_fmt!("Delete the released revision {}? The pages it kept are lost; the project goes back to the revision before.", r.name) } else { tr_fmt!("Delete revision {}?", r.name) },
+        );
+        ui.horizontal(|ui| {
+            if ui.button(RichText::new(tr("Delete")).color(crate::style::error())).clicked() {
+                *step = Some(Step::Delete(i));
+            }
+            if ui.button(tr("Cancel")).clicked() {
+                *deleting = None;
+            }
+        });
+    }
+}
+
+/// The look of the revision triangles: shown, own colour, size; the look as changed.
+fn marker_look(look: &MarkerLook, ui: &mut egui::Ui) -> Option<MarkerLook> {
+    let mut after = look.clone();
+    ui.horizontal_wrapped(|ui| {
+        ui.label(tr("Revision markers"));
+        let mut shown = !after.hidden;
+        ui.checkbox(&mut shown, tr("Show")).on_hover_text(tr("Off: no triangle with the revision index, also where the revision style puts one"));
+        after.hidden = !shown;
+        ui.add_enabled_ui(shown, |ui| {
+            let mut own = after.color.is_some();
+            ui.checkbox(&mut own, tr("Own colour")).on_hover_text(tr("Off: the colour of the revision style's mark, else the highlight colour"));
+            match (own, after.color) {
+                (true, None) => after.color = Some([220, 0, 0]),
+                (false, Some(_)) => after.color = None,
+                _ => {}
+            }
+            if let Some(c) = after.color.as_mut() {
+                ui.color_edit_button_srgb(c);
+            }
+            ui.label(tr("Size"));
+            let mut size = after.height();
+            ui.add(egui::DragValue::new(&mut size).range(MarkerLook::SIZES).speed(0.1).suffix(" mm").clamp_existing_to_range(false))
+                .on_hover_text(tr("Height of the triangle; 3.8 mm unless changed"));
+            if (size - after.height()).abs() > f32::EPSILON {
+                after.size = if (size - MarkerLook::SIZE).abs() < 0.01 { 0.0 } else { size };
+            }
+        });
+    });
+    (after != *look).then_some(after)
+}
+
+/// The project's revision marker look `after`, as an edit that stays open while the user drags:
+/// one undo step at the commit after the gesture.
+pub fn open_marker_look(session: &mut Session, after: MarkerLook) {
+    let before = session.prj.revision_marking.clone();
+    let mut changed = before.clone();
+    changed.marker = after;
+    if changed != before {
+        // Made from the project's own field: the op fits.
+        _ = session.apply_ops(vec![Op::Typed(TypedOp::set_field(FieldValue::revision_marking(before), FieldValue::revision_marking(changed)))]);
+    }
 }
 
 /// The approval workflow `after` instead of the project's, as an edit that stays open while the user types or

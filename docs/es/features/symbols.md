@@ -40,11 +40,12 @@ plano de su artículo (*Símbolo de plano* en los datos de montaje del artículo
 ## Editor de símbolos y bibliotecas
 
 Además de los símbolos IEC hay símbolos NFPA / JIC
-(30: bobinas, bobinas de temporizador, contactos, contactos temporizados y de
-sobrecarga, contactos principales, pulsadores, parada de emergencia, selector,
-interruptores de pedal, de final de carrera, de flotador, de presión, de temperatura, de
-caudal y de proximidad, interruptores automáticos, seccionadores, fusibles, pilotos,
-bocinas, solenoides, transformadores de mando, motores), símbolos de técnica de fluidos
+(40: bobinas, bobinas de temporizador, contactos, contactos de cierre y de apertura
+temporizados, contactos de sobrecarga, contactos principales, pulsadores, parada de
+emergencia, selector, interruptores de pedal, de final de carrera, de flotador, de presión,
+de temperatura, de caudal y de proximidad como NA y NC, interruptores automáticos,
+seccionadores, fusibles, pilotos, bocinas, solenoides, transformadores de mando, motores,
+resistencias en zigzag y condensadores con la placa curva), símbolos de técnica de fluidos
 (ISO 1219: bombas, compresor, motor hidráulico, cilindros de simple y de doble efecto,
 válvulas 3/2, 4/2 y 5/2, válvulas antirretorno, limitadoras, de bola y reguladoras de
 caudal, regulador de presión, unidad de mantenimiento, filtro, acumulador, refrigerador,
@@ -67,8 +68,8 @@ guardan en el proyecto y se intercambian como archivos de biblioteca.
 La lista de normas del proyecto decide cómo se dibujan los símbolos que se entregan
 (comando `set_standards`, también solo para los símbolos con `--kind symbol`): con `ch`
 delante, cada borne se dibuja cuadrado; con `nfpa`, las bobinas, contactos, pulsadores,
-interruptores, interruptores automáticos, fusibles, pilotos y válvulas toman sus dibujos
-NFPA. Los símbolos colocados se quedan como están y sus puntos de conexión no se mueven.
+interruptores, interruptores automáticos, fusibles, pilotos, válvulas, resistencias y
+condensadores toman sus dibujos NFPA. Los símbolos colocados se quedan como están y sus puntos de conexión no se mueven.
 Un símbolo que la lista no dibuja se dibuja como lo dibuja IEC, y la comprobación
 *Elementos de normas más abajo en la lista* lo nombra; `pin_library_item --kind symbol`
 mantiene un símbolo en otra norma. GB, GOST y JIS dibujan como IEC; sus letras de
@@ -77,6 +78,18 @@ inserción ya no ofrece las claves antiguas de los juegos nacionales y de los s�
 con gemelo IEC (`gb_coil_km`, `ch_term`, `nfpa_no`): las páginas que los colocan se
 dibujan como antes, y `adopt_standard_keys` los reescribe a las claves IEC y pone su
 norma delante, siempre que el proyecto use un solo juego y nada se dibuje de otro modo.
+
+Las **convenciones de EE. UU.** están desactivadas en un proyecto nuevo, que es métrico.
+*Archivo › Nuevo › Nuevo proyecto desde plantilla* tiene la opción *EE. UU.: pulgadas,
+símbolos NFPA y peldaños de escalera* (comando `adopt_us_conventions`): las longitudes,
+coordenadas y cotas nuevas se dan en pulgadas (propiedad del proyecto *Unidades de
+medida*), los símbolos NFPA van antes de las demás normas y las páginas sin marco propio
+toman el marco *Tabloid escalera (NFPA)* (11 x 17 in). Sus filas son peldaños numerados
+según la página, bajando por la escalera izquierda y luego por la derecha: la página 20
+tiene los peldaños 2001 a 2030 y 2031 a 2060, y las referencias cruzadas y los números
+de dispositivos por posición indican el peldaño. En el editor de marcos, *Peldaños de
+escalera* convierte cualquier marco en uno así, con el primer peldaño (0 o 1) y la
+opción de que los números empiecen por la página.
 
 **Editar símbolo** en el menú contextual de un símbolo colocado o, para el seleccionado,
 en *Datos maestros › Símbolos* abre el editor de
@@ -154,7 +167,7 @@ estimados se muestran con cada cambio; un guardado es un solo paso de deshacer.
 ## Contribuir un símbolo
 
 Los símbolos incluidos son archivos de biblioteca del código fuente, un archivo JSON por símbolo en la carpeta de su
-norma: `crates/openecraft-model/library/<standard>/symbol/` (`iec`, `nfpa` o `general`). En ejecución solo se leen;
+norma: `crates/openecraft-model/library/<standard>/symbol/` (`iec`, `nfpa`, `ch` o `general`). En ejecución solo se leen;
 un proyecto cambia una copia de ellos. Un nuevo símbolo incluido es uno de esos archivos, su número de artículo y las
 traducciones de su nombre; no necesita ningún cambio en el código Rust:
 
@@ -179,5 +192,15 @@ La línea de comandos hace lo mismo:
 openecraft-cli -p plant export_symbol_file --key user:acme_lamp --folder crates/openecraft-model/library --standard iec --category loads --function_kind Signal
 ```
 
-Se rechaza una clave que ya tiene un símbolo incluido, y también un símbolo con problemas que muestra el editor, la
-categoría *Símbolos de usuario* y un símbolo de dispositivo sin plantilla de función.
+Una clave que un símbolo incluido tiene en otras normas da otro dibujo de él en la norma elegida, como lo son los
+bornes suizos cuadrados de `ch`: conserva los puntos de conexión de la clave (las mismas designaciones en los mismos
+lugares), su plantilla de función y su clase, para que un proyecto que cambia de norma conserve sus conexiones, y
+conserva el número de artículo de la clave. Se rechazan una clave que la norma elegida ya dibuja, en `general` una
+clave que dibuja otra norma (General contiene los símbolos que ninguna otra norma dibuja), una clave antigua de un
+conjunto nacional o de NFPA, un símbolo con problemas que muestra el editor, la categoría *Símbolos de usuario* y un
+símbolo de dispositivo sin plantilla de función.
+
+Los archivos son la única fuente de los símbolos incluidos: un símbolo incluido se cambia en su archivo, y desde allí
+se comprueba su nombre con el catálogo y las fuentes. Las claves antiguas de los conjuntos nacionales y de NFPA
+(`gb_coil_km`, `ch_term`, `nfpa_no`) figuran en `symbol.aliases.json`, junto a la carpeta de la norma cuyo dibujo
+nombran.

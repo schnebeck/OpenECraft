@@ -8,8 +8,9 @@
 //! ([`crate::handles::Turn`]: steps of 15°, of 1° with Alt), given a box width by the side
 //! grips and formatted in the bar below them, all of them together. Tab steps through them;
 //! Discard takes them back to how they were when text mode began (or when their object
-//! joined it), Reset (where they have one) to their automatic place; Esc or a click beside them
-//! ends the mode.
+//! joined it), Reset (where they have one) to their automatic place. Text mode is switched on
+//! and off by the user: a click beside every text takes the handles away and lets the view show
+//! the texts of the object clicked ([`Outcome::pick`]); only Esc (or the command) ends it.
 
 use crate::editor::Palette;
 use crate::text_frames::{self, TURN_HANDLE_HIT};
@@ -80,8 +81,11 @@ enum Drag {
 /// What a frame of text mode asks of the view.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Outcome {
-    /// Text mode ends; `Some`: by a click there (world), which the view treats as usual.
-    pub leave: Option<Option<P>>,
+    /// Text mode ends (Esc).
+    pub leave: bool,
+    /// A click beside every field, there (world): the view shows the texts of the object
+    /// clicked instead of those shown (none beside every object); text mode stays on.
+    pub pick: Option<P>,
     /// Ctrl-click on object `id` beside every field: the view shows its texts too.
     pub add: Option<u64>,
 }
@@ -208,7 +212,7 @@ impl TextMode {
         let on_handle = |s: Pos2| handles.as_ref().is_some_and(|(_, (_, knob, _), grips)| knob.distance(s) <= TURN_HANDLE_HIT || grips.iter().any(|(g, _)| g.distance(s) <= grip_size));
         if kb {
             if ui.input(|i| i.key_pressed(Key::Escape)) && !egui::Popup::is_any_open(ui.ctx()) {
-                out.leave = Some(None);
+                out.leave = true;
                 return out;
             }
             self.keys(ui, host);
@@ -283,7 +287,10 @@ impl TextMode {
                         let w = (v.to_world)(s);
                         match host.object_at(w) {
                             Some(id) if ctrl => out.add = Some(id),
-                            _ => out.leave = Some(Some(w)),
+                            _ => {
+                                self.active.clear();
+                                out.pick = Some(w);
+                            }
                         }
                     }
                 }

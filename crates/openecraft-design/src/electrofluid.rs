@@ -51,13 +51,13 @@ pub fn with_letters(tag: &str, new: &str) -> Option<String> {
 }
 
 /// Electrical devices linked to a fluid device.
-pub fn linked<'a>(prj: &'a Project, tag: &str) -> &'a [String] {
+pub fn linked<'a>(prj: &'a Project, tag: &str) -> &'a [device_ref::DeviceText] {
     prj.fluid.links.get(tag).map(Vec::as_slice).unwrap_or(&[])
 }
 
 /// Fluid devices an electrical device is linked to.
-pub fn fluid_devices_of<'a>(prj: &'a Project, tag: &str) -> Vec<&'a String> {
-    prj.fluid.links.iter().filter(|(_, v)| v.iter().any(|t| t == tag)).map(|(k, _)| k).collect()
+pub fn fluid_devices_of<'a>(prj: &'a Project, tag: &str) -> Vec<&'a str> {
+    prj.fluid.links.iter().filter(|(_, v)| v.iter().any(|t| t == tag)).map(|(k, _)| k.as_str()).collect()
 }
 
 /// Cross references shown at the main function of `tag` on page `page_i`: the linked
@@ -95,8 +95,8 @@ pub fn entries(prj: &Project, idx: &Index) -> Vec<Entry> {
         let electrical = links
             .iter()
             .map(|t| match main_of(prj, idx, t) {
-                Some((d, _, l)) => (t.clone(), tr(d.name).to_string(), l.reference(prj)),
-                None => (t.clone(), String::new(), String::new()),
+                Some((d, _, l)) => (t.to_string(), tr(d.name).to_string(), l.reference(prj)),
+                None => (t.to_string(), String::new(), String::new()),
             })
             .collect();
         v.push(Entry { tag: tag.clone(), function: tr(def.name).into(), location: loc.reference(prj), solenoids: solenoids(&def), electrical, target: Some((loc.page, loc.sym_id)) });
@@ -161,8 +161,7 @@ pub fn problems(prj: &Project, idx: &Index) -> Vec<crate::fluid::Problem> {
         }
         let fluid = fluid_devices_of(prj, tag);
         if fluid.len() > 1 {
-            let names: Vec<&str> = fluid.iter().map(|s| s.as_str()).collect();
-            v.push((Severity::Warning, tr_fmt!("{}: linked to several fluid devices ({})", tag, names.join(", ")), target(tag)));
+            v.push((Severity::Warning, tr_fmt!("{}: linked to several fluid devices ({})", tag, fluid.join(", ")), target(tag)));
         } else if fluid.is_empty() && letters(tag) == "MB" && def.category == Category::Coils && matches!(def.func, Func::Main { .. }) {
             v.push((Severity::Info, tr_fmt!("{}: solenoid coil not linked to a valve", tag), target(tag)));
         }
@@ -193,11 +192,11 @@ pub fn synchronize(prj: &mut Project) -> Sync {
         let Some(coil) = with_letters(tag, "MB") else { continue };
         let is_coil = main_of(prj, &idx, &coil).is_some_and(|(d, _, _)| d.category == Category::Coils);
         if is_coil && fluid_devices_of(prj, &coil).is_empty() {
-            prj.fluid.links.entry(tag.clone()).or_default().push(coil.clone());
+            prj.fluid.links.entry(tag.as_str().into()).or_default().push(coil.as_str().into());
             sync.linked.push((tag.clone(), coil));
         }
     }
-    let pairs: Vec<(String, String)> = prj.fluid.links.iter().flat_map(|(f, els)| els.iter().map(move |e| (f.clone(), e.clone()))).collect();
+    let pairs: Vec<(String, String)> = prj.fluid.links.iter().flat_map(|(f, els)| els.iter().map(move |e| (f.to_string(), e.to_string()))).collect();
     for (f, e) in pairs {
         let text = |prj: &Project, tag: &str| main_of(prj, &idx, tag).map(|(_, s, l)| (s.function_text.clone(), l));
         let (Some((tf, lf)), Some((te, le))) = (text(prj, &f), text(prj, &e)) else { continue };

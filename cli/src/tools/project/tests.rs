@@ -151,6 +151,25 @@ fn new_project_from_the_wizard() {
     assert!(run(&mut s, "new_project", json!({ "wizard": { "units": "many" }, "discard": true })).unwrap_err().contains("wizard"));
 }
 
+/// Roadmap 6.3 PR 2: a grid operator profile with a rule-set check, imported from a file,
+/// flags the meter cabinet only while its operator is the project's.
+#[test]
+fn the_checks_of_a_grid_operator_profile_flag_the_cabinet_of_its_operator_only() {
+    let mut s = session();
+    run(&mut s, "new_project", json!({ "wizard": { "building": "single_family", "mounting": "three_point", "general": true, "operator": "de-avacon" } })).unwrap();
+    let message = "Plug-in meters (eHZ) only";
+    let check = json!({ "scope": "Enclosure", "when": [{ "field": "meter_places", "op": "AtLeast", "value": "1" }], "require": { "field": "mountings", "op": "NotContains", "value": "three_point" }, "level": "Error", "message": message });
+    let file = json!({ "id": "de-local", "name": "Local grid", "country": "DE", "checks": [check] });
+    run(&mut s, "import_grid_profiles", json!({ "json": file.to_string() })).unwrap();
+    let flagged = |s: &mut crate::session::Session| run(s, "check", json!({})).unwrap().to_string().contains(&format!("{message} (Local grid)"));
+    assert!(!flagged(&mut s), "the profile of another operator");
+    run(&mut s, "grid_settings", json!({ "operator": "de-local" })).unwrap();
+    assert!(flagged(&mut s));
+    assert_eq!(run(&mut s, "grid_requirements", json!({})).unwrap()["checks"][0]["check"]["message"], message);
+    run(&mut s, "grid_settings", json!({ "operator": "de-avacon" })).unwrap();
+    assert!(!flagged(&mut s));
+}
+
 /// Answers of the wizard too large for the project are refused as by generate_meter_cabinet; the open project stays.
 #[test]
 fn new_project_refuses_wizard_numbers_that_are_too_large() {

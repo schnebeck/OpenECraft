@@ -1,7 +1,7 @@
 //! The search index of the parts of a project folder or a parts folder (roadmap 3.10):
 //! `.cache/parts-index.json`, the number, the searched text (`Part::text_fields`, in lower case)
-//! and a summary ([`Summary`]) of every library file of a part, with the file's stamp
-//! (`storage::stamps`). A parts folder opens from it and reads a part file when the part is used.
+//! and a summary ([`Summary`]) of every part of a library file, a variant beside its base
+//! ([`PartRecord`]), with the file's stamp (`storage::stamps`). A parts folder opens from it and reads a part file when the part is used.
 //!
 //! - The index is a cache, never the project: it is rebuilt from the part files when it is
 //!   missing, damaged or of another format, version or list of searched fields; a file whose
@@ -21,9 +21,10 @@
 use super::cache;
 use super::layout::{rel_path, walk_listed, CACHE};
 use crate::fsys::FileSystem;
-use crate::storage::library;
+use crate::storage::{library, part_file};
 use crate::storage::stamps::{self, Listed, Stamp};
 use openecraft_parts::api::{PartQuery, SearchResult};
+use openecraft_parts::variant::PartRecord;
 use openecraft_parts::{FunctionTemplate, Part, Shared, TopGroup, TEXT_FIELDS};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -35,11 +36,11 @@ pub const FILE: &str = "parts-index.json";
 /// The format named by the header of the index.
 pub const FORMAT: &str = "openecraft.parts-index";
 /// The version of the index: another version is rebuilt.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 /// The `.gitignore` the cache folder gets, the one of the open cache: nothing of it goes into git.
 const IGNORE: &[u8] = cache::IGNORE_ALL;
 
-/// A library file of a part as the index knows it.
+/// A part of a library file as the index knows it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Entry {
@@ -60,6 +61,10 @@ impl Indexed for Entry {
         Entry { stamp, number: part.number.clone(), text: text(part), summary: Summary::of(part) }
     }
 
+    fn number(&self) -> &str {
+        &self.number
+    }
+
     fn stamp(&self) -> &Stamp {
         &self.stamp
     }
@@ -69,7 +74,7 @@ impl Indexed for Entry {
     }
 }
 
-/// An entry of an index of part files ([`open_index`]): what it keeps of the part of a file, with
+/// An entry of an index of part files ([`open_index`]): what it keeps of one part of a file, with
 /// the file's stamp. [`Entry`] is the one of the editor; another program keeps what it reads
 /// (the parts server its search fields) in a file of its own in `.cache/`.
 pub trait Indexed: Clone + PartialEq + Serialize + serde::de::DeserializeOwned {
@@ -79,8 +84,10 @@ pub trait Indexed: Clone + PartialEq + Serialize + serde::de::DeserializeOwned {
     const FORMAT: &'static str;
     /// Another version is rebuilt.
     const VERSION: u32;
-    /// The entry of the part of the file `beside.rel`, with the stamp of the file.
+    /// The entry of a part of the file `beside.rel`, with the stamp of the file.
     fn of(part: &Part, stamp: Stamp, beside: &Beside) -> Self;
+    /// The number of the part.
+    fn number(&self) -> &str;
     fn stamp(&self) -> &Stamp;
     fn set_stamp(&mut self, stamp: Stamp);
     /// Takes the files listed beside the unchanged part file `beside.rel` again (a 3D model
@@ -92,6 +99,12 @@ pub trait Indexed: Clone + PartialEq + Serialize + serde::de::DeserializeOwned {
 pub struct Beside<'a> {
     /// The path of the part file in the folder.
     pub rel: &'a str,
+    /// The path in the folder, without its extension, the files beside the part begin with: that
+    /// of the part file, for a variant the one a file of its own would have.
+    pub stem: &'a str,
+    /// The fields the entry of a variant names in the file: none for the part itself, and for a
+    /// file that was not read again ([`Indexed::beside`]).
+    pub entry: Option<&'a serde_json::Map<String, serde_json::Value>>,
     names: &'a std::collections::BTreeSet<String>,
 }
 
@@ -116,6 +129,9 @@ pub struct Summary {
     pub group: String,
     pub subgroup: String,
     pub catalog: String,
+    /// The base and the ID of a variant ([`Part::variant_of`], [`Part::variant`]).
+    pub variant_of: String,
+    pub variant: String,
     pub accessory: bool,
     /// [`Part::wall_mountable`].
     pub wall: bool,
@@ -146,6 +162,8 @@ impl Summary {
             group: p.group.clone(),
             subgroup: p.subgroup.clone(),
             catalog: p.catalog.clone(),
+            variant_of: p.variant_of.clone(),
+            variant: p.variant.clone(),
             accessory: p.accessory,
             wall: part.wall_mountable(),
             floor: part.floor_standing(),
@@ -177,6 +195,8 @@ impl Summary {
             group: s.group,
             subgroup: s.subgroup,
             catalog: s.catalog,
+            variant_of: s.variant_of,
+            variant: s.variant,
             accessory: s.accessory,
             revision: s.revision,
             portal_id: s.portal_id,
@@ -208,11 +228,16 @@ fn storable(mut stamp: Stamp) -> Stamp {
     stamp
 }
 
-/// The index: the library files of the parts by their path in the folder.
+/// The index: the parts of the library files by the path of their file in the folder, a part
+/// before its variants.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PartsIndex {
-    pub files: BTreeMap<String, Entry>,
+    pub files: Files<Entry>,
 }
+
+/// The entries of an index by the path of their file in the folder: the part of the file, then its
+/// variants.
+pub type Files<E> = BTreeMap<String, Vec<E>>;
 
 /// The index on disk: the header and the files.
 #[derive(Serialize, Deserialize)]
@@ -228,12 +253,12 @@ struct Disk<F> {
 
 /// The entries of the bytes of an index file of `E`; none when they are no index of its format,
 /// version, searched fields and build.
-fn decode<E: Indexed>(bytes: &[u8]) -> Option<BTreeMap<String, E>> {
-    let disk: Disk<BTreeMap<String, E>> = serde_json::from_slice(bytes).ok()?;
+fn decode<E: Indexed>(bytes: &[u8]) -> Option<Files<E>> {
+    let disk: Disk<Files<E>> = serde_json::from_slice(bytes).ok()?;
     (disk.format == E::FORMAT && disk.version == E::VERSION && disk.fields == TEXT_FIELDS && disk.build == build()).then_some(disk.files)
 }
 
-fn encode<E: Indexed>(files: &BTreeMap<String, E>) -> Option<Vec<u8>> {
+fn encode<E: Indexed>(files: &Files<E>) -> Option<Vec<u8>> {
     let disk = Disk { format: E::FORMAT.into(), version: E::VERSION, fields: TEXT_FIELDS.map(String::from).to_vec(), build: build(), files };
     serde_json::to_vec(&disk).ok()
 }
@@ -277,7 +302,7 @@ impl PartsIndex {
     /// the searched fields only, never at the models or pictures of a part.
     pub fn narrowing(&self, own: &[Part]) -> Narrowing {
         let mut by_number: HashMap<&str, Vec<&Entry>> = HashMap::new();
-        for entry in self.files.values() {
+        for entry in self.files.values().flatten() {
             by_number.entry(&entry.number).or_default().push(entry);
         }
         let mut texts = Vec::with_capacity(own.len());
@@ -366,13 +391,13 @@ pub fn open_in(fs: &dyn FileSystem, dir: &Path, part_dir: &str) -> Option<(Parts
 
 /// [`open_in`] for an index of entries `E` in its own file ([`Indexed::FILE`]): the entries by
 /// the path of their part file in `dir`.
-pub fn open_index<E: Indexed>(fs: &dyn FileSystem, dir: &Path, part_dir: &str) -> Option<(BTreeMap<String, E>, Refresh)> {
+pub fn open_index<E: Indexed>(fs: &dyn FileSystem, dir: &Path, part_dir: &str) -> Option<(Files<E>, Refresh)> {
     open_index_gone(fs, dir, part_dir).map(|(index, refresh, _)| (index, refresh))
 }
 
-/// [`open_index`], with the entries of the index on disk whose part file is gone (removed, or no
-/// longer holding a part) since it was written: none when it was built anew.
-pub fn open_index_gone<E: Indexed>(fs: &dyn FileSystem, dir: &Path, part_dir: &str) -> Option<(BTreeMap<String, E>, Refresh, Vec<E>)> {
+/// [`open_index`], with the entries of the index on disk whose part is gone (its file removed, or no
+/// longer holding it) since it was written: none when it was built anew.
+pub fn open_index_gone<E: Indexed>(fs: &dyn FileSystem, dir: &Path, part_dir: &str) -> Option<(Files<E>, Refresh, Vec<E>)> {
     let cache = dir.join(CACHE);
     let path = cache.join(E::FILE);
     if fs.link_target(&cache).is_some() || fs.link_target(&path).is_some() {
@@ -395,36 +420,55 @@ pub fn open_index_gone<E: Indexed>(fs: &dyn FileSystem, dir: &Path, part_dir: &s
     let resolution = stamps::resolution(listed.iter().map(|file| &file.stat));
     let mut index = BTreeMap::new();
     for file in listed {
-        let old = known.get(&file.name);
-        let beside = Beside { rel: &file.name, names: &names };
-        if let Some(entry) = old.filter(|entry| file.through(fs).is_some_and(|stat| entry.stamp().holds(&stat, resolution))) {
-            let mut entry = entry.clone();
-            entry.beside(&beside);
-            index.insert(file.name.clone(), entry);
+        let old = known.get(&file.name).and_then(|entries| Some((entries.first()?, entries)));
+        // The entries of a file whose content is the one indexed before, with the files beside them now.
+        let kept = |entries: &Vec<E>, stamp: Option<&Stamp>| {
+            let mut entries = entries.clone();
+            for (i, entry) in entries.iter_mut().enumerate() {
+                if let Some(stamp) = stamp {
+                    entry.set_stamp(stamp.clone());
+                }
+                let own = stem(&file.name, part_dir, (i > 0).then(|| entry.number()));
+                entry.beside(&Beside { rel: &file.name, stem: &own, entry: None, names: &names });
+            }
+            entries
+        };
+        if let Some((_, entries)) = old.filter(|(first, _)| file.through(fs).is_some_and(|stat| first.stamp().holds(&stat, resolution))) {
+            index.insert(file.name.clone(), kept(entries, None));
             continue;
         }
         let Ok(content) = fs.read(&file.path) else { continue };
         refresh.read += 1;
         let stamp = storable(file.stamp(fs, stamps::hash(&content), Some(taken)));
-        match old.filter(|entry| entry.stamp().hash == stamp.hash) {
-            Some(entry) => {
-                let mut entry = entry.clone();
-                entry.set_stamp(stamp);
-                entry.beside(&beside);
-                index.insert(file.name.clone(), entry);
+        match old.filter(|(first, _)| first.stamp().hash == stamp.hash) {
+            Some((_, entries)) => {
+                index.insert(file.name.clone(), kept(entries, Some(&stamp)));
             }
             None => {
-                if let Some(part) = library::read_part(&content) {
-                    index.insert(file.name.clone(), E::of(&part, stamp, &beside));
-                }
+                let Ok(read) = PartRecord::read(&content) else { continue };
+                let Ok(variants) = read.variants() else { continue };
+                let entries = std::iter::once(&read.part).chain(&variants).enumerate().map(|(i, part)| {
+                    let own = stem(&file.name, part_dir, (i > 0).then_some(part.number.as_str()));
+                    E::of(part, stamp.clone(), &Beside { rel: &file.name, stem: &own, entry: i.checked_sub(1).map(|i| &read.entries[i]), names: &names })
+                });
+                index.insert(file.name.clone(), entries.collect());
             }
         }
     }
     if refresh.rebuilt || index != known {
         refresh.written = encode(&index).is_some_and(|bytes| write(fs, &path, &bytes));
     }
-    let gone = known.into_iter().filter(|(name, _)| !index.contains_key(name)).map(|(_, entry)| entry).collect();
+    let holds = |name: &str, number: &str| index.get(name).is_some_and(|now: &Vec<E>| now.iter().any(|e| e.number() == number));
+    let gone = known.into_iter().flat_map(|(name, entries)| entries.into_iter().filter(|e| !holds(&name, e.number())).collect::<Vec<_>>()).collect();
     Some((index, refresh, gone))
+}
+
+/// The [`Beside::stem`] of the part of the file `rel`, or of its variant `variant`.
+fn stem<'a>(rel: &'a str, part_dir: &str, variant: Option<&str>) -> std::borrow::Cow<'a, str> {
+    match variant {
+        Some(number) => format!("{part_dir}{}", part_file::stem(number)).into(),
+        None => rel.strip_suffix(".json").unwrap_or(rel).into(),
+    }
 }
 
 /// Writes the index through a temporary file of a name of its own, made new: never through

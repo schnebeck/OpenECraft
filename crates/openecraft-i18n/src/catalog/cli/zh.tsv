@@ -152,6 +152,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	导入器的名称（默认：按扩展名选择）
 Name of the knowledge vault (default Vault)	知识库名称（默认 Vault）
 Name of the pane	窗格名称
+Name of the project on the project server	项目服务器上的项目名称
 Name of the scheme to choose; none = the letters of the symbols, unchecked	要选择的方案名称；none = 使用符号的字母，不检查
 Name of the template (default: its template name, otherwise the project name)	模板名称（默认：其模板名称，否则为项目名称）
 Name of the workspace	工作区名称
@@ -162,6 +163,7 @@ No grant of {} found	未找到 {} 的授权
 No importer named {} (importers: {})	没有名为 {} 的导入器（导入器：{}）
 No importer reads {} (importers: {})	没有可读取 {} 的导入器（导入器：{}）
 No profile named {}	没有名为 {} 的配置文件
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	未选择项目服务器：请用 --project-server 或 OPENECRAFT_PROJECT_SERVER 指定
 No role {} defined	未定义角色 {}
 No simulation is running: simulation_step starts one	没有正在运行的仿真：simulation_step 会启动一个
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	没有模板文件夹：请指定 --templates <文件夹> 或设置 OPENECRAFT_TEMPLATES
@@ -182,6 +184,7 @@ Open it with upgrade and save it, or convert it with convert_project	请使用 u
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	打开模板本身以进行更改：占位符、参数和页条件保持不变（由 save_project_template 保存）
 Opens a project file or archive (one of an older file format is saved only with upgrade)	打开项目文件或归档（较旧文件格式的仅在使用 upgrade 时保存）
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	从 Vault 打开项目文件或归档；不带目标的 vault_upload 会签入其新版本
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	打开项目服务器上的项目 (--project-server, OPENECRAFT_PROJECT_SERVER)，使用服务器授予的权限；更改不会发送回服务器，save_project 指定路径时写入副本
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	将其他程序（例如 Elektroplanung (.epr)）的项目文件作为新项目打开；在 save_project 得到路径之前它没有文件
 Order: Number, Manufacturer, Description, Price or Modified	排序：Number, Manufacturer, Description, Price 或 Modified
 Output file	输出文件
@@ -289,6 +292,7 @@ The part number must not be empty	部件编号不能为空
 The parts server has no form library yet	零件服务器上还没有表单库
 The project has no file yet: pass a path	项目尚无文件：请传递路径
 The project has no title blocks, report schemes or plot frames of its own	项目没有自有的标题栏、报表方案或图框
+The project server has no project {} for this user	项目服务器上没有此用户的项目 {}
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	正在运行的仿真的状态：设备及其电压、电流和功率，电位以及到目前为止的状态变化
 The table a pane of a plugin shows of the open project (the panes: plugins)	插件窗格显示的打开项目的表格（窗格：plugins）
 The value; empty removes the value of the level	值；留空则删除该级别的值
@@ -301,6 +305,7 @@ Unknown format {}: give oec, oecp or oecz	未知格式 {}：请指定 oec、oecp
 Unknown letter code scheme: {}	未知字母代码方案：{}
 Unknown pane: {}	未知窗格：{}
 Unknown plugin: {}	未知插件：{}
+Unknown role: {}	未知角色：{}
 Unknown structure template: {}	未知结构模板：{}
 Unknown template {}: give a built-in one ({}) or a project file	未知模板 {}：请指定内置模板（{}）或项目文件
 Unknown {}: {} (possible: {})	未知的 {}：{}（可能的值：{}）
@@ -341,6 +346,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user 或 group
 user, workstation or company	user、workstation 或 company
 wire {} on page {}	页 {1} 上的导线 {0}
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} 是共享项目：命令行不会将更改发送到项目服务器，未作任何更改。请在编辑器中更改
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} 是归档文件，保持不变：请将项目另存为项目文件 (save_project --path <file>.oec) 或转换归档 (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} 是归档文件：请指定路径以将项目另存为项目文件
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{} 为较旧的文件格式 {}，不会被写入：请先使用 convert_project 将其转换为格式 {}（原文件会保留在旁边）

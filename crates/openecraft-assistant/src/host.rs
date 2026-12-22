@@ -15,6 +15,7 @@ use openecraft_core::analysis::Analysis;
 use openecraft_core::fsys::Fs;
 use openecraft_core::model::Project;
 use openecraft_core::store::history::{self, Synced};
+use openecraft_core::store::library_watch::LibraryFiles;
 use serde_json::{json, Map, Value};
 use std::path::PathBuf;
 
@@ -357,14 +358,14 @@ const VAULT: &str = "it works on Autodesk Vault, which the editor's MCP server d
 
 /// The tools of the headless MCP server the editor leaves out, with why.
 pub const HEADLESS_ONLY: &[(&str, &str)] = &[
-    ("new_project", PROJECT_FILES), ("open_project", PROJECT_FILES), ("import_project", PROJECT_FILES),
+    ("new_project", PROJECT_FILES), ("open_project", PROJECT_FILES), ("open_shared_project", PROJECT_FILES), ("import_project", PROJECT_FILES),
     ("new_project_id", PROJECT_FILES), ("convert_project", PROJECT_FILES), ("copy_project", PROJECT_FILES), ("archive_project", PROJECT_FILES),
     ("reorganize_project", PROJECT_FILES), ("merge_project_file", PROJECT_FILES), ("resolve_client_clash", PROJECT_FILES),
     ("parts_*", PARTS_SERVER), ("vault_*", VAULT),
     ("list_examples", MACHINE), ("import_into", MACHINE), ("generate_pages", MACHINE), ("export_settings", MACHINE), ("import_settings", MACHINE),
     ("set_setting_level", MACHINE), ("import_plot_styles", MACHINE), ("export_check_scheme", MACHINE), ("import_check_scheme", MACHINE),
     ("update_macro_boxes", MACHINE), ("save_macro", MACHINE), ("list_macros", MACHINE), ("delete_macro", MACHINE), ("insert_library_macro", MACHINE),
-    ("import_preplanning", MACHINE), ("generate_preplanning_pages", MACHINE), ("fmt", MACHINE), ("check_files", MACHINE), ("check_parts", MACHINE), ("show_file", MACHINE),
+    ("import_preplanning", MACHINE), ("generate_preplanning_pages", MACHINE), ("fmt", MACHINE), ("check_files", MACHINE), ("file_schemas", MACHINE), ("check_parts", MACHINE), ("show_file", MACHINE),
     ("find_device", MACHINE), ("integration_connectors", MACHINE), ("integration_export", MACHINE), ("integration_import", MACHINE),
     ("import_kicad", MACHINE), ("import_dictionary", MACHINE), ("index_projects", MACHINE), ("search_projects", MACHINE),
     ("batch_project_properties", MACHINE), ("run_script", MACHINE), ("archive_info", MACHINE), ("extract_subproject", MACHINE), ("insert_subproject", MACHINE),
@@ -379,7 +380,7 @@ pub const HEADLESS_ONLY: &[(&str, &str)] = &[
     ("delete_project_template", MACHINE), ("import_photometry", MACHINE), ("import_weather", MACHINE), ("list_workspaces", MACHINE),
     ("workspace_save", MACHINE), ("workspace_open", MACHINE), ("copy_workspace", MACHINE), ("delete_workspace", MACHINE),
     ("import_workspaces", MACHINE), ("export_workspaces", MACHINE), ("import_system_dictionary", MACHINE), ("system_dictionary", MACHINE),
-    ("plugin_pane", MACHINE), ("export_symbol_file", MACHINE),
+    ("plugin_pane", MACHINE), ("export_symbol_file", MACHINE), ("generate_from_specification_file", MACHINE),
 ];
 
 /// The project the tools of a [`ProjectHost`] work on and how their changes are kept: a
@@ -420,6 +421,12 @@ pub trait Workspace {
     /// Leaves the notes of a library sync on the writer of the revision lines of the open project
     /// (`Writer::note_sync`) before the take is made: the save of the take records them.
     fn note_sync(&mut self, _notes: Vec<Synced>) {}
+
+    /// Reads the library files of the project folder another program changed, added or removed
+    /// back into the project as one undo step (`apply_library_files`, roadmap 3.5 PR 3).
+    fn library_files(&mut self) -> Result<LibraryFiles, String> {
+        Err(coded(ErrorKind::Refused, "apply_library_files is not supported by this workspace".to_string()))
+    }
 
     /// Takes back the last step of the undo history: `undo` with whether there was one.
     fn undo(&mut self) -> Result<Value, String> {
@@ -672,7 +679,7 @@ impl Host for ProjectHost<'_> {
         }
         if let Some(t) = output::find(name) {
             params::check(t.params, args)?;
-            let mut run = |prj: &mut Project| (t.run)(plugins, Some(prj), &Args(args), &mut NoFiles);
+            let mut run = |prj: &mut Project| output::run(t, plugins, Some(prj), &Args(args), &mut NoFiles);
             if output::effect_of(t, args) == Effect::Read {
                 return self.work.read(&mut run);
             }
@@ -743,16 +750,16 @@ file is saved the first time by the user (File > Save as)",
 );
 
 /// Tools of the editor on the project folder, offered when the open project is in one.
-const FOLDER_TOOLS: [&FolderTool; 3] = [&library_tools::HISTORY, &library_tools::SYNC, &history_tools::QUERY];
+const FOLDER_TOOLS: [&FolderTool; 4] = [&library_tools::HISTORY, &library_tools::SYNC, &library_tools::FILES, &history_tools::QUERY];
 
 /// The tools offered by the assistant of the editor.
 pub fn editor_offer() -> Offer {
-    Offer::listing(["core", "get_selection", "show_items", "open_page", "close_page", "set_selection", "preview", library_tools::HISTORY.name, library_tools::SYNC.name, history_tools::QUERY.name].map(String::from).to_vec())
+    Offer::listing(["core", "get_selection", "show_items", "open_page", "close_page", "set_selection", "preview", library_tools::HISTORY.name, library_tools::SYNC.name, library_tools::FILES.name, history_tools::QUERY.name].map(String::from).to_vec())
 }
 
 /// A tool on the project folder as a host offers it.
 fn folder_info(t: &FolderTool) -> ToolInfo {
-    let effect = if t.name == library_tools::SYNC.name { Effect::Change } else { Effect::Read };
+    let effect = if t.name == library_tools::SYNC.name || t.name == library_tools::FILES.name { Effect::Change } else { Effect::Read };
     ToolInfo { name: t.name.to_string(), help: t.help.to_string(), params: t.params.to_vec(), effect, open_world: false }
 }
 
@@ -895,7 +902,7 @@ pub fn editor_effect(plugins: &Plugins, name: &str, args: &Map<String, Value>) -
         return Some(Effect::Read);
     }
     // It writes the file of the project: allowed by the user as a change is.
-    if name == SAVE_PROJECT.0 {
+    if name == SAVE_PROJECT.0 || name == library_tools::FILES.name {
         return Some(Effect::Change);
     }
     if name == library_tools::SYNC.name {
@@ -954,6 +961,11 @@ impl Host for EditorHost<'_> {
             if tool.name == library_tools::HISTORY.name {
                 return library_tools::history(work.project(), Some(&history::library(&*fs, &dir)), &a);
             }
+            if tool.name == library_tools::FILES.name {
+                let looked = work.library_files()?;
+                self.project.changed |= !looked.applied.is_empty();
+                return Ok(library_tools::files_answer(&looked));
+            }
             let outcome = library_tools::sync(&*fs, work.project(), Some(&dir), &a)?;
             if let Some((next, notes)) = outcome.taken {
                 // The notes before the take: the editor writes its folder with the edit.
@@ -1002,6 +1014,7 @@ impl Host for EditorHost<'_> {
             "preview" => {
                 let tool = output::find(name).ok_or_else(|| missing(self, name))?;
                 params::check(tool.params, args)?;
+                self.project.plugins.may_export()?;
                 let prj = self.project.work.project();
                 let page = match given(args, "page") {
                     Some(p) => openecraft_api::builtin::common::page_index(prj, p.as_str().unwrap_or_default())?,

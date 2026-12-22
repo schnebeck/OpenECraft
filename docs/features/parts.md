@@ -45,8 +45,11 @@ used, so a large database opens quickly.
   the setting `project.skip_required_accessories` is on, and the check
   `required_accessories` reports a device that lacks it. Command line / MCP:
   `list_accessories`, `add_accessory`, `add_accessories`; parts server: `GET /parts/{number}/accessories`;
-  CSV columns `Accessory`, `Accessory mounting`, `Fits`; BMEcat references of the kinds
-  `accessories` and `base_product`; EPLAN XML `P_ARTICLE_ISACCESSORY`.
+  CSV columns `Accessory`, `Accessory mounting`, `Fits`, `Required accessories` (part
+  numbers separated by `,`, by ` | ` when one has a comma); BMEcat
+  references of the kinds `accessories` and `base_product`; EPLAN XML and EDZ
+  `P_ARTICLE_ISACCESSORY` and `<accessoryposition>` (`necessary`: required; an accessory
+  list gives its parts, required when it is inserted complete).
 - **Links** to the manufacturer's pages and files (tab *Links*): the datasheet and a
   list of links, each with its kind (product page, datasheet, manual, certificate,
   drawing, 3D model, EPLAN data (EDZ), device description (GSD, ESI), download page)
@@ -62,13 +65,27 @@ used, so a large database opens quickly.
   them under the assembly (nested assemblies resolved at any depth, priced as included).
   It takes the parts of the devices from the bill of parts, one row per part reference
   with its device by id and the components of an assembly below it; the check
-  `assembly_cycle` reports a part that contains itself through its assemblies.
+  `assembly_cycle` reports a part that contains itself through its assemblies. EPLAN XML
+  and EDZ files give the components from `<assemblyposition>` and `<moduleposition>`
+  (`count`); the EPLAN XML export writes them as `<assemblyposition>`.
 - **Variants**: a part can be a variant of another (*Variant of* on the tab *Data portal*,
-  `variant_of` in the part data). It stores only what differs: every field it leaves
-  empty, at zero or without entries takes the value of its base part when the part is
-  read, along a chain of variants. A field cannot be set back to empty by a variant.
-  Selecting a variant brings its base into the project; the check `variant_cycle`
-  reports a part that is a variant of itself.
+  `variant_of` in the part data, with the *Variant ID* `variant`). The file of the base part
+  holds all its variants, each with its ID, its part number and only the fields that differ;
+  a field a variant has empty or at zero where its base has a value is one of them. In the
+  tree, the search and on the parts server every variant is a whole part under its own
+  number. When the base changes, the fields that were the same in the variant follow it.
+  A variant whose base is in another parts folder, or is deleted, is a whole part file of
+  its own. A part that names a base without a variant ID (older files, a CSV file without the
+  column `Variant`) takes the fields it leaves empty from its base; in the parts database it
+  becomes a whole variant when it is opened, and the next change of it puts it into the file
+  of the base. The check `variant_cycle` reports such a part that is a variant of itself.
+  CSV columns `Variant of` and `Variant`. In EPLAN XML and
+  EDZ files each variant of a part (`<variant>`) becomes a whole part of its own, not a
+  part variant: variant 1 (or the first, when none is 1) keeps the part number, a further
+  one without a part number of its own is numbered `<part number>-V<P_ARTICLE_VARIANT>`
+  (`-V2`, `-V3`, …), and one with its own `P_ARTICLE_PARTNR` keeps that.
+  The EPLAN XML export writes every part as a `<part>` of its own, a part variant whole,
+  with its accessory positions, so that imported parts read back as they were.
 - **Typed mounting data** per part (tab *Mounting*): clearances (top, bottom, left,
   right, front, EMC, service space), mounting holes with thread, door, front and face cutouts
   (several per part, each round or rectangular with its centre from the middle of the

@@ -67,10 +67,15 @@ fn run_named(argv: &[String], name: &mut Option<String>) -> Result<String, Strin
         return Ok(version());
     }
     session.set_author(inv.options.author.clone());
+    if let Some(role) = &inv.options.role {
+        let role = openecraft_core::collab::ProjectRole::ALL.into_iter().find(|r| r.name().eq_ignore_ascii_case(role.trim())).ok_or_else(|| tr_fmt!("Unknown role: {}", role))?;
+        session.set_role(role);
+    }
+    session.project_server = crate::project_server::ProjectServer::from_settings(&inv.options, |k| std::env::var(k).ok());
     match command {
         "help" => match inv.words.first().map(String::as_str) {
             None | Some("help") => Ok(usage(&session)),
-            Some("mcp") => Ok(tr("openecraft-cli mcp\n\nRuns a Model Context Protocol server on stdin / stdout: the tools of this list for AI agents, with the project kept in memory (save_project writes it, undo / redo revert single tool calls). It offers the tools for schematics and reaches the others through find_tools, describe_tool and call_tool; OPENECRAFT_MCP_TOOLS chooses the tools offered (* for all), OPENECRAFT_MCP_ROOT the folder of the files.\n").to_string() + "\n" + tr("openecraft-cli mcp --attach <url> --token <token>\n\nPasses the messages on to the MCP server of the running editor (address and token in its AI assistant settings, also OPENECRAFT_EDITOR_URL and OPENECRAFT_EDITOR_TOKEN): the agent works on the project open in the editor.\n")),
+            Some("mcp") => Ok(tr("openecraft-cli mcp\n\nRuns a Model Context Protocol server on stdin / stdout: the tools of this list for AI agents, with the project kept in memory (save_project writes it, undo / redo revert single tool calls). It offers the tools for schematics and reaches the others through find_tools, describe_tool and call_tool; OPENECRAFT_MCP_TOOLS chooses the tools offered (* for all), OPENECRAFT_MCP_ROOT the folder of the files.\n").to_string() + "\n" + tr("openecraft-cli mcp --attach <url> --token <token>\n\nPasses the messages on to the MCP server of the running editor (address and token in its AI assistant settings, also OPENECRAFT_EDITOR_URL and OPENECRAFT_EDITOR_TOKEN): the agent works on the project open in the editor.\n") + "\n" + tr("openecraft-cli mcp --allow-plc <names>\n\nLets the agent simulate with these PLCs outside the simulation (comma separated names of list_plc_backends, * for all): they reach machines on the network.\n")),
             Some("version") => Ok(tr("openecraft-cli version\n\nShows the version of the command line (also --version or -V)\n").to_string()),
             Some(name) => Ok(tools::help(tools::lookup(&session, name).ok_or_else(|| unknown(name))?)),
         },
@@ -79,6 +84,10 @@ fn run_named(argv: &[String], name: &mut Option<String>) -> Result<String, Strin
                 let (url, token) = mcp::editor_from(url.as_deref(), inv.options.token.as_deref())?;
                 mcp::attach(&url, &token, std::io::stdin().lock(), std::io::stdout().lock(), |r| openecraft_client::ehttp::fetch_blocking(&r))?;
                 return Ok(String::new());
+            }
+            // A PLC outside the simulation reaches machines on the network: only the ones named.
+            if let Some((_, Some(names))) = inv.params.iter().find(|(k, _)| k == "allow_plc") {
+                session.plugins.allow_plc_links(&names.split(',').map(str::trim).collect::<Vec<_>>());
             }
             (session.mcp_tools, session.mcp_tools_restricted) = mcp::tools_from_env();
             session.mcp_root = mcp::root_from_env();
@@ -97,11 +106,17 @@ fn run_named(argv: &[String], name: &mut Option<String>) -> Result<String, Strin
             if SESSION_ONLY.contains(&name) {
                 return Err(tr("undo and redo work in an MCP session only: the command line opens the project anew for every command").to_string());
             }
+            // One command waits for a PLC outside the simulation without holding up anything else.
+            session.plugins.allow_plc_links(&["*"]);
             let json = read_json_argument(inv.options.json.as_deref())?;
             let params = tools::from_cli(tool.clone(), json.as_deref(), &inv.params)?;
             if tool.needs_project() {
                 let path = inv.options.project.as_deref().ok_or_else(|| tr("This command needs a project: --project <file>").to_string())?;
-                session.open_as(path, if inv.options.upgrade { Upgrade::Agreed } else { Upgrade::Convert })?;
+                if inv.options.project_server.is_some() {
+                    session.open_shared(path)?;
+                } else {
+                    session.open_as(path, if inv.options.upgrade { Upgrade::Agreed } else { Upgrade::Convert })?;
+                }
             }
             // A folder changed since this app wrote it (a merge, a pull): the files and
             // the data check as read, before the command writes the folder.

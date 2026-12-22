@@ -97,7 +97,7 @@ const TOOL_PATH_PARAMS: [(&str, &str); 2] = [("check", "scheme"), ("run_script",
 
 /// Parameters that name a file or folder in one tool only, where the name means something else in others
 /// (tool, parameter).
-const TOOL_PATHS: [(&str, &str); 1] = [("sync_library", "source")];
+const TOOL_PATHS: [(&str, &str); 2] = [("sync_library", "source"), ("file_schemas", "project")];
 
 /// Parameters of the tools that name several files, separated by `;`.
 const PATH_LIST_PARAMS: [&str; 1] = ["files"];

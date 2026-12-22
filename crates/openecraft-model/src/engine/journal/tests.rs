@@ -25,9 +25,21 @@ fn a_line_round_trips_through_json() {
     let line = line_of(4711, 12, "a1b2", &txn(vec![device_id(), Op::ReplaceProject]));
     let json = line.to_json();
     assert!(json.ends_with('\n') && !json[..json.len() - 1].contains('\n'), "one line: {json}");
-    assert!(json.starts_with(r#"{"v":1,"seq":4711,"client":"12","session":"a1b2","time":"2026-12-03T14:05:09.120Z","front_end":"cli","command":"move_symbol","ops":[{"typed":"#), "{json}");
+    assert!(json.starts_with(r#"{"v":2,"seq":4711,"client":"12","session":"a1b2","time":"2026-12-03T14:05:09.120Z","front_end":"cli","command":"move_symbol","ops":[{"typed":"#), "{json}");
     assert_eq!(read_segment(json.as_bytes()).unwrap(), vec![line.clone()]);
     assert_eq!(line.date(), "2026-12-03");
+}
+
+#[test]
+fn the_author_is_written_when_named_and_a_line_without_one_reads() {
+    let line = line_of(1, 12, "a1b2", &txn(vec![device_id()])).by("Ann");
+    let json = line.to_json();
+    assert!(json.contains(r#""front_end":"cli","author":"Ann","command""#), "{json}");
+    assert_eq!(read_segment(json.as_bytes()).unwrap(), vec![line.clone()]);
+    // A line of the version before has no author.
+    let before = json.replace(r#""author":"Ann","#, "");
+    assert_eq!(read_segment(before.as_bytes()).unwrap()[0].author, "");
+    assert_eq!(Line { author: String::new(), ..line }.to_json(), before);
 }
 
 #[test]
@@ -85,7 +97,7 @@ fn a_torn_line_in_the_middle_is_an_error() {
 #[test]
 fn a_line_of_a_newer_format_is_an_error() {
     let mut line = line_of(1, 0, "s", &txn(vec![]));
-    line.v = VERSION + 1;
+    line.v = READ_VERSION + 1;
     let text = line.to_json() + &line_of(2, 0, "s", &txn(vec![])).to_json();
     assert!(read_segment(text.as_bytes()).unwrap_err().message.contains("newer"));
 }
@@ -93,7 +105,7 @@ fn a_line_of_a_newer_format_is_an_error() {
 #[test]
 fn a_complete_last_line_of_a_newer_format_is_an_error_not_a_torn_line() {
     let mut line = line_of(7, 0, "s", &txn(vec![]));
-    line.v = VERSION + 1;
+    line.v = READ_VERSION + 1;
     let read = lines(line.to_json().as_bytes());
     assert_eq!((read.lines.len(), read.error.map(|e| e.line), read.max_seq), (0, Some(1), 7));
     let trailing = line.to_json() + "\n";
@@ -134,4 +146,37 @@ fn a_line_with_a_number_that_is_not_finite_is_refused() {
         let line = line_of(2, 0, "s", &txn(vec![scale(x)]));
         assert!(line.encode().is_err(), "{x} would be written as null");
     }
+}
+
+/// Line version 2 may name a device by its id where version 1 has its tag (roadmap 2.2b PR 5):
+/// both read, the id kept for the replay to name.
+#[test]
+fn a_line_of_version_2_reads_devices_named_by_id() {
+    let ops = vec![device_id(), Op::Typed(TypedOp::Device { tag: "-K1".into(), id: None, before: None, after: Some(Default::default()) })];
+    let line = line_of(1, 0, "s", &txn(ops));
+    let mut line = line;
+    line.v = 1;
+    let old = line.to_json();
+    let mut v: serde_json::Value = serde_json::from_str(&old).unwrap();
+    v["v"] = 2.into();
+    v["ops"][1]["typed"]["device"]["tag"] = 77.into();
+    let read = read_segment((old.clone() + &v.to_string() + "\n").as_bytes()).unwrap();
+    assert_eq!(read[0], line, "a line of version 1 reads as it was");
+    let LineOp::Typed(TypedOp::Device { tag, .. }) = &read[1].ops[1] else { panic!("{:?}", read[1].ops) };
+    assert_eq!(crate::engine::object::key_id(tag), Some(77));
+    assert_eq!(crate::engine::object::key_id("-K1"), None);
+}
+
+/// Lines are written in version 2: a device row op carries the id of its device beside the tag
+/// (roadmap 2.2b PR 5); a line of version 1 has none and reads as it was.
+#[test]
+fn a_device_row_op_is_written_with_its_id_and_a_line_of_version_1_reads_without() {
+    let op = Op::Typed(TypedOp::Device { tag: "-K1".into(), id: Some(77), before: None, after: Some(Default::default()) });
+    let line = line_of(1, 0, "s", &txn(vec![op]));
+    let json = line.encode().unwrap();
+    assert!(json.starts_with(r#"{"v":2,"#) && json.contains(r#"{"device":{"tag":"-K1","id":77,"#), "{json}");
+    let v1 = r#"{"v":1,"seq":2,"client":"0","session":"s","time":"2026-12-03T14:05:09.120Z","front_end":"cli","command":"c","ops":[{"typed":{"device":{"tag":"-K1","before":null,"after":null}}}]}"#;
+    let read = read_segment(format!("{json}{v1}\n").as_bytes()).unwrap();
+    assert_eq!(read[0], line);
+    assert_eq!((read[1].v, &read[1].ops[..]), (1, &[LineOp::Typed(TypedOp::Device { tag: "-K1".into(), id: None, before: None, after: None })][..]));
 }

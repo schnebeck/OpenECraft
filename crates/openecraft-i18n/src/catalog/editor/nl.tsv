@@ -301,7 +301,6 @@ At the origin	In de oorsprong
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	Op het voedingspunt: Ik3 max {} kA, Ik1 min {} kA
 At the top level	Op het hoogste niveau
 Attach an enclosure here	Hier een behuizing aanbouwen
-Author	Auteur
 Auto-connect	Automatisch verbinden
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Automatisch verbinden vond geen vrij aansluitpunt tegenover zijn armen: teken de ontbrekende draden ernaartoe, of plaats het in lijn met vrije aansluitpunten
 Auto-connect selection	Selectie automatisch verbinden
@@ -429,7 +428,6 @@ Changes the page order; the name stays	Wijzigt de paginavolgorde; de naam blijft
 Changes the tag of all functions of this device	Wijzigt de aanduiding van alle functies van dit apparaat
 Chat with an AI model of your choice that reads the project and changes it with your approval	Chat met een AI-model naar keuze dat het project leest en met uw toestemming wijzigt
 Chats	Chats
-Check	Controle
 Check ({} errors)	Controle ({} fouten)
 Check again	Opnieuw controleren
 Check all	Alles aanvinken
@@ -784,7 +782,6 @@ Deselect	Selectie opheffen
 Designation side	Zijde van de benaming
 Designations separated by blanks; empty: those of the symbol	Aanduidingen gescheiden door spaties; leeg: die van het symbool
 Destination: each end shows the connection point at the other end	Bestemming: elk uiteinde toont het aansluitpunt aan het andere uiteinde
-Device box	Apparaatbox
 Device description (GSDML, ESI)	Apparaatbeschrijving (GSDML, ESI)
 Device descriptions	Apparaatbeschrijvingen
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Apparaatbeschrijvingen van PROFINET-apparaten (GSDML) en EtherCAT-apparaten (ESI)
@@ -1012,7 +1009,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	Uitwiss
 Explain the selected items and how they are connected.	Leg de geselecteerde elementen uit en hoe ze verbonden zijn.
 Explain this message of the project check and how to fix it: {}	Leg deze melding van de projectcontrole uit en hoe ze te verhelpen is: {}
 Explain this message of the project check on page {} and how to fix it: {}	Leg deze melding van de projectcontrole op pagina {} uit en hoe ze te verhelpen is: {}
-Export	Exporteren
 Export AutomationML…	AutomationML exporteren…
 Export CSV	CSV exporteren
 Export CSV…	CSV exporteren…
@@ -1159,7 +1155,6 @@ Further project settings	Overige projectinstellingen
 Gap	Tussenruimte
 Gap between devices	Afstand tussen apparaten
 Gather windows	Vensters verzamelen
-Generate	Genereren
 Generate all	Alles genereren
 Generate pages	Pagina's genereren
 Generate pages from page macros by options and rules	Pagina's genereren uit paginamacro's op basis van opties en regels
@@ -1593,8 +1588,6 @@ Measures against common cause failure (at least 65 points)	Maatregelen tegen uit
 Median illuminance outside	Mediaan van de verlichtingssterkte buiten
 Merge a symbol library file	Een symboolbibliotheekbestand samenvoegen
 Merged with the parts already known: {}	Samengevoegd met al bekende artikelen: {}
-Message	Bericht
-Messages	Meldingen
 Messages ({})	Meldingen ({})
 Messages of this session	Meldingen van deze sessie
 Middle	Midden
@@ -1868,7 +1861,6 @@ Number within the section if the target is in the same section	Nummer binnen de 
 Numbering	Nummering
 Numbers removed from {} wires	Nummers van {} draden verwijderd
 Numeric	Numeriek
-Object	Object
 Observer	Waarnemer
 Of the outer diameter, as laid fixed	Van de buitendiameter, vast gelegd
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	Van de buitendiameter; buizen worden gebogen met bochten van anderhalve diameter
@@ -1965,7 +1957,7 @@ Opens	Opent
 Opens its properties (in the 3D view: turns the view to it)	Opent de eigenschappen (in de 3D-weergave: draait de weergave ernaartoe)
 Opens the downloaded disk image: drag OpenECraft into Applications	Opent de gedownloade schijfkopie: sleep OpenECraft naar Apps
 Opens the page of the release	Opent de pagina van de versie
-Opens the pages for printing in the browser with its print dialog	Opent de pagina's om af te drukken in de browser met het afdrukdialoogvenster daarvan
+Opens the print dialog of the system with the pages; in the browser, the browser's	Opent het afdrukdialoogvenster van het systeem met de pagina's; in de browser dat van de browser
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Opent het projectbestand van een ander programma, zoals Elektroplanung (.epr), als nieuw project
 Open…	Openen…
 Operate	Bedienen
@@ -2204,7 +2196,6 @@ Print all pages…	Alle pagina's afdrukken…
 Print current page…	Huidige pagina afdrukken…
 Printed	Afgedrukt
 Printing and export	Afdrukken en exporteren
-Printing failed: {}	Afdrukken mislukt: {}
 Priority	Prioriteit
 Production	Productie
 Production wire list and bill of materials	Productiedraadlijst en stuklijst
@@ -2305,7 +2296,6 @@ Region	Gebied
 Rejected and closed ones too	Ook afgewezen en gesloten
 Relative column width	Relatieve kolombreedte
 Relative to the project folder where the file lies in it or beside it	Relatief aan de projectmap wanneer het bestand daarin of ernaast staat
-Release	Vrijgeven
 Release all	Alles vrijgeven
 Release page	Pagina van de versie
 Release route	Route vrijgeven

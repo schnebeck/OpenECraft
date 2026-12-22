@@ -1,14 +1,15 @@
-//! Text mode (Edit › Text mode): every text field of the symbols and wires selected when it
-//! begins is shown with a dashed frame, an empty one with its name; with nothing selected it
-//! does not begin. A click gives a field a handle: it is dragged on the grid (free with Alt), turned by
+//! Text mode (Edit › Text mode) is switched on and off by the user: every text field of the
+//! symbols and wires selected is shown with a dashed frame, an empty one with its name; a click
+//! on another symbol or wire shows its fields instead, a click beside every object none. A click
+//! on a field gives it a handle: it is dragged on the grid (free with Alt), turned by
 //! its turning handle (steps of 15°, of 1° with Alt, as the handle of a symbol), its box made wider or narrower by its side
 //! grips (the text wraps at it), and formatted in the bar below it; Ctrl-click or a frame
 //! gives several fields a handle, which move together, Ctrl-click on another symbol or wire
 //! shows its fields too; the arrow keys move them so that the
 //! baseline of their first line lands on the next grid line (Alt: by 0.1 mm). A click into an empty field, or a
 //! double-click on a field, types its text in place. Tab and Shift+Tab move the handle to the
-//! next and the previous field in reading order. Esc, or a click beside every field, ends the
-//! mode. The fields are those of `openecraft_core::text_fields`, which keeps the changes in the
+//! next and the previous field in reading order. Esc or the command ends the mode, as does
+//! another tool. The fields are those of `openecraft_core::text_fields`, which keeps the changes in the
 //! project, so that every export draws them.
 
 use super::*;
@@ -24,12 +25,9 @@ pub(super) struct FieldHandles {
 }
 
 impl Editor {
-    /// Switches text mode on for the symbols and wires selected, or off; on, the Select tool is
-    /// taken. False when it cannot begin: nothing is selected.
-    pub fn set_text_mode(&mut self, on: bool) -> bool {
-        if on && self.selection.is_empty() {
-            return false;
-        }
+    /// Switches text mode on for the symbols and wires selected (later for those clicked), or
+    /// off; on, the Select tool is taken.
+    pub fn set_text_mode(&mut self, on: bool) {
         if on && self.tool != Tool::Select {
             self.set_tool(Tool::Select);
         }
@@ -40,7 +38,6 @@ impl Editor {
         if !on {
             self.text_fields.clear();
         }
-        true
     }
 
     /// The text fields shown in text mode: those of the symbols and wires selected when it began.
@@ -195,9 +192,13 @@ impl Editor {
                         }
                     }
                     None => {
-                        // Beside every field: text mode ends and the click selects as usual.
-                        self.set_text_mode(false);
-                        self.select_at(prj, page_i, w, false);
+                        // Beside every field: the fields of the symbol or wire clicked are shown
+                        // instead, none beside every object; text mode stays on.
+                        let page = &prj.pages[page_i];
+                        let picked = self.hit_for_action(prj, page_i, w).filter(|id| page.symbols.iter().any(|s| s.id == *id) || page.wires.iter().any(|x| x.id == *id));
+                        self.text_active.clear();
+                        self.selection = picked.into_iter().collect();
+                        self.text_owners = self.selection.clone();
                     }
                 }
             }

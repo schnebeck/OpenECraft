@@ -240,7 +240,7 @@ A device has any number of part references and at most one with `role = main`. R
 | `templates` | Function templates, ordered by `sort_key` |
 | `accessories` | Rows of `part_key`, `quantity`, `required` (bool), `placement` (`none`, `beside`, `within`) |
 | `assembly` | Rows of `part_key`, `quantity`, and for a module the `position` it fills ([E-13-026](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/13-parts.md)) |
-| `variants` | `variant_of` (a part key) and the fields that differ; a variant is a part of its own that inherits the rest |
+| `variants` | in the part file of the base: a variant ID, a part key and the fields that differ; in memory a whole part with `variant_of` and `variant` |
 | `patterns` | Connection point patterns and mounting data ([AG-08](coverage.md#ag-08-3d-layout-space-assemblies-mates-mounting-logic-drilling-and-nc-data-adr)) |
 
 **Function templates.** Each has `definition_key` (exact), an optional `designation`, an optional `level`, `is_main` and a `sort_key`.

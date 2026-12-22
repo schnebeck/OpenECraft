@@ -166,7 +166,6 @@ Edit catalogs	Katalogları düzenle
 Edit directory {}	{} dizin hizmetini düzenle
 Edit group {}	{} grubunu düzenle
 Edit part {}	{} parçasını düzenle
-Edit parts	Parçaları düzenle
 Edit user {}	{} kullanıcısını düzenle
 Electrical engineering - special items	Elektrik mühendisliği - özel öğeler
 Electrically-operated mechanical devices	Elektrikle çalıştırılan mekanik cihazlar
@@ -201,7 +200,6 @@ Field distribution device	Saha dağıtım cihazı
 Files and history ({} files)	Dosyalar ve geçmiş ({} dosya)
 Files larger than {} MB are not stored: {}	{} MB'tan büyük dosyalar kaydedilmez: {}
 Filter fan	Filtreli fan
-Filter projects…	Projeleri filtrele…
 Filter sessions…	Oturumları filtrele…
 Filters	Filtreler
 Fixed displacement pumps	Sabit deplasmanlı pompalar
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Yetki ataması yok: kullanıcıların ro
 No grants: users have the rights of their role	Yetki ataması yok: kullanıcılar rollerinin haklarına sahiptir
 No groups	Grup yok
 No open sessions	Açık oturum yok
-No projects found	Proje bulunamadı
 No settings file for the level {}	{} düzeyi için ayar dosyası yok
 No users	Kullanıcı yok
 Nobody works on a project	Hiç kimse bir proje üzerinde çalışmıyor
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Parolayı yinele
 Replace the roles and grants with those of the file?	Roller ve yetki atamaları dosyadakilerle değiştirilsin mi?
 Replaced by {}	{} ile değiştirildi
+Required accessories: {}	Zorunlu aksesuarlar: {}
 Resistors	Dirençler
 Restore from a file	Bir dosyadan geri yükle
 Return flushing filters, all-autom.	Geri yıkamalı filtreler, tam otomatik
@@ -672,7 +670,6 @@ you	siz
 {} has no checksum in SHA256SUMS	{} için SHA256SUMS içinde sağlama toplamı yok
 {} parts in {} catalogs, revision {}	{} katalogda {} parça, revizyon {}
 {} parts, {} catalogs, {}	{} parça, {} katalog, {}
-{} projects	{} proje
 {} – save to upload it	{} – karşıya yüklemek için kaydedin
 {}: a logo has at most 512 kB	{}: bir logo en fazla 512 kB olabilir
 {}: the catalog is no longer open	{}: katalog artık açık değil

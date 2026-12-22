@@ -35,7 +35,7 @@ fn a_clicked_push_button_is_released_by_itself() {
     assert_eq!(sim.operate(start, false), Operated::Tapped);
     assert!(sim.run().unwrap().is_on(start));
     sim.tick(0.1);
-    assert!(sim.run().unwrap().is_on(start) && sim.run().unwrap().is_on(k1));
+    assert!(sim.with_run(|r| r.is_on(start) && r.is_on(k1)).unwrap());
     sim.tick(0.5);
     assert!(!sim.run().unwrap().is_on(start), "released after the tap");
     assert!(sim.run().unwrap().is_on(k1), "the relay holds itself");
@@ -154,7 +154,7 @@ fn probes_follow_voltages_and_currents_and_survive_a_scenario() {
     assert!(sim.play(&s.prj, &s.analysis, &plugins, "Start"));
     let current = sim.recorder().traces.iter().find(|t| t.signal == Signal::Current(k1)).expect("the probe is still there").clone();
     assert!(current.points.len() >= 2 && current.max() > 0.0, "{:?}", current.points);
-    let state = sim.recorder().traces.iter().find(|t| t.signal == Signal::State(k1)).unwrap();
+    let state = sim.recorder().traces.iter().find(|t| t.signal == Signal::State(k1)).unwrap().clone();
     assert!(state.points.len() == 2 && state.points[1].0 < 0.5, "recorded while the scenario waited: {:?}", state.points);
     sim.remove_probe(Signal::State(k1));
     assert!(sim.recorder().has(Signal::State(k1)), "the states of the devices are no probes");
@@ -236,9 +236,9 @@ fn the_points_of_the_plc_are_forced_by_clicks_and_from_the_watch_table() {
     assert_eq!(sim.target(&s.prj, 0, at), None);
     // A click forces the output on, the next one lets it go.
     assert_eq!(sim.force_point(fault), Some(Value::Bool(true)));
-    assert!(sim.run().unwrap().device_works(lamp) && sim.watch()[fault].forced);
+    assert!(sim.with_run(|r| r.device_works(lamp)).unwrap() && sim.watch()[fault].forced);
     assert_eq!(sim.force_point(fault), None);
-    assert!(!sim.run().unwrap().device_works(lamp) && !sim.watch()[fault].forced);
+    assert!(!sim.with_run(|r| r.device_works(lamp)).unwrap() && !sim.watch()[fault].forced);
     sim.advance(0.1);
     sim.set_variable(Variable::Point(fault), Some(Value::Bool(true)));
     assert!(sim.run().unwrap().device_works(lamp));
@@ -309,6 +309,186 @@ fn the_motions_are_listed_put_by_hand_and_read_at_the_cylinder() {
     let (page, id) = s.prj.pages.iter().enumerate().find_map(|(p, page)| page.symbols.iter().find(|x| x.tag == row.name).map(|x| (p, x.id))).unwrap();
     let reading = sim.reading(&s.prj, &s.analysis, page, id).unwrap();
     assert_eq!((reading.name.as_str(), reading.position), (row.name.as_str(), Some(100.0)));
-    let trace = sim.recorder().traces.iter().find(|t| t.signal == Signal::Position(0)).unwrap();
+    let recorder = sim.recorder();
+    let trace = recorder.traces.iter().find(|t| t.signal == Signal::Position(0)).unwrap();
     assert_eq!(trace.points.last().unwrap().1, 100.0);
+}
+
+mod outside {
+    //! A PLC outside the simulation, played by a plugin in the test: the program of the
+    //! project answers from the job beside the window, as fast or as slow as asked.
+
+    use super::*;
+    use openecraft_api::{Info, Origin, PlcBackend, PlcKind, Plugin, Registry, Text};
+    use openecraft_base::timing;
+    use openecraft_core::simulation::plc::{PlcProgram, StProgram};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::{Duration, Instant};
+
+    /// How the PLC of the test answers.
+    #[derive(Clone, Copy)]
+    enum Answer {
+        At(Duration),
+        Unreachable,
+    }
+
+    struct Link {
+        program: Option<StProgram>,
+        delay: Duration,
+        closed: Arc<AtomicBool>,
+    }
+
+    impl Drop for Link {
+        fn drop(&mut self) {
+            self.closed.store(true, Ordering::SeqCst);
+        }
+    }
+
+    impl PlcLink for Link {
+        fn modes(&self) -> Vec<Mode> {
+            Mode::ALL.to_vec()
+        }
+
+        fn missing(&self) -> Vec<String> {
+            vec!["GVL_IO.Spare".into()]
+        }
+
+        fn scan(&mut self, request: &ScanRequest) -> Result<Vec<Value>, PlcError> {
+            std::thread::sleep(self.delay);
+            match &mut self.program {
+                Some(p) => p.scan(&request.inputs, request.time),
+                None => Ok(vec![Value::Bool(false); request.inputs.len()]),
+            }
+        }
+    }
+
+    struct Outside(Answer, Arc<AtomicBool>);
+
+    impl Plugin for Outside {
+        fn info(&self) -> Info {
+            Info { id: "outside".into(), name: Text::Owned("Outside".into()), version: "1".into(), description: Text::Owned(String::new()) }
+        }
+
+        fn register(&self, reg: &mut Registry) -> Result<(), String> {
+            let (answer, closed) = (self.0, self.1.clone());
+            let open = move |setup: &PlcSetup, _: &Args| -> Result<Box<dyn PlcLink>, PlcError> {
+                match answer {
+                    Answer::Unreachable => Err(PlcError::new("No route to 192.168.0.10.1.1")),
+                    Answer::At(delay) => Ok(Box::new(Link { program: StProgram::compile(&setup.points, &setup.program)?, delay, closed: closed.clone() })),
+                }
+            };
+            reg.plc_backend(PlcBackend { name: "outside".into(), title: Text::Owned("Outside".into()), params: Vec::new(), kind: PlcKind::Link(Arc::new(open)), starts: None });
+            Ok(())
+        }
+    }
+
+    fn demo(answer: Answer) -> (Session, Plugins, Simulator, Arc<AtomicBool>) {
+        let mut plugins = Plugins::new(Vec::<String>::new());
+        let closed = Arc::new(AtomicBool::new(false));
+        plugins.add(&Outside(answer, closed.clone()), Origin::External("outside".into())).unwrap();
+        let mut s = Session::new(openecraft_core::sample::demo_project(), None);
+        s.refresh(&plugins, false);
+        let start = Instant::now();
+        while s.opening().is_some() {
+            assert!(start.elapsed().as_secs() < 120, "the analysis is not ready");
+            std::thread::sleep(Duration::from_millis(5));
+            s.refresh(&plugins, false);
+        }
+        let mut sim = Simulator::default();
+        sim.plc = PlcChoice { backend: "outside".into(), ..Default::default() };
+        (s, plugins, sim, closed)
+    }
+
+    /// Waits for what the job beside the window is to bring.
+    fn until(what: &str, mut done: impl FnMut() -> bool) {
+        let start = Instant::now();
+        while !done() {
+            assert!(start.elapsed() < Duration::from_secs(60), "{what}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    fn fast(f: impl FnOnce()) {
+        let start = Instant::now();
+        f();
+        assert!(start.elapsed() < timing::limit(Duration::from_millis(50)), "the window waited {:?}", start.elapsed());
+    }
+
+    #[test]
+    fn a_plc_that_answers_slowly_never_holds_up_the_window() {
+        let (s, plugins, mut sim, closed) = demo(Answer::At(Duration::from_secs(2)));
+        let start = Instant::now();
+        sim.start(&s.prj, &s.analysis, &plugins);
+        assert!(start.elapsed() < timing::limit(Duration::from_millis(500)), "start waited {:?}", start.elapsed());
+        let s3 = device(&sim, "-S3");
+        until("the first cycle waits for the PLC", || sim.plc_info().waiting.is_some());
+        for _ in 0..10 {
+            fast(|| sim.tick(0.1));
+        }
+        fast(|| {
+            sim.operate(s3, true);
+        });
+        fast(|| {
+            sim.force_point(0);
+        });
+        fast(|| assert!(!sim.watch().is_empty()));
+        fast(|| assert!(!sim.devices().is_empty()));
+        fast(|| assert!(sim.live(&s.prj, &s.analysis, 0).is_some()));
+        let info = sim.plc_info();
+        assert_eq!(info.status, PlcStatus::Running);
+        assert!(info.waiting.is_some() && info.behind <= MAX_BEHIND + 1e-9, "{info:?}");
+        assert_eq!(info.missing, ["GVL_IO.Spare"]);
+        // The time of the simulation waits for the PLC.
+        assert_eq!(sim.with_run(|r| r.time()), Some(0.0));
+        fast(|| sim.stop());
+        assert!(!sim.running());
+        until("the link ends with the job once the PLC answered", || closed.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_plc_that_answers_drives_the_simulation() {
+        let (s, plugins, mut sim, closed) = demo(Answer::At(Duration::ZERO));
+        sim.start(&s.prj, &s.analysis, &plugins);
+        let (s3, k1) = (device(&sim, "-S3"), device(&sim, "-K1"));
+        sim.operate(s3, false);
+        until("the time reaches the target", || {
+            sim.tick(0.05);
+            sim.with_run(|r| r.time()).unwrap() > 0.5
+        });
+        assert!(sim.with_run(|r| r.is_on(k1) && r.plc().scans() > 10 && r.plc().error().is_none()).unwrap());
+        assert_eq!(sim.plc_info().status, PlcStatus::Running);
+        drop(sim);
+        until("the link ends when the simulator goes", || closed.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_plc_that_cannot_be_reached_stops_and_the_time_runs_on() {
+        let (s, plugins, mut sim, _) = demo(Answer::Unreachable);
+        sim.start(&s.prj, &s.analysis, &plugins);
+        until("the PLC is given up", || matches!(sim.plc_info().status, PlcStatus::Stopped(_)));
+        assert_eq!(sim.plc_info().status, PlcStatus::Stopped("No route to 192.168.0.10.1.1".into()));
+        assert_eq!(sim.with_run(|r| r.plc().error().map(|e| e.message.clone())).unwrap().as_deref(), Some("No route to 192.168.0.10.1.1"));
+        sim.tick(0.5);
+        assert_eq!(sim.with_run(|r| r.time()), Some(0.5));
+    }
+
+    #[test]
+    fn a_scenario_played_with_a_plc_outside_plays_beside_the_window() {
+        let (s, plugins, mut sim, _) = demo(Answer::At(Duration::ZERO));
+        let start = Instant::now();
+        assert!(sim.play(&s.prj, &s.analysis, &plugins, "Part ejected"));
+        assert!(start.elapsed() < timing::limit(Duration::from_millis(500)), "play waited {:?}", start.elapsed());
+        assert!(sim.running() && sim.played.is_none());
+        assert_eq!(sim.playing().map(|p| p.0), Some("Part ejected".into()));
+        until("the scenario ends", || sim.poll());
+        let (name, steps) = sim.played.clone().unwrap();
+        assert_eq!(name, "Part ejected");
+        assert!(steps.iter().all(|p| p.failure.is_none()), "{steps:?}");
+        assert!(sim.paused && sim.playing().is_none() && sim.with_run(|r| r.time()).unwrap() > 5.0);
+        assert_eq!(sim.plc_info().status, PlcStatus::Running);
+        // A scenario played again while one plays replaces it.
+        assert!(sim.play(&s.prj, &s.analysis, &plugins, "Start and stop"));
+        sim.cancel_play();
+        assert!(sim.playing().is_none());
+    }
 }

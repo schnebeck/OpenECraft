@@ -110,3 +110,13 @@ fn oversized_and_malformed_heads_are_refused() {
     );
     assert!(answer.starts_with("HTTP/1.1 413"), "{answer}");
 }
+
+#[test]
+fn a_stopped_endpoint_frees_its_port_at_once() {
+    let first = Endpoint::start(0, "old".into(), Arc::new(|| {})).unwrap();
+    let port = first.port();
+    // A new token: the endpoint stops and starts again on the same port right away.
+    drop(first);
+    let second = Endpoint::start(port, "new".into(), Arc::new(|| {}));
+    assert!(second.is_ok(), "{:?}", second.err());
+}

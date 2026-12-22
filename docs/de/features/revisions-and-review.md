@@ -29,6 +29,18 @@ beides auf der Kommandozeile und in MCP. Ein Export kann die Änderungen anders 
 Projekt zu ändern: Die Exporte PDF, SVG, HTML, DXF und DWG nehmen einen eigenen *Revisionsstil* und
 eigene *Markierungen seit* (Parameter `style` und `since`; vorgegeben *Wie im Projekt*).
 
+*Revisionsmarken* im selben Bereich legen das Aussehen des Dreiecks mit dem Revisionsindex fest:
+*Anzeigen* blendet es überall aus (auch wo der Revisionsstil eines setzt), *Eigene Farbe* gibt ihm
+eine eigene Farbe statt der der Markierungen des Stils und *Größe* seine Höhe (3,8 mm, wenn nicht
+geändert, 1,5 bis 20 mm); die Seiten, die Übersicht und die Exporte folgen, und
+`set_revision_marking` nimmt dasselbe als `marker`, `marker_color` und `marker_size`. Jede Zeile der
+Revisionsliste hat *Datum, Autor und Beschreibung bearbeiten*, das diese auch bei einer
+freigegebenen Revision korrigiert (ihr Index und die aufbewahrten Seiten bleiben), und *Revision
+löschen*, das nach einer Rückfrage einen Entwurf wie eine freigegebene Revision entfernt: die
+Seiten, die eine freigegebene aufbewahrt hat, gehen verloren, die Revision des Projekts geht auf
+die letzte verbliebene freigegebene zurück und die Änderungen werden seit ihr markiert. Die Befehle
+sind `edit_revision` und `delete_revision`.
+
 Eine Änderung, die freigegebene Seiten ändern würde (Umbenennen eines Geräts oder Kabels, einer
 Kennung der Struktur, eine Tabellenzelle, ein Symbol auf einer Seite, die Buchstabencodes), wird
 nicht einfach abgelehnt: Der Editor nennt die freigegebenen Seiten und bietet an, die nächste

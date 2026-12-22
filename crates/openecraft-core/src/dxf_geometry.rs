@@ -262,6 +262,18 @@ pub fn bulged(e: &Entity) -> Vec<(P, f32)> {
 /// quarter of the arc's angle, counter-clockwise when positive): the straight runs
 /// as polylines, the bulged segments as arcs.
 pub fn bulge_polyline(out: &mut Vec<Geo>, v: &[(P, f32)], closed: bool, dash: bool) {
+    bulge_polyline_wide(out, v, closed, 0.0, dash);
+}
+
+/// [`bulge_polyline`] of a polyline `width` wide: a donut (two half circles, closed, with a
+/// width; a filled dot such as a junction) is its outer circle.
+fn bulge_polyline_wide(out: &mut Vec<Geo>, v: &[(P, f32)], closed: bool, width: f32, dash: bool) {
+    if let ([(a, ba), (b, bb)], true, true) = (v, closed, width > 0.0) {
+        if (ba.abs() - 1.0).abs() < 1e-3 && (bb.abs() - 1.0).abs() < 1e-3 && ba.signum() == bb.signum() {
+            out.push(Geo::Circle((*a + *b) * 0.5, a.dist(*b) / 2.0 + width / 2.0, dash));
+            return;
+        }
+    }
     let pts: Vec<P> = v.iter().map(|x| x.0).collect();
     if v.iter().all(|x| x.1 == 0.0) {
         polyline(out, &pts, closed, dash);
@@ -472,7 +484,11 @@ pub fn entities(d: &Drawing, ents: &[Entity], tf: Tf, depth: usize, layer0: &str
         let mut geo = Vec::new();
         match kind {
             "LINE" => geo.push(Geo::Line(point(e, 10), point(e, 11), dash)),
-            "LWPOLYLINE" => bulge_polyline(&mut geo, &bulged(e), num(e, 70, 0.0) as i32 & 1 == 1, dash),
+            "LWPOLYLINE" => {
+                // Its width: constant (43) or that of the first vertex (40, as DWG files give it).
+                let width = num(e, 43, 0.0).max(num(e, 40, 0.0));
+                bulge_polyline_wide(&mut geo, &bulged(e), num(e, 70, 0.0) as i32 & 1 == 1, width, dash)
+            }
             "POLYLINE" => {
                 let closed = num(e, 70, 0.0) as i32 & 1 == 1;
                 let mut pts = Vec::new();
@@ -483,7 +499,7 @@ pub fn entities(d: &Drawing, ents: &[Entity], tf: Tf, depth: usize, layer0: &str
                 if k + 1 < ents.len() && ents[k + 1][0].1 == "SEQEND" {
                     k += 1;
                 }
-                bulge_polyline(&mut geo, &pts, closed, dash);
+                bulge_polyline_wide(&mut geo, &pts, closed, num(e, 40, 0.0), dash);
             }
             "CIRCLE" => geo.push(Geo::Circle(point(e, 10), num(e, 40, 0.0), dash)),
             "ARC" => {

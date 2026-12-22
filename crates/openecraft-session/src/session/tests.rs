@@ -3475,7 +3475,7 @@ fn a_kill_after_an_operation_loses_nothing_on_reopening() {
     assert_eq!((s.prj.info.name.as_str(), s.prj.pages[0].name.as_str()), ("Killed", "Killed page"), "replayed from the journal");
     assert!(s.replay_conflicts().is_empty());
     assert_eq!(s.take_notes().len(), 1, "the replay is told");
-    assert!(!s.can_undo(), "the replay is no step to undo");
+    assert!(s.can_undo(), "the steps of the session killed are undone after the takeover");
     // The next fold writes them and drops the replayed segments.
     s.commit(true);
     assert_eq!(stored_name(&manifest), "Killed");
@@ -3486,6 +3486,44 @@ fn a_kill_after_an_operation_loses_nothing_on_reopening() {
     let mut s = open_folder_timed(&manifest);
     assert!(s.take_notes().is_empty());
     assert_eq!(s.prj.info.name, "Killed");
+}
+
+#[test]
+fn an_own_step_of_an_earlier_session_is_undone_after_reopening() {
+    let (_dir, manifest) = project_folder("resume");
+    let mut s = open_folder_timed(&manifest);
+    let clock = test_clock(&mut s);
+    let before = s.prj.pages[0].name.clone();
+    rename_page(&mut s, 0, "Renamed");
+    advance(&clock, 60_000);
+    s.fold_when_due();
+    assert_eq!(stored_page_name(&manifest, 0), "Renamed");
+    drop(s);
+    let mut s = open_folder_timed(&manifest);
+    assert!(s.can_undo());
+    s.undo();
+    assert!(s.refused.is_empty(), "{:?}", s.refused);
+    assert_eq!(s.prj.pages[0].name, before);
+    assert!(!s.can_undo(), "opening the folder is no step");
+}
+
+#[test]
+fn a_takeover_undoes_the_last_step_of_the_session_killed() {
+    let (_dir, manifest) = project_folder("takeover");
+    let mut s = open_folder_timed(&manifest);
+    let _clock = test_clock(&mut s);
+    let before = s.prj.pages[0].name.clone();
+    rename_page(&mut s, 0, "First");
+    rename_page(&mut s, 0, "Second");
+    kill(s);
+    let mut s = open_folder_timed(&manifest);
+    assert_eq!(s.prj.pages[0].name, "Second");
+    s.undo();
+    assert_eq!(s.prj.pages[0].name, "First");
+    s.undo();
+    assert_eq!(s.prj.pages[0].name, before);
+    s.redo();
+    assert_eq!(s.prj.pages[0].name, "First");
 }
 
 #[test]
@@ -4360,6 +4398,27 @@ fn a_journaled_folder_writes_a_line_per_step_on_its_file_system() {
     assert_eq!(s.journal_status().map(|st| st.durable), Some(3));
 }
 
+/// The lines of the journal name the author of the revision lines: the identity set, also
+/// one set while the folder is open.
+#[test]
+fn journal_lines_name_the_identity_of_the_user() {
+    use openecraft_core::settings::{self, Levels};
+    use openecraft_core::store::journal;
+    let fs: openecraft_core::fsys::Fs = openecraft_core::fsys::MemoryFs::shared();
+    let (mut s, manifest) = folder_on(&fs);
+    s.set_fold_times(FoldTimes::default());
+    let _clock = test_clock(&mut s);
+    s.prj.test_edit().info.name = "Changed".into();
+    s.commit(true);
+    let mut levels = Levels::default();
+    settings::set_in(&mut levels.user, settings::IDENTITY, "Ann Smith").unwrap();
+    settings::with_levels(levels, || s.follow_author());
+    s.prj.test_edit().info.name = "Again".into();
+    s.commit(true);
+    let authors: Vec<String> = journal::segments(&*fs, manifest.parent().unwrap()).unwrap().segments.into_iter().flat_map(|seg| seg.lines).map(|l| l.author).collect();
+    assert_eq!(authors, [default_author(), "Ann Smith".to_string()]);
+}
+
 /// A folder another tab of the browser edits is shown, never written.
 #[test]
 fn a_detached_folder_is_not_written() {
@@ -4657,6 +4716,25 @@ fn a_library_symbol_edit_fits_the_connection_points_of_its_placed_symbols() {
     assert_eq!((placed.point_id(2), placed.point_max, placed.point_values.len()), (3, 0, 1));
 }
 
+/// Roadmap 4.11: a direct edit of the editor is checked against the rights as a command is, and taken back with its
+/// reason when the right is missing.
+#[test]
+fn a_direct_edit_without_the_right_is_taken_back() {
+    use openecraft_core::collab::{ProjectRight, Rights};
+    let mut s = Session::new(demo_project(), None);
+    let before = s.prj.project.clone();
+    s.rights = Rights { project: Some([ProjectRight::View, ProjectRight::EditProject].into()), functions: None };
+    s.prj.test_edit().pages[0].description = "changed".into();
+    s.commit(true);
+    assert_eq!(s.prj.project, before, "a page needs edit_pages");
+    assert_eq!(s.refused.len(), 1);
+    assert_eq!(openecraft_core::error_kind::kind_of(&s.refused[0]), openecraft_core::error_kind::ErrorKind::Refused);
+    s.rights = Rights { project: Some([ProjectRight::EditPages].into()), functions: None };
+    s.prj.test_edit().pages[0].description = "changed".into();
+    s.commit(true);
+    assert_eq!(s.prj.pages[0].description, "changed");
+}
+
 /// A check that finds every page whose name ends in 9.
 struct PageNines;
 
@@ -4692,4 +4770,163 @@ fn a_commit_that_makes_a_message_set_to_prevent_is_taken_back_with_the_page() {
     assert!(!s.history.can_undo(), "no step was made");
     s.prj.test_edit().pages[1].name.push('X');
     assert!(s.commit(true) && s.refused.is_empty() && s.history.can_undo());
+}
+
+/// Roadmap 4.11: locking pages in the Revisions pane and the look of the revision marker, an open gesture committed
+/// without a name, need the right to release.
+#[test]
+fn page_locks_and_the_marker_look_need_the_right_to_release() {
+    use openecraft_core::collab::{ProjectRole, Rights};
+    let mut s = Session::new(demo_project(), None);
+    let before = s.prj.project.clone();
+    s.rights = Rights::of_role(ProjectRole::Editor);
+    s.prj.test_edit().pages[0].locked = !before.pages[0].locked;
+    s.commit_as(true, "lock_page");
+    assert_eq!((&s.prj.project, s.refused.len()), (&before, 1));
+    s.prj.test_edit().revision_marking.marker.size = 5.0;
+    s.commit(true);
+    assert_eq!((&s.prj.project, s.refused.len()), (&before, 2));
+    s.rights = Rights::of_role(ProjectRole::Manager);
+    s.prj.test_edit().revision_marking.marker.size = 5.0;
+    s.commit(true);
+    assert_eq!((s.prj.revision_marking.marker.size, s.refused.len()), (5.0, 2));
+}
+
+/// Roadmap 4.11: a direct edit named like a command needs the right per function of the command.
+#[test]
+fn a_direct_edit_needs_the_right_per_function_of_its_command() {
+    use openecraft_core::collab::Rights;
+    let mut s = Session::new(demo_project(), None);
+    let before = s.prj.project.clone();
+    s.rights = Rights { project: None, functions: Some(Default::default()) };
+    s.prj.test_edit().info.name = "changed".into();
+    s.commit_as(true, "import_symbols");
+    assert_eq!((&s.prj.project, s.refused.len()), (&before, 1));
+    s.prj.test_edit().info.name = "changed".into();
+    s.commit_as(true, "set_project_info");
+    assert_eq!((s.prj.info.name.as_str(), s.refused.len()), ("changed", 1));
+}
+
+/// A language chosen with no edit of the project computes the block values again (review of #1358).
+#[test]
+fn block_values_follow_a_language_change_without_an_edit() {
+    use openecraft_core::properties::{define, set, FormatDef, Group, Object, ObjectClass, PropDef};
+    use openecraft_i18n::{with_lang, Lang};
+    let user = |key: &str| PropDef { key: key.into(), name: key.into(), class: ObjectClass::Device, group: Group::User, ..Default::default() };
+    let mut prj = Project::default();
+    define(&mut prj, user("user.code")).unwrap();
+    define(&mut prj, PropDef { format: FormatDef { text: "\"X\" & user.code".into(), ..Default::default() }, ..user("user.label") }).unwrap();
+    prj.devices.insert("-K1".into(), openecraft_core::model::DeviceData::default());
+    let k1 = Object::Device("-K1".into());
+    set(&mut prj, &k1, "user.code", "a").unwrap();
+    let s = Session::new(prj, None);
+    assert_eq!(with_lang(Lang::En, || s.block_value(&k1, "user.label")), "Xa");
+    assert_eq!(with_lang(Lang::En, || s.block_value(&k1, "user.label")), "Xa");
+    assert_eq!(s.block_values_computed(), 1);
+    assert_eq!(with_lang(Lang::De, || s.block_value(&k1, "user.label")), "Xa");
+    assert_eq!(s.block_values_computed(), 2);
+}
+
+/// A block property that shows a setting of this computer follows a change of the setting with no edit of the
+/// project, as the reports do (review of #1371).
+#[test]
+fn block_values_follow_a_setting_of_this_computer_without_an_edit() {
+    use openecraft_core::properties::{define, FormatDef, Group, Object, ObjectClass, PropDef};
+    use openecraft_core::settings::{with_levels, Levels, UNDO_STEPS};
+    let mut prj = Project::default();
+    define(&mut prj, PropDef { key: "user.steps".into(), name: "user.steps".into(), class: ObjectClass::Device, group: Group::User, format: FormatDef { text: "project.undo_steps".into(), ..Default::default() }, ..Default::default() }).unwrap();
+    prj.devices.insert("-K1".into(), openecraft_core::model::DeviceData::default());
+    let k1 = Object::Device("-K1".into());
+    let s = Session::new(prj, None);
+    let with = |steps: &str| with_levels(Levels { user: [(UNDO_STEPS.to_string(), steps.to_string())].into(), ..Default::default() }, || s.values().get(&k1, "user.steps"));
+    assert_eq!(with("4321"), "4321");
+    assert_eq!(with("4321"), "4321");
+    assert_eq!(s.block_values_computed(), 1);
+    assert_eq!(with("4322"), "4322");
+    assert_eq!(s.block_values_computed(), 2);
+}
+
+/// Block values follow edits, undo and redo of the session, and an edit computes
+/// again only those whose reads changed.
+#[test]
+fn block_values_follow_edits_undo_and_redo_and_only_changed_ones_are_computed() {
+    use openecraft_core::properties::{define, set, FormatDef, Group, Object, ObjectClass, PropDef};
+    let user = |key: &str| PropDef { key: key.into(), name: key.into(), class: ObjectClass::Device, group: Group::User, ..Default::default() };
+    let mut prj = Project::default();
+    define(&mut prj, user("user.code")).unwrap();
+    define(&mut prj, PropDef { format: FormatDef { text: "\"X\" & user.code".into(), ..Default::default() }, ..user("user.label") }).unwrap();
+    for tag in ["-K1", "-K2"] {
+        prj.devices.insert(tag.into(), openecraft_core::model::DeviceData::default());
+        set(&mut prj, &Object::Device(tag.into()), "user.code", "a").unwrap();
+    }
+    let (k1, k2) = (Object::Device("-K1".into()), Object::Device("-K2".into()));
+    let mut s = Session::new(prj, None);
+    assert_eq!((s.block_value(&k1, "user.label"), s.block_value(&k2, "user.label")), ("Xa".into(), "Xa".into()));
+    assert_eq!(s.block_values_computed(), 2);
+
+    s.edit(openecraft_core::engine::Origin::default(), "set_property", |p| set(p, &Object::Device("-K1".into()), "user.code", "b").unwrap());
+    assert_eq!((s.block_value(&k1, "user.label"), s.block_value(&k2, "user.label")), ("Xb".into(), "Xa".into()));
+    assert_eq!(s.block_values_computed(), 3);
+    s.undo();
+    assert_eq!(s.block_value(&k1, "user.label"), "Xa");
+    s.redo();
+    assert_eq!(s.block_value(&k1, "user.label"), "Xb");
+    assert_eq!(s.block_value(&k2, "user.label"), "Xa");
+    assert_eq!(s.block_values_computed(), 5);
+}
+
+/// Roadmap 2.7 PR 7b: what the front ends read through the session (the properties pane, the tables pane) equals
+/// `properties::get` on the demo and every example with block properties added, after edits, undo, redo and a change
+/// of the language, which computes the block properties again.
+#[test]
+fn values_read_through_the_session_equal_a_full_computation_on_the_demo_and_the_examples() {
+    use openecraft_core::properties::{self, define, keys_of, set, FormatDef, Group, Object, ObjectClass, PropDef};
+    use openecraft_core::tables::{self, TableKind};
+    let user = |key: &str, class| PropDef { key: key.into(), name: key.into(), class, group: Group::User, ..Default::default() };
+    let block = |key: &str, class, text: &str| PropDef { format: FormatDef { text: text.into(), ..Default::default() }, ..user(key, class) };
+    let projects = std::iter::once(demo_project()).chain(openecraft_core::sample::EXAMPLES.iter().map(|e| (e.build)()));
+    for mut prj in projects {
+        define(&mut prj, user("user.code", ObjectClass::Device)).unwrap();
+        define(&mut prj, user("user.prefix", ObjectClass::Project)).unwrap();
+        define(&mut prj, block("user.label", ObjectClass::Device, "project.user.prefix & \"-\" & user.code")).unwrap();
+        define(&mut prj, block("user.f_label", ObjectClass::Function, "\"F:\" & device.user.code")).unwrap();
+        let mut objects = vec![Object::Project];
+        objects.extend(prj.pages.iter().take(20).map(|p| Object::Page(p.id)));
+        objects.extend(prj.all_tags().into_iter().take(30).map(Object::Device));
+        objects.extend(prj.pages.iter().flat_map(|p| p.symbols.iter()).filter(|s| !s.is_placement()).take(30).map(|s| Object::Function(s.id)));
+        objects.extend(prj.cables.iter().take(10).map(|c| Object::Cable(c.tag.clone())));
+        let Some(first) = prj.all_tags().into_iter().next() else { continue };
+        let first = Object::Device(first);
+        let s = std::cell::RefCell::new(Session::new(prj, None));
+        let same = |what: &str| {
+            let s = s.borrow();
+            let values = s.values();
+            for obj in objects.iter().filter(|o| o.exists(&s.prj)) {
+                for (k, _) in keys_of(&s.prj, obj, false, false) {
+                    assert_eq!(values.get(obj, &k), properties::get(&s.prj, obj, &k), "{what}: {obj:?} {k}");
+                    assert_eq!(values.display(obj, &k), properties::display(&s.prj, obj, &k), "{what}: {obj:?} {k}");
+                }
+            }
+            let (nl, open) = (&s.analysis.netlist, &s.analysis.open);
+            for kind in [TableKind::Devices, TableKind::Cables] {
+                assert_eq!(tables::rows_with(&s.prj, &|o, k| values.get(o, k), nl, open, kind, &Default::default()), tables::rows_in(&s.prj, nl, open, kind, &Default::default()), "{what}: {kind:?}");
+            }
+        };
+        same("opened");
+        let edit = |key: &str, obj: &Object, value: &str| {
+            let (obj, key, value) = (obj.clone(), key.to_string(), value.to_string());
+            s.borrow_mut().edit(openecraft_core::engine::Origin::default(), "set_property", move |p| set(p, &obj, &key, &value).unwrap());
+        };
+        edit("user.code", &first, "c1");
+        same("device edited");
+        edit("user.prefix", &Object::Project, "P");
+        same("project edited");
+        s.borrow_mut().undo();
+        same("undone");
+        s.borrow_mut().redo();
+        same("redone");
+        let computed = s.borrow().block_values_computed();
+        openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || same("in German"));
+        assert!(s.borrow().block_values_computed() > computed, "a change of the language computes the block properties again");
+    }
 }

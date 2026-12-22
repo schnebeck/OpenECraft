@@ -268,7 +268,7 @@ impl App {
                 Target::File(path) => {
                     ui.label(tr("File"));
                     ui.horizontal_wrapped(|ui| {
-                        ui.add(egui::TextEdit::singleline(path).desired_width(320.0));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, path, 320.0));
                         let r = ui.add_enabled(!self.recent.is_empty(), egui::Button::new(tr("Recent projects")));
                         egui::Popup::menu(&r).show(|ui| {
                             for r in crate::recent::shown(&self.recent) {
@@ -282,11 +282,11 @@ impl App {
                 }
                 Target::Server(p) => {
                     ui.label(tr("Server"));
-                    ui.add(egui::TextEdit::singleline(&mut p.url).desired_width(320.0));
+                    ui.add(openecraft_ui::ui_kit::text_field(ui, &mut p.url, 320.0));
                     ui.end_row();
                     ui.label(tr("Project"));
                     ui.horizontal_wrapped(|ui| {
-                        ui.add(egui::TextEdit::singleline(&mut p.name).desired_width(200.0).hint_text(tr("Name on the server")));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut p.name, 200.0).hint_text(tr("Name on the server")));
                         let r = ui.add_enabled(!self.remote.projects.is_empty(), egui::Button::new(tr("Projects on the server")));
                         egui::Popup::menu(&r).show(|ui| {
                             for s in &self.remote.projects {
@@ -348,7 +348,11 @@ impl App {
         ui_kit::card(ui, |ui| {
             egui::Grid::new("appearance_ui").num_columns(2).min_col_width(150.0).spacing([16.0, 8.0]).show(ui, |ui| {
                 ui.label(tr("Theme"));
-                ui.horizontal(|ui| self.cmd_menu(ui, Cmd::Theme));
+                ui.vertical(|ui| {
+                    ui.horizontal(|ui| self.cmd_menu(ui, Cmd::Theme));
+                    ui.checkbox(&mut self.shell.white_sheets, tr("Keep the sheets white in the dark theme"))
+                        .on_hover_text(tr("The pages, forms and the panel layout are drawn on white paper with black lines; off: dark sheets with light lines"));
+                });
                 ui.end_row();
                 ui.label(tr("UI scale"));
                 ui.horizontal_wrapped(|ui| {
@@ -736,7 +740,7 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 if icons::text_button(ui, Icon::Upload, tr("Export…")).clicked() {
                     let json = self.ribbon.custom.to_json();
-                    self.export(&ctx, "ribbon.json".into(), (tr("Ribbon (JSON)"), "json"), json);
+                    self.save_bytes(&ctx, "ribbon.json".into(), (tr("Ribbon (JSON)"), "json"), json.as_bytes());
                 }
                 if icons::text_button(ui, Icon::Download, tr("Import…")).clicked() {
                     self.io.open(&ctx, Purpose::Ribbon);
@@ -864,7 +868,7 @@ impl App {
             egui::Grid::new("general_settings").num_columns(4).spacing([12.0, 6.0]).show(ui, |ui| {
                 ui.label(name(IDENTITY));
                 let mut text = self.settings.identity.clone().unwrap_or_else(|| settings::identity().unwrap_or_default());
-                let r = ui.add_enabled(can, egui::TextEdit::singleline(&mut text).desired_width(220.0).hint_text(self.remote.user.clone()));
+                let r = ui.add_enabled(can, openecraft_ui::ui_kit::text_field(ui, &mut text, 220.0).hint_text(self.remote.user.clone()));
                 if r.changed() {
                     self.settings.identity = Some(text);
                 }
@@ -1099,7 +1103,7 @@ impl App {
                     let r = if key == PART_CATEGORIES {
                         ui.add_enabled(can, egui::TextEdit::multiline(&mut text).desired_width(320.0).desired_rows(4).hint_text(tr("One category a line, shown first in this order")))
                     } else {
-                        ui.add_enabled(can, egui::TextEdit::singleline(&mut text).desired_width(260.0))
+                        ui.add_enabled(can, openecraft_ui::ui_kit::text_field(ui, &mut text, 260.0))
                     };
                     if r.changed() {
                         self.settings.typing = Some((key, text.clone()));

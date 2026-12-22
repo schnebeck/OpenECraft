@@ -166,7 +166,6 @@ Edit catalogs	Редактирование каталогов
 Edit directory {}	Изменить службу каталогов {}
 Edit group {}	Изменить группу {}
 Edit part {}	Изменить изделие {}
-Edit parts	Редактирование изделий
 Edit user {}	Изменить пользователя {}
 Electrical engineering - special items	Электротехника – специальные изделия
 Electrically-operated mechanical devices	Электрически управляемые механические устройства
@@ -201,7 +200,6 @@ Field distribution device	Полевой распределитель
 Files and history ({} files)	Файлы и история (файлов: {})
 Files larger than {} MB are not stored: {}	Файлы больше {} МБ не сохраняются: {}
 Filter fan	Фильтрующий вентилятор
-Filter projects…	Фильтр проектов…
 Filter sessions…	Фильтр сеансов…
 Filters	Фильтры
 Fixed displacement pumps	Нерегулируемые насосы
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Нет назначений: дейст�
 No grants: users have the rights of their role	Нет назначений: у пользователей права их роли
 No groups	Нет групп
 No open sessions	Нет открытых сеансов
-No projects found	Проекты не найдены
 No settings file for the level {}	Нет файла настроек для уровня {}
 No users	Нет пользователей
 Nobody works on a project	Никто не работает над проектами
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Повторите пароль
 Replace the roles and grants with those of the file?	Заменить роли и назначения данными из файла?
 Replaced by {}	Заменено на {}
+Required accessories: {}	Обязательные принадлежности: {}
 Resistors	Резисторы
 Restore from a file	Восстановить из файла
 Return flushing filters, all-autom.	Фильтры с обратной промывкой, полностью автом.
@@ -672,7 +670,6 @@ you	вы
 {} has no checksum in SHA256SUMS	Для {} нет контрольной суммы в SHA256SUMS
 {} parts in {} catalogs, revision {}	Изделий: {}, каталогов: {}, ревизия {}
 {} parts, {} catalogs, {}	Изделий: {}, каталогов: {}, {}
-{} projects	Проектов: {}
 {} – save to upload it	{} – сохраните, чтобы выгрузить
 {}: a logo has at most 512 kB	{}: логотип не больше 512 кБ
 {}: the catalog is no longer open	{}: каталог больше не открыт

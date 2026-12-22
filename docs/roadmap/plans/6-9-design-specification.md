@@ -46,6 +46,11 @@ Pre-planning (segments with planned devices, page macros) and the configurator a
    motors above 15 kW once the templates size them.
    *Done when:* a sample with every kind of load passes every check, and the same specification as JSON and as a
    sheet yields the same project.
+   *Built:* `Load::kind` (`motor`, `outlet`, `lighting`, `valve`); the free contact 13-14 of each motor protection
+   switch reports to an input of `=PLC-A1` (`GEN.PLC-DI16`, the next card every 16 points), each valve hangs on an
+   output of `=PLC-A2`; socket outlet (B16, 2.5 mm²) and lighting (B10, 1.5 mm²) circuits take L1, L2, L3 in turn.
+   `DesignSpec::from_rows` / `from_file` read the sheet (`design_spec/sample.csv`), `--sheet` of the command and the
+   tool `generate_from_specification_file` take it. Motors above 15 kW wait for the templates.
 3. **Part draft from a datasheet.** Text of a datasheet PDF read by `openecraft-pdf` (text operators of the content
    streams, FlateDecode); `openecraft_parts::datasheet::draft`: manufacturer, type and order number, rated voltage,
    current and power, dimensions, weight and description, each with the text it came from and a confidence. Tool

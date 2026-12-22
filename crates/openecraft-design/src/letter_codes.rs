@@ -16,6 +16,7 @@ use crate::structure::{letters_of, Dt};
 use crate::symbols::{Category, ContactKind, Func, SymbolDef};
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex, OnceLock};
 
 pub use crate::model::structure::LetterScheme;
 
@@ -128,71 +129,6 @@ pub static BUILTIN: &[(&str, &str, &str, usize, bool)] = &[
         6,
         false,
     ),
-];
-
-/// The symbols of each class (built-in symbol keys).
-pub static SYMBOLS: &[(&str, &[&str])] = &[
-    ("relay", &["coil", "coil_on", "coil_off", "coil_on_off", "coil_clock", "counter_preset", "counter_pulse", "counter_reset", "nfpa_coil", "nfpa_tr_coil", "relay_grid_protection", "temp_controller"]),
-    ("contactor", &["sl_contactor"]),
-    ("circuit_breaker", &["cb3", "cb4", "nfpa_cb1", "nfpa_cb3", "sl_cb", "coil_motor_operator"]),
-    ("miniature_circuit_breaker", &["cb1", "cb2", "rcbo1n", "rcbo2", "rcbo3n", "rcbo4"]),
-    ("motor_protection", &["mps3", "sl_mps"]),
-    ("overload_relay", &["ol3", "sl_ol", "nfpa_ol"]),
-    ("fuse", &["fuse", "fuse2", "fuse3", "nfpa_fuse", "sl_fuse"]),
-    ("residual_current_device", &["rcd4"]),
-    ("surge_protection", &["spd", "varistor"]),
-    ("disconnector", &["disc3", "nfpa_disc3", "sl_disc", "sl_fuse_switch"]),
-    ("soft_starter", &["softstarter"]),
-    ("semiconductor_switch", &["thyristor", "triac", "nmos", "npn", "pnp"]),
-    ("diode", &["diode", "zener"]),
-    ("optocoupler", &["optocoupler"]),
-    (
-        "manual_switch",
-        &[
-            "pb_no", "pb_nc", "estop", "key_no", "sel", "sel_nc", "co_man", "co_inter", "nfpa_pb_no", "nfpa_pb_nc", "nfpa_estop", "nfpa_ss", "nfpa_foot_no", "inst_switch", "inst_switch2",
-            "inst_switch_inter", "inst_switch_series", "inst_switch_blind", "inst_dimmer", "inst_push",
-        ],
-    ),
-    ("position_switch", &["limit", "limit_nc", "prox", "nfpa_ls_no", "nfpa_ls_nc", "nfpa_prox_no", "photo_tx", "inst_contact", "inst_motion"]),
-    ("temperature_sensor", &["temp_nc", "ptc", "nfpa_ts_no"]),
-    ("pressure_sensor", &["pressure_no", "nfpa_ps_no"]),
-    ("level_sensor", &["level_no", "nfpa_fs_no"]),
-    ("flow_sensor", &["nfpa_flow_no"]),
-    ("sensor", &["transmitter", "photodiode"]),
-    ("smoke_detector", &["inst_smoke"]),
-    ("signal_lamp", &["lamp", "lamp_flash", "lamp_trafo", "led", "nfpa_lamp", "beacon"]),
-    ("acoustic_signal", &["horn", "buzzer", "siren", "nfpa_horn", "inst_bell"]),
-    ("meter", &["ammeter", "voltmeter", "galvanometer", "wattmeter_rec", "watt_var_rec", "kwh3", "kwh3_ct", "sl_meter"]),
-    (
-        "motor",
-        &["motor1", "motor1_2", "motor1_aux", "motor1_series", "motor3", "motor3_6", "motor3_series", "motor3_slip", "motor_dc", "motor_dc_shunt", "motor_ec", "nfpa_motor", "sl_motor", "actuator"],
-    ),
-    ("linear_motor", &["motor3_linear"]),
-    ("fan", &["fan1", "fan3", "fan3_6", "inst_fan"]),
-    ("solenoid", &["solenoid", "nfpa_sol"]),
-    ("brake", &["brake"]),
-    ("clutch", &["clutch"]),
-    ("valve", &["valve"]),
-    ("transformer", &["trafo", "trafo1_ct", "trafo1_screen", "trafo1_taps", "trafo1_var", "trafo3_bank", "trafo_3w", "nfpa_xfmr", "sl_trafo"]),
-    ("current_transformer", &["ct"]),
-    ("power_supply", &["psu"]),
-    ("converter", &["psu_bidir", "psu_dcac", "psu_dcdc", "inverter_charger", "hybrid_inverter", "mppt", "sl_inverter"]),
-    ("frequency_converter", &["vfd"]),
-    ("rectifier", &["rect_b", "rect_bridge", "rect_c", "rect_d", "bridge_rect"]),
-    ("battery", &["battery", "sl_battery"]),
-    ("pv_generator", &["pv", "sl_pv"]),
-    ("capacitor", &["cap", "cap_pol"]),
-    ("inductor", &["inductor"]),
-    ("resistor", &["res", "potentiometer", "ldr", "ntc"]),
-    ("heater", &["heater", "heater3", "inst_heater"]),
-    ("luminaire", &["luminaire", "inst_lamp", "inst_downlight", "inst_emergency", "inst_spot", "inst_wall_light", "inst_luminaire"]),
-    ("terminal", &["term", "term_disc", "term_fuse", "term_n", "term_pe", "inst_junction", "inst_connection"]),
-    (
-        "plug",
-        &["plug_f", "plug_m", "plug_pair", "socket", "socket3", "inst_socket", "inst_socket2", "inst_socket3", "inst_socket_cee", "inst_socket_ip44", "inst_socket_switched"],
-    ),
-    ("signal_outlet", &["inst_data", "inst_aerial"]),
-    ("plc", &["plc_ai", "plc_ao", "plc_in", "plc_out", "plcbox_di8", "plcbox_do8"]),
 ];
 
 /// The classes of parts by their product subgroup or group (the names of the parts
@@ -424,23 +360,54 @@ pub struct CodeRow {
     pub code: Option<String>,
 }
 
+/// The letters of the symbols `defs` by their class, separated by `|`.
+fn letters_of_classes<'a>(defs: impl Iterator<Item = &'a SymbolDef>) -> BTreeMap<&'static str, String> {
+    let mut letters: BTreeMap<&'static str, Vec<&'static str>> = BTreeMap::new();
+    for d in defs {
+        if let Some(class) = class_of_symbol(d) {
+            let v = letters.entry(class).or_default();
+            if !v.contains(&d.letter) {
+                v.push(d.letter);
+            }
+        }
+    }
+    letters.into_iter().map(|(class, v)| (class, v.join("|"))).collect()
+}
+
+/// The letters of the classes as the project's standards draw them: without a list of standards
+/// those of the first drawings, read once; with one, those of the drawings the list gives, kept
+/// while the list and its pins stay the same (the Structure pane asks every frame), for a few
+/// lists at once (projects in several windows). They read the shipped symbols only, which do
+/// not change while the program runs, so the list is all they depend on.
+pub fn letters_of_standards(prj: &Project) -> Arc<BTreeMap<&'static str, String>> {
+    static PLAIN: OnceLock<Arc<BTreeMap<&'static str, String>>> = OnceLock::new();
+    type Listed = (Vec<String>, BTreeMap<String, String>, Arc<BTreeMap<&'static str, String>>);
+    static LISTED: Mutex<Vec<Listed>> = Mutex::new(Vec::new());
+    const KEPT: usize = 8;
+    let table = prj.symbol_table();
+    let Some(standards) = table.standards.as_deref() else {
+        return PLAIN.get_or_init(|| Arc::new(letters_of_classes(crate::symbols::library().iter()))).clone();
+    };
+    let find = |cache: &[Listed]| cache.iter().find(|(list, pins, _)| *list == standards.list && *pins == standards.pins).map(|(_, _, letters)| letters.clone());
+    if let Some(letters) = find(&LISTED.lock().unwrap_or_else(|e| e.into_inner())) {
+        return letters;
+    }
+    let drawn: Vec<_> = crate::symbols::library().iter().filter_map(|d| table.get(d.key)).collect();
+    let letters = Arc::new(letters_of_classes(drawn.iter().map(|d| &**d)));
+    let mut cache = LISTED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(letters) = find(&cache) {
+        return letters;
+    }
+    if cache.len() == KEPT {
+        cache.remove(0);
+    }
+    cache.push((standards.list.clone(), standards.pins.clone(), letters.clone()));
+    letters
+}
+
 /// The classes of the project with the letters of their symbols and their codes.
 pub fn code_rows(prj: &Project) -> Vec<CodeRow> {
-    static LETTERS: std::sync::OnceLock<BTreeMap<&'static str, String>> = std::sync::OnceLock::new();
-    let letters = LETTERS.get_or_init(|| {
-        SYMBOLS
-            .iter()
-            .map(|(class, keys)| {
-                let mut v: Vec<&str> = Vec::new();
-                for d in keys.iter().filter_map(|k| crate::symbols::builtin(k)) {
-                    if !v.contains(&d.letter) {
-                        v.push(d.letter);
-                    }
-                }
-                (*class, v.join("|"))
-            })
-            .collect()
-    });
+    let letters = letters_of_standards(prj);
     let s = scheme(prj);
     classes(prj)
         .into_iter()
@@ -468,23 +435,18 @@ fn national(def: &SymbolDef) -> bool {
 }
 
 /// The class of a symbol: the one its shipped file names (the Swiss terminals that of the IEC
-/// terminals they are drawn like), else [`class_by_key`]; None for symbols of no class (contacts,
-/// graphics, fluid and process components, user symbols).
+/// terminals they are drawn like), else that of its function kind ([`class_of_kind`]); None for
+/// symbols of no class (contacts, graphics, fluid and process components, user symbols).
 pub fn class_of_symbol(def: &SymbolDef) -> Option<&'static str> {
     if national(def) || !def.library.is_empty() {
         return None;
     }
     let key = crate::symbols::iec_equivalent(def.key).unwrap_or(def.key);
-    crate::symbols::shipped_class(key).or_else(|| class_by_key(def))
+    crate::symbols::shipped_class(key).or_else(|| class_of_kind(def))
 }
 
-/// The class of a built-in symbol by its key, otherwise by its function kind, which the shipped
-/// files were written from (roadmap 3.32); the reference of the tests until plan PR 4.
-pub fn class_by_key(def: &SymbolDef) -> Option<&'static str> {
-    let key = crate::symbols::iec_equivalent(def.key).unwrap_or(def.key);
-    if let Some((class, _)) = SYMBOLS.iter().find(|(_, keys)| keys.contains(&key)) {
-        return Some(class);
-    }
+/// The class of a shipped symbol whose file names none, by its function kind and its letter.
+fn class_of_kind(def: &SymbolDef) -> Option<&'static str> {
     let letter = def.letter;
     Some(match crate::parts::kind_of_symbol(def.key)? {
         FnKind::PushbuttonNo | FnKind::PushbuttonNc | FnKind::SwitchNo | FnKind::SwitchNc if letter.starts_with('S') => "manual_switch",

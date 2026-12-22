@@ -402,7 +402,6 @@ At the origin	Origossa
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	Syöttöpisteessä: Ik3 max {} kA, Ik1 min {} kA
 At the top level	Ylimmällä tasolla
 Attach an enclosure here	Liitä kotelo tähän
-Author	Tekijä
 Auto-connect	Automaattiyhdistys
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Automaattiyhdistys ei löytänyt vapaata liitäntäpistettä sen haarojen vastapäätä: piirrä puuttuvat johtimet siihen tai sijoita se samalle linjalle vapaiden liitäntäpisteiden kanssa
 Auto-connect selection	Yhdistä valinta automaattisesti
@@ -564,7 +563,6 @@ Changes the tag of all functions of this device	Muuttaa tämän laitteen kaikkie
 Chat with an AI model of your choice that reads the project and changes it with your approval	Keskustele valitsemasi tekoälymallin kanssa, joka lukee projektin ja muuttaa sitä hyväksynnälläsi
 ChatGPT subscription (Codex)	ChatGPT-tilaus (Codex)
 Chats	Keskustelut
-Check	Tarkistus
 Check ({} errors)	Tarkistus ({} virhettä)
 Check again	Tarkista uudelleen
 Check all	Valitse kaikki
@@ -1040,7 +1038,6 @@ Deselect	Poista valinta
 Designation side	Merkinnän puoli
 Designations separated by blanks; empty: those of the symbol	Tunnukset välilyönnein erotettuina; tyhjä: symbolin tunnukset
 Destination: each end shows the connection point at the other end	Kohde: kumpikin pää näyttää toisen pään liitäntäpisteen
-Device box	Laitelaatikko
 Device box: draw a box of any size as a device (power supply, measuring instrument, control module)	Laitelaatikko: piirrä minkä tahansa kokoinen laatikko laitteeksi (teholähde, mittalaite, ohjausyksikkö)
 Device connection point: placed on a device box it is a connection of its device, numbered on	Laitteen liitäntäpiste: laitelaatikkoon sijoitettuna se on laitteen liitäntä, numeroituna eteenpäin
 Device description (GSDML, ESI)	Laitekuvaus (GSDML, ESI)
@@ -1326,7 +1323,6 @@ Explain this message of the project check on page {} and how to fix it: {}	Selit
 Explicit junctions	Eksplisiittiset haaroitukset
 Exploded view	Räjäytyskuva
 Exploded view on or off	Räjäytyskuva päälle tai pois
-Export	Vienti
 Export AutomationML…	Vie AutomationML…
 Export CSV	Vie CSV
 Export CSV…	Vie CSV…
@@ -1520,7 +1516,6 @@ Gap between docked texts	Telakoitujen tekstien väli
 Gather windows	Kokoa ikkunat
 Gemini subscription (Gemini CLI)	Gemini-tilaus (Gemini CLI)
 General supply meter	Yleissähkön mittari
-Generate	Luo
 Generate all	Luo kaikki
 Generate pages	Luo sivut
 Generate pages from page macros by options and rules	Luo sivuja sivumakroista vaihtoehtojen ja sääntöjen mukaan
@@ -2040,8 +2035,6 @@ Media field	Mediakenttä
 Median illuminance outside	Ulkoinen mediaanivalaistusvoimakkuus
 Merge a symbol library file	Yhdistä symbolikirjastotiedosto
 Merged with the parts already known: {}	Yhdistetty jo tunnettuihin osiin: {}
-Message	Viesti
-Messages	Viestit
 Messages ({})	Viestit ({})
 Messages of this session	Tämän istunnon viestit
 Meter cabinet wizard	Mittarikeskusavustaja
@@ -2388,7 +2381,6 @@ Number within the section if the target is in the same section	Numero osion sis�
 Numbering	Numerointi
 Numbers removed from {} wires	Numerot poistettu {} johdosta
 Numeric	Luku
-Object	Objekti
 Object snap	Objektitartunta
 Observer	Tarkkailija
 Of it the feeder cables up to the board: {} %	Tästä syöttökaapelit jakokeskukseen asti: {} %
@@ -2502,7 +2494,7 @@ Opens a project in a window of its own beside the open ones; the panes follow th
 Opens its properties (in the 3D view: turns the view to it)	Avaa sen ominaisuudet (3D-näkymässä: kääntää näkymän siihen)
 Opens the downloaded disk image: drag OpenECraft into Applications	Avaa ladatun levykuvan: vedä OpenECraft Apit-kansioon
 Opens the page of the release	Avaa julkaisun sivun
-Opens the pages for printing in the browser with its print dialog	Avaa sivut tulostettaviksi selaimessa sen tulostusikkunalla
+Opens the print dialog of the system with the pages; in the browser, the browser's	Avaa järjestelmän tulostusikkunan sivuineen; selaimessa selaimen tulostusikkunan
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Avaa toisen ohjelman, kuten Elektroplanungin (.epr), projektitiedoston uutena projektina
 Open…	Avaa…
 Operate	Käytä
@@ -2791,7 +2783,6 @@ Print all pages…	Tulosta kaikki sivut…
 Print current page…	Tulosta nykyinen sivu…
 Printed	Tulostetaan
 Printing and export	Tulostus ja vienti
-Printing failed: {}	Tulostus epäonnistui: {}
 Priority	Prioriteetti
 Production	Tuotanto
 Production wire list and bill of materials	Tuotannon johtoluettelo ja osaluettelo
@@ -2935,7 +2926,6 @@ Region: draw an outline of any shape whose devices take its structure identifier
 Rejected and closed ones too	Myös hylätyt ja suljetut
 Relative column width	Suhteellinen sarakeleveys
 Relative to the project folder where the file lies in it or beside it	Suhteessa projektikansioon, kun tiedosto on siinä tai sen vieressä
-Release	Vapauta
 Release all	Vapauta kaikki
 Release page	Julkaisun sivu
 Release route	Vapauta reitti

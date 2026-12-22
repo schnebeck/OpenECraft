@@ -218,6 +218,17 @@ the bench holds.
 stations, marks, terminations, routes, `function.cable`, `device.material_owner`, further designations. Done when: each
 entry of the list of 2.2a PR 1 is an ID, a pattern or a named exception.
 
+**State 2026-12-21: done in four parts** (side lists of devices; per-device records; cables of side tables; `tag:pin` keys
+and routes). Every entry of `structure::tag_fields::visit` is bound to an ID in memory (`device_ref::DeviceText`,
+`CableText`, `RouteText`, checked by `Project::refs_agree` and `side_refs_agree`), is a row itself (names, cables,
+harnesses, the tables by device, segments), a pattern (report block groups, work area filters, structure patterns) or a
+named exception: free-text property values (`device.material_owner`, `device.driven_by`, `cable.source`,
+`cable.target`, further designations, a `function.cable` other than the tag of its cable symbol) and field places (a
+device tag or a location). A `tag:pin` is bound by the device of its tag; the pin stays text, because a connection
+point ID (2.43) belongs to a symbol, not to a device, and the netlist names ends by designation (with 2.19). Route keys
+`a|b` and `hose:a|b` are bound by the devices of both ends, a cable route key by its cable; maps keyed by them
+(`layout.laying`, `fluid.links`) are built again when a key changes. All of them are still written as text: PR 5.
+
 **PR 5 (M). Switch the store form.** Next `FORMAT`; record keys change from tag to ID, so also the next `storage::LAYOUT`
 (the ID-keyed groups of [plan 3.25](3-25-readable-files.md) PR 5 build on it) (no step in a SQLite conversion: [D-R10](../decisions.md#d-r10)). `TypedOp::Device` is keyed by ID and `rename_structure` becomes
 `TYPED` (with A). Tests: both done-when tests, upgrades from every format, a kill during an upgrade. Docs:

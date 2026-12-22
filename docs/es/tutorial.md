@@ -247,8 +247,10 @@ pasos siguientes se pueden probar en él.
   la página, en el editor con Ctrl + clic o un doble clic en la identificación a su
   página. Una fila de la Lista de dispositivos cuyo dispositivo no tiene Función
   principal lleva, como antes, a su página en conjunto.
-- *Archivo › Imprimir* abre todas las páginas o la página actual en el navegador con su
-  diálogo de impresión.
+- *Archivo › Imprimir* abre el diálogo de impresión del sistema con todas las páginas o la
+  página actual; su intervalo de páginas elige lo que se imprime. Cada página se ajusta al
+  papel y se gira donde así queda más grande. En el navegador, y en un escritorio Linux
+  sin el portal de impresión, se abre en su lugar el diálogo de impresión del navegador.
 - *Datos de proyecto › Exportar como PDF en idioma* escribe el PDF en uno de los idiomas
   del proyecto (*Datos de proyecto › Idiomas del proyecto*).
 

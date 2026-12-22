@@ -163,6 +163,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	Název importéru (výchozí: vybrán podle přípony)
 Name of the knowledge vault (default Vault)	Název trezoru (výchozí Vault)
 Name of the pane	Název panelu
+Name of the project on the project server	Název projektu na projektovém serveru
 Name of the scheme to choose; none = the letters of the symbols, unchecked	Název systému, který se má zvolit; none = písmena symbolů, bez kontroly
 Name of the template (default: its template name, otherwise the project name)	Název šablony (výchozí: její název šablony, jinak název projektu)
 Name of the workspace	Název pracovního prostoru
@@ -173,6 +174,7 @@ No grant of {} found	Nenalezeno žádné přidělení pro {}
 No importer named {} (importers: {})	Žádný importér s názvem {} (importéry: {})
 No importer reads {} (importers: {})	Žádný importér nečte {} (importéry: {})
 No profile named {}	Žádný profil s názvem {}
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	Není zvolen projektový server: zadejte jej pomocí --project-server nebo OPENECRAFT_PROJECT_SERVER
 No role {} defined	Není definována žádná role {}
 No simulation is running: simulation_step starts one	Žádná simulace neběží: simulation_step ji spustí
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	Žádná složka šablon: zadejte --templates <složka> nebo nastavte OPENECRAFT_TEMPLATES
@@ -194,6 +196,7 @@ Open it with upgrade and save it, or convert it with convert_project	Otevřete j
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	Otevřít samotnou šablonu a změnit ji: zástupné symboly, parametry a podmínky stránek zůstanou (save_project_template ji uloží)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	Otevře projektový soubor nebo archiv (ve starším formátu souboru se uloží jen s upgrade)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Otevře projektový soubor nebo archiv z trezoru Vault; vault_upload bez cíle vrátí jeho novou verzi se změnami
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	Otevře projekt z projektového serveru (--project-server, OPENECRAFT_PROJECT_SERVER) s právy, která k němu server dává; změny se neposílají zpět, save_project s cestou zapíše kopii
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Otevře soubor projektu jiného programu, např. Elektroplanung (.epr), jako nový projekt; nemá soubor, dokud save_project nedostane cestu
 Order: Number, Manufacturer, Description, Price or Modified	Pořadí: Number, Manufacturer, Description, Price nebo Modified
 Output file	Výstupní soubor
@@ -302,10 +305,12 @@ Text to search for	Hledaný text
 The catalog needs a name	Katalog potřebuje název
 The open project has unsaved changes: save it first or pass discard	Otevřený projekt obsahuje neuložené změny: nejprve jej uložte nebo zadejte discard
 The part number must not be empty	Číslo artiklu nesmí být prázdné
+The parts are meant for the shared parts of OpenECraft: each needs its licence	Díly jsou určeny pro sdílené díly OpenECraft: každý potřebuje svou licenci
 The parts server has no form library yet	Server dílů zatím nemá knihovnu formulářů
 The project has no file yet: pass a path	Projekt zatím nemá soubor: zadejte cestu
 The project has no title blocks, report schemes or plot frames of its own	Projekt nemá vlastní razítka, schémata sestav ani rámečky
 The project is not a project folder or split project	Projekt není ani složka projektu, ani dělený projekt
+The project server has no project {} for this user	Projektový server nemá pro tohoto uživatele projekt {}
 The repository is shallow, so the objects that were pushed cannot be told: fetch its history first (git fetch --unshallow)	Repozitář je mělký, takže odeslané objekty nelze rozpoznat: nejprve stáhněte jeho historii (git fetch --unshallow)
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	Stav běžící simulace: přístroje s napětím, proudem a výkonem, potenciály a dosavadní změny stavu
 The table a pane of a plugin shows of the open project (the panes: plugins)	Tabulka, kterou panel pluginu zobrazuje z otevřeného projektu (panely: plugins)
@@ -320,6 +325,7 @@ Unknown format {}: give oec, oecp or oecz	Neznámý formát {}: zadejte oec, oec
 Unknown letter code scheme: {}	Neznámý systém písmenných kódů: {}
 Unknown pane: {}	Neznámý panel: {}
 Unknown plugin: {}	Neznámý plugin: {}
+Unknown role: {}	Neznámá role: {}
 Unknown structure template: {}	Neznámá šablona struktury: {}
 Unknown template {}: give a built-in one ({}) or a project file	Neznámá šablona {}: zadejte vestavěnou ({}) nebo projektový soubor
 Unknown {}: {} (possible: {})	Neznámá hodnota pro {}: {} (možné: {})
@@ -362,6 +368,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user nebo group
 user, workstation or company	user, workstation nebo company
 wire {} on page {}	vodič {} na stránce {}
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} je sdílený projekt: příkazový řádek neposílá změny na projektový server, nic nebylo změněno. Změňte jej v editoru
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} je archiv a zůstává beze změny: uložte projekt jako projektový soubor (save_project --path <file>.oec) nebo archiv převeďte (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} je archiv: zadejte cestu pro uložení projektu jako projektového souboru
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{} je ve starším formátu souboru {} a nezapisuje se: nejprve jej převeďte pomocí convert_project na formát {} (originál zůstane zachován vedle)

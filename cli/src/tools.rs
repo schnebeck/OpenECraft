@@ -68,8 +68,8 @@ pub fn names() -> impl Iterator<Item = &'static str> {
 /// a file (`report`, `table_get`) is not one of them.
 const READ: &[&str] = &["plugin_pane", "project_info", "check_files", "check_parts", "show_file", "find_device", "template_values", "archive_info", "library_history", "project_history", "enclosure_systems", "integration_connectors", "parts_search", "parts_history", "parts_catalogs", "parts_users", "parts_get", "vault_browse", "vault_items", "simulation_step", "stop_simulation"];
 
-/// Tools outside the areas `parts_…` and `vault_…` that ask the parts server.
-const SERVER: &[&str] = &["assign_part"];
+/// Tools outside the areas `parts_…` and `vault_…` that ask the parts server or the project server.
+const SERVER: &[&str] = &["assign_part", "open_shared_project"];
 
 /// Runs `f` on a copy of the open project and makes what it changed one undo step named `command`
 /// ([`Session::edit_typed`]); a failure changes nothing.
@@ -203,7 +203,8 @@ fn run_entry(session: &mut Session, entry: Entry, values: &Map<String, Value>) -
         _ => None,
     };
     let result = match &entry {
-        Entry::Tool(t) => (t.run)(session, &Args(values)),
+        // What a tool changes is checked with its step ([`Session::edit_typed`]), its right per function here.
+        Entry::Tool(t) => openecraft_api::builtin::right(t.name).map_or(Ok(()), |r| session.plugins.may(r)).and_then(|()| (t.run)(session, &Args(values))),
         Entry::Output(t) => session.run_output(t, &Args(values), &mut output::Disk),
         // A transaction of the history: undone together with the fixups after it.
         Entry::Plugin(c) => session.run_command(c, values),

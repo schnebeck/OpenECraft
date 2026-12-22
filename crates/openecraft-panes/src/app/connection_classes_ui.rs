@@ -71,7 +71,7 @@ pub fn connection_classes_pane(session: &mut Session, ui: &mut egui::Ui) -> Opti
                 ui.horizontal(|ui| color_field(ui, palette, &mut c.color, "", "", 60.0));
                 ui.add(egui::TextEdit::singleline(&mut c.cross_section).hint_text(tr("e.g. 1.5 mm²")).desired_width(80.0));
                 ui.add(egui::TextEdit::singleline(&mut c.wire_type).hint_text(tr("e.g. H07V-K")).desired_width(80.0));
-                ui.add(egui::TextEdit::singleline(&mut c.description).desired_width(180.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut c.description, 180.0));
                 ui.label(wires.get(c.name.as_str()).copied().unwrap_or(0).to_string());
                 if icons::button(ui, Icon::Delete, tr("Delete")).on_hover_text(tr("Its wires take their values from the potential or the project default again")).clicked() {
                     steps.push(Step::Remove(i, c.name.clone()));
@@ -104,7 +104,7 @@ pub fn connection_classes_pane(session: &mut Session, ui: &mut egui::Ui) -> Opti
 fn name_field(ui: &mut egui::Ui, i: usize, name: &str) -> Option<Step> {
     let id = ui.scope_id().with(("connection_class_name", name));
     let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| name.to_string());
-    let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(110.0));
+    let r = ui.add(openecraft_ui::ui_kit::text_field(ui, &mut text, 110.0));
     if r.has_focus() {
         ui.data_mut(|d| d.insert_temp(id, text.clone()));
     } else {

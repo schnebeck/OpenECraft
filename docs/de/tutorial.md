@@ -248,8 +248,10 @@ sich daran ausprobieren.
   mit Strg + Klick oder einem Doppelklick auf das Kennzeichen zu ihrer Seite. Eine Zeile
   der Betriebsmittelliste, deren Betriebsmittel keine Hauptfunktion hat, führt wie
   bisher als Ganzes zu seiner Seite.
-- *Datei › Drucken* öffnet alle Seiten oder die aktuelle Seite im Browser mit dessen
-  Druckdialog.
+- *Datei › Drucken* öffnet den Druckdialog des Systems mit allen Seiten oder der
+  aktuellen Seite; sein Seitenbereich wählt, was gedruckt wird. Jede Seite wird an das
+  Papier angepasst und gedreht, wo sie so größer wird. Im Browser und auf einem
+  Linux-Desktop ohne Druck-Portal öffnet sich stattdessen der Druckdialog des Browsers.
 - *Projektdaten › Als PDF in Sprache exportieren* schreibt das PDF in einer der
   Projektsprachen (*Projektdaten › Projektsprachen*).
 

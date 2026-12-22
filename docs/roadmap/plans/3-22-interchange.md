@@ -81,9 +81,10 @@ twice: the second run matches every row by foreign key and proposes only the cha
 new value, a filter, rows that can be unticked); accept applies the ticked rows as one undo step. The pane's state
 and drawing in `openecraft-panes` (`app::<pane>`); command, ribbon place and `ToolPane` per `openecraft-shell`; texts
 in the four languages. Done as *File › Import › Import into open project*: the file is read once per value of the
-parameters, an edit of the project only matches again. Left for later: a dropped file or one opened by *File › Open*
-opening the preview, and a choice between two imports of one extension (the pane takes the first, `import_into` has
-`merger`).
+parameters, an edit of the project only matches again. Done later (#1377): a file only an import into the open project
+reads, dropped or opened by *File › Open*, opens the preview (without an open project the editor says one is needed),
+and the preview offers every import that reads the extension (`Plugins::mergers_for`) and reads the file again with
+the one chosen.
 
 **PR 4 (M). Import schemes and the first users**, in two pull requests:
 
@@ -120,6 +121,11 @@ opening the preview, and a choice between two imports of one extension (the pane
   `aml::guid` name, and an import finds a renamed card by it.
 
 1.11 and 1.13 move onto this model in their own pull requests afterwards.
+
+**Connector GUIDs (done, #1375).** The ECAD, MCAD, PDM and PLM files of `openecraft-integration` and the neutral
+exchange file write the GUID of each device, layout place and page (field `guid`, empty in a project without an ID);
+`integration::import` finds the object by it first, so a device or page renamed since the export is matched, and
+reads the conflict baseline under the key the file names. Parts stay matched by number: they have no ObjectId.
 
 ## Follow-ups (#1060)
 

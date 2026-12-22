@@ -1,0 +1,1 @@
+- **Check library files on request:** *Master data › Check library files* reads every library file of a project folder and applies those another program changed as one undo step, also a change the look every 2 seconds missed. The tool `apply_library_files` does the same from the command line and MCP, and the editor's MCP endpoint offers it too.

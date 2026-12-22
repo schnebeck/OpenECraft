@@ -166,7 +166,6 @@ Edit catalogs	Redigér kataloger
 Edit directory {}	Rediger katalogtjenesten {}
 Edit group {}	Rediger gruppe {}
 Edit part {}	Rediger artikel {}
-Edit parts	Redigér artikler
 Edit user {}	Redigér brugeren {}
 Electrical engineering - special items	Elektroteknik – specialkomponenter
 Electrically-operated mechanical devices	Elektrisk betjente mekaniske enheder
@@ -201,7 +200,6 @@ Field distribution device	Feltfordeler
 Files and history ({} files)	Filer og historik ({} filer)
 Files larger than {} MB are not stored: {}	Filer større end {} MB gemmes ikke: {}
 Filter fan	Filterventilator
-Filter projects…	Filtrer projekter…
 Filter sessions…	Filtrer sessioner…
 Filters	Filtre
 Fixed displacement pumps	Konstantpumper
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Ingen tildelinger: brugernes roller gæl
 No grants: users have the rights of their role	Ingen tildelinger: brugerne har deres rolles rettigheder
 No groups	Ingen grupper
 No open sessions	Ingen åbne sessioner
-No projects found	Ingen projekter fundet
 No settings file for the level {}	Ingen indstillingsfil for niveauet {}
 No users	Ingen brugere
 Nobody works on a project	Ingen arbejder på et projekt
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Gentag adgangskoden
 Replace the roles and grants with those of the file?	Vil du erstatte rollerne og tildelingerne med dem fra filen?
 Replaced by {}	Erstattet af {}
+Required accessories: {}	Påkrævet tilbehør: {}
 Resistors	Modstande
 Restore from a file	Gendan fra en fil
 Return flushing filters, all-autom.	Returskyllefiltre, fuldautomatiske
@@ -672,7 +670,6 @@ you	dig
 {} has no checksum in SHA256SUMS	{} har ingen kontrolsum i SHA256SUMS
 {} parts in {} catalogs, revision {}	{} artikler i {} kataloger, revision {}
 {} parts, {} catalogs, {}	{} artikler, {} kataloger, {}
-{} projects	{} projekter
 {} – save to upload it	{} – gem for at uploade den
 {}: a logo has at most 512 kB	{}: et logo er højst 512 kB
 {}: the catalog is no longer open	{}: kataloget er ikke længere åbent

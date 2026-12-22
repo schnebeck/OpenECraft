@@ -122,7 +122,7 @@ fn a_typed_new_base_point_starts_from_the_old_one_as_the_status_bar_showed() {
 
 #[test]
 fn another_editor_takes_the_settings_but_not_the_base_point() {
-    let from = Coords { base: Some((PAGE, p(4.0, 4.0))), picking_base: true, increment: Some(1.0), grid_units: true, entry: Some("1 2".into()), entry_focus: true, finish: true };
+    let from = Coords { base: Some((PAGE, p(4.0, 4.0))), picking_base: true, increment: Some(1.0), grid_units: true, entry: Some("1 2".into()), entry_focus: true, finish: true, inches: false };
     let mut to = Coords::default();
     to.take_settings(&from);
     assert_eq!(to, Coords { increment: Some(1.0), grid_units: true, ..Coords::default() });
@@ -141,7 +141,7 @@ fn handing_over_moves_picking_and_the_window() {
 
 #[test]
 fn a_new_project_forgets_the_base_point_picking_and_the_window() {
-    let mut c = Coords { base: Some((PAGE, p(4.0, 4.0))), picking_base: true, increment: Some(1.0), grid_units: true, entry: Some(String::new()), entry_focus: false, finish: true };
+    let mut c = Coords { base: Some((PAGE, p(4.0, 4.0))), picking_base: true, increment: Some(1.0), grid_units: true, entry: Some(String::new()), entry_focus: false, finish: true, inches: false };
     c.project_replaced();
     assert_eq!(c, Coords { increment: Some(1.0), grid_units: true, ..Coords::default() });
 }
@@ -152,4 +152,18 @@ fn a_comma_separates_x_and_y_decimals_take_a_point() {
     assert_eq!(c.parse(PAGE, "2,5", None), Some(p(2.0, 5.0)));
     assert_eq!(c.parse(PAGE, "12.5 7.5", None), Some(p(12.5, 7.5)));
     assert_eq!(c.parse(PAGE, "12,5 7,5", None), None, "four numbers");
+}
+
+#[test]
+fn a_project_in_inches_shows_and_takes_inches() {
+    let c = Coords { inches: true, ..based(25.4, 0.0) };
+    assert_eq!(c.readout(PAGE, Some(p(76.2, 12.7)), 4.0, true), "Δ x    2.00  y    0.50 in");
+    assert_eq!(c.readout(PAGE, Some(p(76.2, 12.7)), 4.0, false), "Δ 2.00 / 0.50");
+    assert_eq!(c.base_text(PAGE), Some(("1.00".to_string(), "0.00".to_string())));
+    let typed = c.parse(PAGE, "2 1", None).unwrap();
+    assert!((typed - p(76.2, 25.4)).len() < 1e-3, "2 in right and 1 in down of the base point: {typed:?}");
+    let relative = c.parse(PAGE, "@1 0", Some(p(50.8, 25.4))).unwrap();
+    assert!((relative - p(76.2, 25.4)).len() < 1e-3, "from the last point: {relative:?}");
+    let grid = Coords { grid_units: true, ..c.clone() };
+    assert!(grid.readout(PAGE, Some(p(76.2, 12.7)), 4.0, true).ends_with("× 4 mm"), "steps of the grid stay steps");
 }

@@ -211,16 +211,18 @@ d'objets sous forme de définition – les appareils (d'autres types d'objets su
 niveau par niveau : selon la structure (`structure`), un appareil figurant aussi sous ses autres désignations, selon
 le type (`type`) ou selon la valeur d'un format comme `{"format": "device.location"}`. Sans niveaux, la vue est une
 liste. `leaf` donne le titre d'un objet, `sorts` l'ordre et `columns` d'autres textes, tous sous forme de formats ;
-chacune des `inputs` est un texte qui garde les objets qui le contiennent. Quatre vues sont intégrées,
+chacune des `inputs` est un texte qui garde les objets qui le contiennent. Six vues sont intégrées,
 `devices_by_structure`, `devices_by_type`, `connections` (les unités de numérotation des liaisons, racine
-`wire_unit`, issues de l'analyse) et `cables`, et les plugins peuvent en apporter d'autres. `define_view` enregistre
+`wire_unit`, issues de l'analyse), `cables`, `messages` (les messages de la vérification, racine `issue`) et
+`comments` (les commentaires de la revue, racine `comment`), et les plugins peuvent en apporter d'autres. `define_view` enregistre
 une vue dans le projet (celle du même nom est remplacée, le nom d'une vue intégrée est refusé) et `delete_view` en
 supprime une ; le dossier du projet garde chacune dans son propre fichier. `list_views` liste toutes les vues, et
 `run_view` affiche un groupe d'une vue, même d'une vue donnée en JSON sans l'enregistrer : les groupes qu'il contient
 avec leur nombre d'objets et les objets directement dedans. Le `path` d'un groupe, donné comme `group`, affiche ce
 groupe ; `inputs` et `work_area` restreignent la vue. Le volet Pages dessine
 les vues intégrées `pages` et `pages_by_structure`, qui regroupent les pages par `section`, `page_tree` et
-`panel_layout` ; les volets Liaisons et Câbles dessinent les vues `connections` et `cables`.
+`panel_layout` ; les volets Liaisons et Câbles dessinent les vues `connections` et `cables`, le volet Messages et la
+liste du volet Révision les vues `messages` et `comments`.
 **Formulaires graphiques** : un formulaire de rapport du plan de bornes, de câbles ou de
 connecteurs ou de l'affectation API peut passer à sa forme graphique – le bornier dessiné
 avec une case par borne (étages marqués), les butées d'arrêt et les flasques d'extrémité,
@@ -276,9 +278,11 @@ synchronisation de bibliothèque l'associe par cet ID. Par type de message ou v�
 vérification : `offline` (lors d'une vérification, par défaut), `online`, `module`, `none` (le niveau
 désactivé) ou `prevent` : une modification qui produit un nouveau message d'un type réglé sur
 empêcher est refusée, avec la page, l'appareil et la position (code d'erreur `conflict`) ; les
-messages déjà présents ne bloquent aucune autre modification. Commandes :
+messages déjà présents ne bloquent aucune autre modification. Un schéma peut ne garder que les vérifications de
+certains corps de métier (`electrical`, `fluid`, `process`, `installation`, `mechanical`) : celles des autres ne s'exécutent
+pas sous lui, celles sans corps de métier toujours. Commandes :
 `list_checks`, `check_settings`, `set_check`, `set_message_level`, `set_message_type`, `accept_message`,
-`reopen_changed_messages`, `list_check_schemes`, `define_check_scheme`, `use_check_scheme`, `delete_check_scheme` ;
+`reopen_changed_messages`, `list_check_schemes`, `define_check_scheme`, `use_check_scheme`, `set_check_scheme_trades`, `delete_check_scheme` ;
 outils `export_check_scheme`, `import_check_scheme` ; `check` montre les codes et les
 empreintes.
 

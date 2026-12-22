@@ -180,9 +180,10 @@ fn grid_operators(prj: &Project, a: &Args) -> Result<Value, String> {
 
 fn grid_requirements(prj: &Project, _: &Args) -> Result<Value, String> {
     let Some(r) = grid::rules(prj) else { return Err(tr_fmt!("The project has no country: set it with {}", "grid_settings")) };
-    let mut notes = Vec::new();
+    let (mut notes, mut checks) = (Vec::new(), Vec::new());
     for p in r.national.iter().chain(&r.operator) {
         notes.extend(p.notes.iter().map(|n| json!({"profile": p.id, "note": n})));
+        checks.extend(p.checks.iter().map(|c| json!({"profile": p.id, "check": c})));
     }
     Ok(json!({
         "name": r.name(),
@@ -191,6 +192,7 @@ fn grid_requirements(prj: &Project, _: &Args) -> Result<Value, String> {
         "operator": r.operator.as_ref().map(profile_json),
         "requirements": serde_json::to_value(&r.rules).unwrap_or(Value::Null),
         "notes": notes,
+        "checks": checks,
     }))
 }
 

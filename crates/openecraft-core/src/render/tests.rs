@@ -189,7 +189,7 @@ fn live_reference_rows_flow_and_keep_page_links_under_every_symbol_transform() {
     for rot in 0..4 { for mirror in [false,true] {
         let mut s = SymbolInst {pos:p(40.,40.),rot,mirror,function_text:"Header".into(),..Default::default()};
         let mut draw = Rec::default();
-        draw_property_block(&mut draw,&block,&s,Ink::Line,&|_|String::new(),&refs);
+        draw_property_block(&mut draw,&block,&s,Ink::Line,&|_|String::new(),&refs,None);
         assert_eq!(draw.styled.iter().map(|(_,t,_)|t.as_str()).collect::<Vec<_>>(),["Header","/11.4","/12.2","Tail"]);
         assert_eq!(draw.page_links.iter().map(|(_,_,page)|*page).collect::<Vec<_>>(),[0,1]);
         assert_eq!(draw.link_symbols,[11,12]);
@@ -199,7 +199,7 @@ fn live_reference_rows_flow_and_keep_page_links_under_every_symbol_transform() {
         }
         s.function_text.clear();
         let mut short = Rec::default();
-        draw_property_block(&mut short,&block,&s,Ink::Line,&|_|String::new(),&refs);
+        draw_property_block(&mut short,&block,&s,Ink::Line,&|_|String::new(),&refs,None);
         assert_eq!(short.styled.len(),3);
         assert_eq!(short.styled[0].0,s.pos+block.row_pos(0,3).transform(rot,mirror));
     }}
@@ -679,7 +679,7 @@ fn cover_rows_sit_centred_inside_their_box() {
     prj.info.company = "Schaltanlagenbau Musterstadt GmbH & Co. KG, Werk Nord".into();
     let cover = prj.pages.iter().position(|pg| pg.kind == PageKind::Cover).unwrap();
     let mut d = Rec::default();
-    draw_cover(&mut d, &prj, &crate::frame::of_page(&prj, cover));
+    draw_cover(&mut d, &prj, &crate::frame::of_page(&prj, cover), false);
     let (a, b) = *d.rects.last().unwrap();
     let rows: Vec<_> = d.texts.iter().filter(|t| t.0.y > a.y).collect();
     assert_eq!(rows.len(), 10);
@@ -781,9 +781,15 @@ fn a_mounting_page_prints_the_tag_without_the_location_of_its_enclosure() {
     let mut e = rail_of_modules(2);
     e.items[1].tag = "+2E1-K1".into();
     let (page, editor) = (PageTags::page(None), PageTags::default());
-    assert_eq!(page.text(&e, &e.items[0]), "-ADI1");
-    assert_eq!(page.text(&e, &e.items[1]), "+2E1-K1", "another location stays");
-    assert_eq!(editor.text(&e, &e.items[0]), "+1E62-ADI1");
+    let mut prj = Project::default();
+    assert_eq!(page.text(&prj, &e, &e.items[0]), "-ADI1");
+    assert_eq!(page.text(&prj, &e, &e.items[1]), "+2E1-K1", "another location stays");
+    assert_eq!(editor.text(&prj, &e, &e.items[0]), "+1E62-ADI1");
+    // In the notation of the project (plan 4.6 PR 3).
+    prj.structures.notation.set(crate::structure::Aspect::Product, Some("~"), None);
+    prj.structures.notation.set(crate::structure::Aspect::Location, Some("@"), None);
+    assert_eq!(page.text(&prj, &e, &e.items[1]), "@2E1~K1");
+    assert_eq!(editor.text(&prj, &e, &e.items[0]), "@1E62~ADI1");
     assert_eq!((page.size(0.35), editor.size(0.35)), (PAGE_TAG_MIN, 0.35));
 }
 
@@ -2319,6 +2325,29 @@ fn a_symbol_with_a_tag_field_writes_its_tag_once() {
     draw_page(&mut d, &prj, &an.index, &an, 0, &Opts::default());
     assert_eq!(d.texts.iter().filter(|t| t.1 == "-B1").count(), 1);
     assert_eq!(d.texts.iter().filter(|t| t.1 == "Level").count(), 1);
+}
+
+/// The tag fields parse the stored tag and show their part in the notation of the project
+/// (plan 4.6 PR 3).
+#[test]
+fn the_tag_fields_of_a_symbol_follow_the_notation() {
+    let mut prj = Project::default();
+    let field = |kind, y| Prim::Field { kind, pos: p(3., y), size: 2., anchor: Anchor::Left, angle: None };
+    prj.symbols.push(crate::symlib::UserSymbol { key: "user:fields".into(), show_tag: true,
+        prims: vec![Prim::Line { a: p(0., -4.), b: p(0., 4.), dashed: false }, field(FieldKind::Tag, -3.), field(FieldKind::TagName, 0.), field(FieldKind::Product(2), 3.)],
+        pins: vec![crate::symlib::UserPin { pos: p(0., -4.), label: "1".into(), internal: false }], ..Default::default() });
+    prj.pages[0].symbols.push(SymbolInst { id: 1, sym: "user:fields".into(), pos: p(100.0, 100.0), tag: "=A1-U1-K1".into(), ..Default::default() });
+    prj.structures.notation.set(crate::structure::Aspect::Function, Some("!"), None);
+    prj.structures.notation.set(crate::structure::Aspect::Product, Some("~"), None);
+    let an = Analysis::build(&prj);
+    let mut d = Rec::default();
+    draw_page(&mut d, &prj, &an.index, &an, 0, &Opts::default());
+    let texts: Vec<&str> = d.texts.iter().map(|t| t.1.as_str()).collect();
+    for shown in ["!A1~U1~K1", "~K1", "~U1~K1"] {
+        assert!(texts.contains(&shown), "{shown}: {texts:?}");
+    }
+    assert!(texts.iter().all(|t| !t.contains("-K1")), "{texts:?}");
+    assert_eq!(prj.pages[0].symbols[0].tag, "=A1-U1-K1");
 }
 
 #[test]

@@ -164,7 +164,6 @@ Check the entire project whatever the scope says	Перевірити весь �
 Checks the panel layout: collisions, clearances (mounting, ventilation, EMC), service space, heights above the floor, collision classes, temperatures and manufacturability	Перевіряє компонування шафи: колізії, відстані (монтажні, для вентиляції, ЕМС), простір для обслуговування, висоти над підлогою, класи колізій, температури та технологічність
 Checks the project (errors, warnings, hints), or a part of it: pages, a structure node, a device or objects	Перевіряє проєкт (помилки, попередження, підказки) або його частину: сторінки, вузол структури, пристрій чи об'єкти
 Checks the project and explains its errors and warnings	Перевіряє проєкт і пояснює його помилки та попередження
-Chooses how the changes since a revision are marked on the pages and in the exports: the revision style by its name (empty: the built-in style) and the revision they are marked since (empty: the last released one). Without parameters it only reports the setting	Вибирає, як зміни з часу ревізії позначаються на сторінках і в експорті: стиль ревізії за назвою (порожньо: вбудований стиль) і ревізію, з якої вони позначаються (порожньо: остання випущена). Без параметрів лише повідомляє налаштування
 Chooses how wire ends are terminated: bare, with a ferrule or a crimped terminal; at a connection point, at all connection points of a device or for one wire only	Вибирає оконцювання проводів: зачищений кінець, наконечник-гільза або опресований наконечник; у точці підключення, в усіх точках підключення пристрою або лише для одного проводу
 Chosen value	Вибране значення
 Class name	Назва класу
@@ -542,7 +541,6 @@ Interruption point {} is not vertical: its texts already run along the conductor
 Interruption points refer to: all (default), star, pairs or chain	Точки розриву посилаються на: all (за замовчуванням), star, pairs або chain
 Invalid answer of the plugin: {}	Недійсна відповідь плагіна: {}
 Invalid form: {}	Недійсна форма: {}
-Invalid item number: {}	Неприпустимий номер елемента: {}
 Invalid region type: {}	Неприпустимий тип області: {}
 Invalid report definition: {}	Неприпустиме визначення звіту: {}
 Invalid title block elements: {}	Недійсні елементи основного напису: {}
@@ -1054,6 +1052,7 @@ Plugin id '{}' is not snake_case	Ідентифікатор плагіна '{}' 
 Plugin {} is loaded twice	Плагін {} завантажено двічі
 Plugin {} needs a newer OpenECraft (API {})	Плагіну {} потрібна новіша версія OpenECraft (API {})
 Plugin {}: command {} needs no project but may change it; only a command with the effect read can run without a project	Плагін {}: команді {} не потрібен проєкт, але вона може його змінити; без проєкту може виконуватися лише команда з ефектом read
+Plugin {}: command {} needs the right {}, which does not exist	Плагін {}: команді {} потрібне право {}, якого не існує
 Plugin {}: the name '{}' is invalid or already taken	Плагін {}: назва '{}' недійсна або вже зайнята
 Plugin {}: the ribbon button {} starts the command {}, which the plugin does not have	Плагін {}: кнопка стрічки {} запускає команду {}, якої в плагіна немає
 Plugin {}: the symbol key '{}' must start with user: and be its own	Плагін {}: ключ символу '{}' має починатися з user: і бути власним
@@ -1430,7 +1429,7 @@ The counters this computer kept for the project, by client number	Лічильн
 The counting step must be at least 1	Крок лічби має бути щонайменше 1
 The cross references (default: shown)	Перехресні посилання (типово: показані)
 The cycle time has to be between 1 and 10000 ms	Час циклу має бути від 1 до 10000 ms
-The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	Визначення у форматі JSON з назвою (snake_case) і заголовком: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout або {\"format\": \"…\"}), leaf (заголовок об'єкта як формат), sorts (format, descending), columns (header, format, width) та inputs (name, label, of: формати, у яких ведеться пошук)
+The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	Визначення у форматі JSON з назвою (snake_case) і заголовком: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout або {\"format\": \"…\"}), leaf (заголовок об'єкта як формат), sorts (format, descending), columns (header, format, width) та inputs (name, label, of: формати, у яких ведеться пошук)
 The definition as JSON with its name (snake_case) and title: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (a step of list_report_steps)	Визначення у форматі JSON з назвою (snake_case) і заголовком: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip або strip_element), filter, each, sorts (format, descending) і columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (крок із list_report_steps)
 The definition as JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total	Визначення у форматі JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip або strip_element), filter, each, sorts (format, descending) і columns (header, format, width, optional, aggregate, tags, device_links), groups, total
 The devices do not fit onto rail {}	Пристрої не вміщуються на рейці {}
@@ -1562,7 +1561,6 @@ Unknown insulation: {}	Невідома ізоляція: {}
 Unknown jump style: {}	Невідомий стиль перескоку: {}
 Unknown jumper kind: {}	Невідомий тип перемички: {}
 Unknown jumping wire: {}	Невідомий провід, що перескакує: {}
-Unknown kind of library item: {}	Невідомий вид елемента бібліотеки: {}
 Unknown kind of library item: {} (one of {})	Невідомий вид елемента бібліотеки: {} (один із {})
 Unknown kind of mounting plane: {}	Невідомий вид монтажної площини: {}
 Unknown kind: {}	Невідомий тип: {}

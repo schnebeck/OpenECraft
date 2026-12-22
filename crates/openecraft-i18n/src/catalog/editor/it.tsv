@@ -301,7 +301,6 @@ At the origin	Nell'origine
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	Al punto di alimentazione: Ik3 max {} kA, Ik1 min {} kA
 At the top level	Al livello superiore
 Attach an enclosure here	Affianca qui un involucro
-Author	Autore
 Auto-connect	Collegamento automatico
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Il collegamento automatico non ha trovato alcun punto di collegamento libero di fronte ai suoi bracci: disegna i conduttori mancanti fino a esso, oppure collocalo in linea con punti di collegamento liberi
 Auto-connect selection	Collega automaticamente la selezione
@@ -429,7 +428,6 @@ Changes the page order; the name stays	Cambia l'ordine delle pagine; il nome res
 Changes the tag of all functions of this device	Modifica la sigla di tutte le funzioni di questo dispositivo
 Chat with an AI model of your choice that reads the project and changes it with your approval	Chatta con un modello IA a tua scelta che legge il progetto e lo modifica con la tua approvazione
 Chats	Chat
-Check	Verifica
 Check ({} errors)	Verifica ({} errori)
 Check again	Verifica di nuovo
 Check all	Seleziona tutto
@@ -784,7 +782,6 @@ Deselect	Deseleziona
 Designation side	Lato della designazione
 Designations separated by blanks; empty: those of the symbol	Designazioni separate da spazi; vuoto: quelle del simbolo
 Destination: each end shows the connection point at the other end	Destinazione: ogni estremità mostra il punto di connessione dell'altra estremità
-Device box	Box dispositivo
 Device description (GSDML, ESI)	Descrizione dispositivo (GSDML, ESI)
 Device descriptions	Descrizioni dispositivo
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Descrizioni dispositivo di dispositivi PROFINET (GSDML) ed EtherCAT (ESI)
@@ -1012,7 +1009,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	Scambio
 Explain the selected items and how they are connected.	Spiega gli elementi selezionati e come sono collegati.
 Explain this message of the project check and how to fix it: {}	Spiega questo messaggio della verifica del progetto e come risolverlo: {}
 Explain this message of the project check on page {} and how to fix it: {}	Spiega questo messaggio della verifica del progetto a pagina {} e come risolverlo: {}
-Export	Esportazione
 Export AutomationML…	Esporta AutomationML…
 Export CSV	Esporta CSV
 Export CSV…	Esporta CSV…
@@ -1159,7 +1155,6 @@ Further project settings	Altre impostazioni del progetto
 Gap	Distanza
 Gap between devices	Distanza tra i dispositivi
 Gather windows	Raccogli le finestre
-Generate	Genera
 Generate all	Genera tutto
 Generate pages	Genera pagine
 Generate pages from page macros by options and rules	Genera pagine da macro di pagina in base a opzioni e regole
@@ -1593,8 +1588,6 @@ Measures against common cause failure (at least 65 points)	Misure contro i guast
 Median illuminance outside	Mediana dell'illuminamento esterno
 Merge a symbol library file	Unisci un file di libreria simboli
 Merged with the parts already known: {}	Uniti agli articoli già noti: {}
-Message	Messaggio
-Messages	Messaggi
 Messages ({})	Messaggi ({})
 Messages of this session	Messaggi di questa sessione
 Middle	Al centro
@@ -1868,7 +1861,6 @@ Number within the section if the target is in the same section	Numero nella sezi
 Numbering	Numerazione
 Numbers removed from {} wires	Numeri rimossi da {} conduttori
 Numeric	Numerico
-Object	Oggetto
 Observer	Osservatore
 Of the outer diameter, as laid fixed	Del diametro esterno, in posa fissa
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	Del diametro esterno; le tubazioni sono curvate con curve di un diametro e mezzo
@@ -1965,7 +1957,7 @@ Opens	Apertura
 Opens its properties (in the 3D view: turns the view to it)	Apre le sue proprietà (nella vista 3D: ruota la vista verso di esso)
 Opens the downloaded disk image: drag OpenECraft into Applications	Apre l'immagine disco scaricata: trascina OpenECraft in Applicazioni
 Opens the page of the release	Apre la pagina della versione
-Opens the pages for printing in the browser with its print dialog	Apre le pagine per la stampa nel browser con la relativa finestra di stampa
+Opens the print dialog of the system with the pages; in the browser, the browser's	Apre la finestra di stampa del sistema con le pagine; nel browser, quella del browser
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Apre il file di progetto di un altro programma, come Elektroplanung (.epr), come nuovo progetto
 Open…	Apri…
 Operate	Aziona
@@ -2204,7 +2196,6 @@ Print all pages…	Stampa tutte le pagine…
 Print current page…	Stampa la pagina corrente…
 Printed	Stampato
 Printing and export	Stampa ed esportazione
-Printing failed: {}	Stampa non riuscita: {}
 Priority	Priorità
 Production	Produzione
 Production wire list and bill of materials	Lista conduttori di produzione e distinta base
@@ -2305,7 +2296,6 @@ Region	Regione
 Rejected and closed ones too	Anche quelle rifiutate e chiuse
 Relative column width	Larghezza relativa della colonna
 Relative to the project folder where the file lies in it or beside it	Relativo alla cartella del progetto quando il file si trova al suo interno o accanto
-Release	Rilascia
 Release all	Sblocca tutto
 Release page	Pagina della versione
 Release route	Sblocca percorso

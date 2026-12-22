@@ -60,6 +60,11 @@ names a missing command (first half of the roadmap's done-when).
   (the editor and the web build without it), with hand-written schemas for the types with their own serde
   (`ObjectId`, `PropValue`, the canonical points), or a walker of sample values. Recommended: `schemars`, since a
   derive stays in step with the type.
+- **Taken:** the walker of sample values. The records are learnt from the files of the demo and every example,
+  written as a split project and as a project folder: the keys and types each place held, an object keyed by
+  other than field names (tags, IDs, texts) as one schema of its values, every number a `number` (the files
+  write a whole float as an integer). `schemars` would have needed a new dependency and derives on the model
+  types of every lane; a key the samples never write is allowed, not described (PR 3 adds the properties).
 - Tool `file_schemas --path <dir>` writes `<kind>.schema.json`; the schemas are committed in `skill/schemas/`, and a
   test fails when they differ from the generated ones (as `tidy` does for the catalog).
 
@@ -75,6 +80,15 @@ test.
 
 **Done when:** a custom property defined in a project appears in the schema of its object kind with its type and
 unit, covered by a test.
+
+- **Taken:** the values the registry describes are those of the property rows (`data/property_rows/`, every stored
+  property: `properties::rows_backed`), keyed by property ID; a row names its object by ID alone, so the
+  definitions of every object kind share the schema of `values` (in `$defs`), each with its key as title, its
+  name and unit as description, its value in the form of its data type first (a choice as `enum`), then any form
+  a row holds (`$defs/value`: a row keeps the form it was written in, a text that did not fit the type or a value
+  from before the type or the choices changed), one with indices as `<id>[n]` (`patternProperties`). `skill/schemas/` holds
+  the built-in definitions; `file_schemas --project` adds the project's own. The texts kept in the `values` maps
+  of the objects (fields, settings, the model keys) are not described yet.
 
 ### PR 4: Files validated against their schemas
 

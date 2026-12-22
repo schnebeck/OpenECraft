@@ -441,12 +441,13 @@ fn simulate_and_the_device_list_read_through_a_context_and_make_no_step() {
     use crate::builtin::step_testing::{read, refused, Chain};
     let mut c = Chain::new(sample::example("self_holding_relay").unwrap());
     let builtin = models::builtin();
+    let host = Models::default();
     let steps = json!({ "steps": "press -S2; wait 0.2; release -S2; wait 0.5; expect -K1 on" });
     let got = read(&c.plugins, &c.prj, "simulate", steps.clone()).unwrap();
-    assert_eq!(got, simulate(&c.prj, &crate::Args(steps.as_object().unwrap()), &builtin).unwrap());
+    assert_eq!(got, simulate(&c.prj, &crate::Args(steps.as_object().unwrap()), &host).unwrap());
     assert_eq!(got["passed"], true);
     let at_rest = read(&c.plugins, &c.prj, "simulate", json!({})).unwrap();
-    assert_eq!(at_rest, simulate(&c.prj, &crate::Args(&serde_json::Map::new()), &builtin).unwrap());
+    assert_eq!(at_rest, simulate(&c.prj, &crate::Args(&serde_json::Map::new()), &host).unwrap());
     let list = read(&c.plugins, &c.prj, "list_simulation_devices", json!({})).unwrap();
     assert_eq!(list, devices(&circuit(&c.prj, &builtin)));
     c.prepare("set_simulation_scenario", json!({ "name": "Start", "steps": "press -S2; wait 0.2; expect -K1 on" }));
@@ -459,7 +460,119 @@ fn simulate_and_the_device_list_read_through_a_context_and_make_no_step() {
 #[test]
 fn the_context_commands_of_the_area_are_typed() {
     let p = crate::Plugins::new(Vec::<String>::new());
-    for name in ["simulate", "list_simulation_devices"] {
+    for name in ["simulate", "list_simulation_devices", "list_plc_backends"] {
         assert!(crate::builtin::TYPED.contains(&name) && p.command(name).unwrap().ctx.is_some(), "{name}");
     }
+}
+
+/// A PLC gateway in the test: the program of the project answering from outside the
+/// simulation, as a PLC on another computer would, with the modes it is given.
+struct Gateway(Vec<Mode>);
+
+struct InProcess {
+    program: Option<StProgram>,
+    modes: Vec<Mode>,
+}
+
+impl PlcLink for InProcess {
+    fn modes(&self) -> Vec<Mode> {
+        self.modes.clone()
+    }
+
+    fn missing(&self) -> Vec<String> {
+        vec!["GVL_IO.Spare".into()]
+    }
+
+    fn scan(&mut self, request: &openecraft_core::simulation::plc::ScanRequest) -> Result<Vec<openecraft_core::simulation::st::Value>, PlcError> {
+        match &mut self.program {
+            Some(p) => p.scan(&request.inputs, request.time),
+            None => Err(PlcError::new("ADS error 1861: timeout")),
+        }
+    }
+}
+
+impl Plugin for Gateway {
+    fn info(&self) -> Info {
+        Info { id: "gateway".into(), name: Text::Owned("Gateway".into()), version: "1".into(), description: Text::Owned(String::new()) }
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        let modes = self.0.clone();
+        let open = move |setup: &PlcSetup, a: &Args| -> Result<Box<dyn PlcLink>, PlcError> {
+            let program = if a.flag("broken") { None } else { StProgram::compile(&setup.points, &setup.program)? };
+            Ok(Box::new(InProcess { program, modes: modes.clone() }))
+        };
+        reg.plc_backend(PlcBackend {
+            name: "test_gateway".into(),
+            title: Text::Owned("Test gateway".into()),
+            params: vec![optional("broken", Kind::Bool, "")],
+            kind: PlcKind::Link(Arc::new(open)),
+            starts: None,
+        });
+        Ok(())
+    }
+}
+
+fn conveyor_with(gateway: Option<Vec<Mode>>) -> Session {
+    let mut s = with_project(sample::demo_project());
+    if let Some(modes) = gateway {
+        s.plugins.add(&Gateway(modes), Origin::External("gateway".into())).unwrap();
+    }
+    s
+}
+
+#[test]
+fn the_plc_backends_are_the_built_in_program_and_the_gateways_of_plugins() {
+    let mut s = conveyor_with(Some(vec![Mode::Lockstep]));
+    let v = run(&mut s, "list_plc_backends", json!({})).unwrap();
+    let list = v["plc_backends"].as_array().unwrap();
+    assert_eq!(list.iter().map(|b| (b["name"].as_str().unwrap(), b["kind"].as_str().unwrap())).collect::<Vec<_>>(), [("structured_text", "program"), ("test_gateway", "link")]);
+    assert_eq!(list[1]["params"][0]["name"], "broken");
+    assert_eq!(s.plugins.plc_backends().count(), 2);
+    assert!(s.plugins.plc_backend("test_gateway").is_some_and(PlcBackend::is_link));
+    // A second backend of the same name is refused.
+    assert!(s.plugins.add(&Gateway(vec![Mode::Free]), Origin::External("other".into())).is_err());
+}
+
+#[test]
+fn the_built_in_program_as_a_backend_plays_like_the_simulation_without_one() {
+    let mut s = conveyor_with(None);
+    let plain = run(&mut s, "simulate", json!({ "scenario": "Part ejected" })).unwrap();
+    let with = run(&mut s, "simulate", json!({ "scenario": "Part ejected", "plc": "structured_text" })).unwrap();
+    assert_eq!((&plain["passed"], &plain["steps"], &plain["state"]), (&with["passed"], &with["steps"], &with["state"]));
+    assert_eq!(with["passed"], true);
+    assert!(with["plc"]["cycles"].as_u64().unwrap() > 100, "{}", with["plc"]);
+    assert!(run(&mut s, "simulate", json!({ "plc": "nope" })).unwrap_err().contains("No PLC named nope"));
+}
+
+#[test]
+fn a_plc_outside_the_simulation_plays_the_scenarios_where_links_are_allowed() {
+    let mut s = conveyor_with(Some(vec![Mode::Lockstep, Mode::Free]));
+    let ask = json!({ "plc": "test_gateway", "all_scenarios": true });
+    // Not in a host that runs commands beside its window (the editor).
+    assert!(run(&mut s, "simulate", ask.clone()).unwrap_err().contains("outside the simulation"));
+    s.plugins.allow_plc_links(&["other_gateway"]);
+    assert!(run(&mut s, "simulate", ask.clone()).is_err());
+    s.plugins.allow_plc_links(&["test_gateway"]);
+    let v = run(&mut s, "simulate", ask).unwrap();
+    assert_eq!(v["passed"], true, "{v}");
+    let names: Vec<&str> = v["scenarios"].as_array().unwrap().iter().map(|x| x["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Start and stop", "Emergency stop", "Part ejected", "Part stuck"]);
+    assert_eq!(v["scenarios"][2]["plc"]["missing"], json!(["GVL_IO.Spare"]));
+    // A PLC that stops fails the run with its message.
+    let v = run(&mut s, "simulate", json!({ "plc": "test_gateway", "plc_args": { "broken": true }, "scenario": "Part ejected" })).unwrap();
+    assert_eq!(v["passed"], false);
+    assert_eq!(v["plc"]["error"]["message"], "ADS error 1861: timeout");
+    assert_eq!(v["plc"]["error"]["line"], Value::Null);
+    assert!(run(&mut s, "simulate", json!({ "plc": "test_gateway", "plc_args": { "broken": "yes" } })).is_err());
+}
+
+#[test]
+fn a_plc_that_cannot_keep_time_as_asked_is_refused() {
+    let mut s = conveyor_with(Some(vec![Mode::Free]));
+    s.plugins.allow_plc_links(&["*"]);
+    let e = run(&mut s, "simulate", json!({ "plc": "test_gateway", "scenario": "Part ejected" })).unwrap_err();
+    assert!(e.contains("cannot run in lockstep"), "{e}");
+    let free = run(&mut s, "simulate", json!({ "plc": "test_gateway", "plc_mode": "free", "steps": "press -S3; wait 0.05" })).unwrap();
+    assert_eq!(free["passed"], true, "{free}");
 }

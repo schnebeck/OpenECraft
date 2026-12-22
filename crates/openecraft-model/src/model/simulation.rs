@@ -31,9 +31,9 @@ pub struct Motion {
     pub name: String,
     /// Tags of the devices that move it forward while they are on or work; a motor
     /// that turns in reverse moves it back.
-    pub forward: Vec<String>,
+    pub forward: Vec<super::device_ref::DeviceText>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub back: Vec<String>,
+    pub back: Vec<super::device_ref::DeviceText>,
     /// It goes back by itself while nothing moves it forward (a spring, its weight).
     pub returns: bool,
     /// Seconds for the whole way; 0: one second.
@@ -45,7 +45,7 @@ pub struct Motion {
 /// A position switch of a motion: actuated on a part of the way, in percent.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Cam {
-    pub device: String,
+    pub device: super::device_ref::DeviceText,
     pub from: f64,
     pub to: f64,
 }
@@ -82,16 +82,33 @@ pub struct Scenario {
 pub enum Step {
     /// Operates a device by hand: a button pressed or let go, a switch turned, a
     /// sensor actuated, a protective device switched.
-    Set { device: String, on: bool },
+    Set { device: super::device_ref::DeviceText, on: bool },
     /// Lets the time pass, s.
     Wait(f64),
-    Expect { device: String, state: Expected },
+    Expect { device: super::device_ref::DeviceText, state: Expected },
     /// Forces a variable of the PLC to a number.
     Value { variable: String, value: f64 },
     /// Lets a forced input or output of the PLC go.
     Free(String),
     /// Puts a fault into a device, or repairs it.
-    Fault { device: String, fault: Option<Fault> },
+    Fault { device: super::device_ref::DeviceText, fault: Option<Fault> },
+}
+
+impl Step {
+    /// The device the step operates, checks or faults.
+    pub fn device(&self) -> Option<&super::device_ref::DeviceText> {
+        match self {
+            Step::Set { device, .. } | Step::Expect { device, .. } | Step::Fault { device, .. } => Some(device),
+            _ => None,
+        }
+    }
+
+    pub fn device_mut(&mut self) -> Option<&mut super::device_ref::DeviceText> {
+        match self {
+            Step::Set { device, .. } | Step::Expect { device, .. } | Step::Fault { device, .. } => Some(device),
+            _ => None,
+        }
+    }
 }
 
 /// What is wrong with a device.

@@ -38,6 +38,7 @@ A let line is a variable, not an element	En let-rad är en variabel, inte ett el
 A letter code has the letters A to Z only: {}	En bokstavskod har bara bokstäverna A till Z: {}
 A level, a sort and an input of a view need a format	En nivå, en sortering och en inmatning i en vy behöver ett format
 A limit of the glare rating lies between 10 and 40; 0 takes that of the use	Ett gränsvärde för bländningsvärderingen ligger mellan 10 och 40; 0 tar det för användningen
+A list of devices outside the pages shows a tag other than the name of its device	En lista över apparater utanför sidorna visar en annan beteckning än namnet på sin apparat
 A luminaire turns in steps of 90°	En armatur vrids i steg om 90°
 A name expected at the end of the program	Ett namn förväntas i slutet av programmet
 A name expected instead of {}	Ett namn förväntas i stället för {}
@@ -74,7 +75,7 @@ A value expected instead of {}	Ett värde förväntas i stället för {}
 A variable needs a name	En variabel behöver ett namn
 A view cannot list this kind of object yet	En vy kan inte lista den här sortens objekt ännu
 A whole number expected instead of {}	Ett heltal förväntas i stället för {}
-A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	En ledning, en kabelsymbol, en förbindelsedefinition eller en kabeldefinition visar en annan beteckning än namnet på sin kabel
+A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	En ledning, en kabelsymbol, en förbindelsedefinition, en kabeldefinition, en bussförbindelse eller en fältkabel visar en annan beteckning än namnet på sin kabel
 A0 landscape	A0 liggande
 A1 landscape	A1 liggande
 A2 landscape	A2 liggande
@@ -512,6 +513,7 @@ Description of the page's location (structure management)	Beskrivning av sidans 
 Designer	Konstruktör
 Desk	Skrivbord
 Device connection box	Apparatanslutningsdosa
+Device connection box three-phase	Apparatanslutningsdosa trefas
 Device connection diagram	Apparatanslutningsschema
 Device data of {} without symbol or panel item	Apparatdata för {} utan symbol eller layoutobjekt
 Device description file	Enhetsbeskrivningsfil
@@ -612,7 +614,9 @@ Earth electrode	Jordelektrod
 Earth rod	Jordspett
 East-west on a flat roof	Öst-väst på platt tak
 Edit pages	Redigera sidor
+Edit parts	Redigera artiklar
 Edit project data	Redigera projektdata
+Edit the library	Redigera biblioteket
 Efficiency	Verkningsgrad
 Efficiency class	Verkningsgradsklass
 Electrical data	Elektriska data
@@ -780,6 +784,8 @@ Full page name (=A1+CAB1&EFS/3)	Fullständigt sidnamn (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Fullaste sträcka (mm)
 Function and location	Funktion och placering
 Function category	Funktionskategori
+Function definition {} has the item number {} of the built-in definition {}	Funktionsdefinition {} har objektnummer {} från den medföljande definitionen {}
+Function definitions {} and {} have the same item number {}	Funktionsdefinitionerna {} och {} har samma objektnummer {}
 Function of the page	Sidans funktion
 Function text shown	Visad funktionstext
 Function, installation site and location	Funktion, uppställningsplats och placering
@@ -1007,12 +1013,20 @@ Isolating and switching devices in the right places	Frånskiljande och manöverd
 It holds data of a newer version of OpenECraft: open the project again	Den innehåller data från en nyare version av OpenECraft: öppna projektet igen
 Item	Objekt
 Item ID	Artikel-ID
+Item number {} has {} segments, the numbering scheme of its kind has {}	Objektnummer {} har {} segment, numreringsschemat för dess typ har {}
+Item number {} of function definition {} does not fit the numbering scheme of function definitions	Objektnummer {} för funktionsdefinition {} passar inte funktionsdefinitionernas numreringsschema
+Item number {} of function definition {} names {} connection points, the definition has {}	Objektnummer {} för funktionsdefinition {} anger {} anslutningspunkter, definitionen har {}
+Item number {} of symbol {} does not fit the numbering scheme of symbols	Objektnummer {} för symbol {} passar inte symbolernas numreringsschema
+Item number {} of symbol {} names {} connection points, the symbol has {}	Objektnummer {} för symbol {} anger {} anslutningspunkter, symbolen har {}
+Item numbers of the project's symbols and function definitions	Objektnummer för projektets symboler och funktionsdefinitioner
 Items	Objekt
 Items from standards further down the list	Objekt från standarder längre ner i listan
 JIS (JIS C 0617)	JIS (JIS C 0617)
 Joule	Joule
 Jumpers	Byglar
 Junction box	Kopplingsdosa
+Junction box with terminals	Kopplingsdosa med plintar
+Junction box with terminals three-phase	Kopplingsdosa med plintar trefas
 Keep a backup of a project file when it is saved	Behåll en säkerhetskopia av projektfilen när den sparas
 Keep free	Håll fritt
 Kelvin	Kelvin
@@ -1077,6 +1091,7 @@ Line reactor	Nätreaktor
 Linear motor 3-phase	Linjärmotor 3-fas
 Lines of the type {} are drawn dashed.	Linjer av typen {} ritas streckade.
 List of values	Lista med värden
+Lists of devices outside the pages bound to the device of their tag	Listor över apparater utanför sidorna bundna till apparaten för sin beteckning
 Literal braces	Klammerparenteser (bokstavliga)
 Litre per minute	Liter per minut
 Litre per second	Liter per sekund
@@ -1284,6 +1299,7 @@ Names section {}, which the files do not have	Nämner avsnittet {}, som filerna 
 Names snapshot {}, which the files do not have	Nämner ögonblicksbilden {}, som filerna inte har
 Names structure identifier row {}, which the files do not have	Nämner rad {} i strukturbeteckningarna, som filerna inte har
 Names {}, which the files do not have	Nämner {}, som filerna inte har
+Needs the right {}	Kräver rättigheten {}
 Net {}	Nät {}
 Nets	Nät
 Network (m)	Nät (m)
@@ -2134,6 +2150,7 @@ Switching frequency	Kopplingsfrekvens
 Switching output	Kopplingsutgång
 Symbol {} belongs to no device: it is no placement of a function	Symbol {} hör inte till någon apparat: den är ingen placering av en funktion
 Symbols as single lines and texts instead of blocks with their device tags and connection points as attributes	Symboler som enskilda linjer och texter i stället för block med apparatbeteckningar och anslutningspunkter som attribut
+Symbols {} and {} have the same item number {}	Symbolerna {} och {} har samma objektnummer {}
 Syntax error in the formula at {}	Syntaxfel i formeln vid {}
 T-junction on page {} does not fit its wires: it needs one wire in its direction, two across and no connection point there	T-stycket på sida {} passar inte sina ledare: det behöver en ledare i sin riktning, två tvärs över och ingen anslutningspunkt där
 Tabloid landscape	Tabloid liggande
@@ -2541,7 +2558,7 @@ Wire number {} is used for {} different potentials	Ledningsnummer {} används f�
 Wire refers to unknown connection class {}	Förbindelsen hänvisar till den okända förbindelseklassen {}
 Wire {} – {} changed after it was wired	Ledning {} – {} ändrades efter att den kopplats in
 Wires at connection points	Ledningar vid anslutningspunkter
-Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag	Ledningar, kabelsymboler, förbindelsedefinitioner och kabeldefinitioner bundna till kabeln för sin beteckning
+Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag	Ledningar, kabelsymboler, förbindelsedefinitioner, kabeldefinitioner, bussförbindelser och fältkablar bundna till kabeln för sin beteckning
 Wires, cables and tubes	Ledningar, kablar och slangar
 Wiring machine	Kabelbearbetningsmaskin
 Wiring machine job list (CSV)	Orderlista för kabelbearbetningsmaskin (CSV)

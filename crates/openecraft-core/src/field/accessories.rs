@@ -16,8 +16,8 @@ pub fn material(prj: &Project) -> Vec<(String, f32, Vec<String>)> {
     for a in prj.field.accessories.iter().filter(|a| !a.part.is_empty()) {
         let e = m.entry(a.part.clone()).or_default();
         e.0 += (a.count.max(1) * a.ends()) as f32;
-        if !e.1.contains(&a.cable) {
-            e.1.push(a.cable.clone());
+        if !e.1.iter().any(|c| *c == *a.cable) {
+            e.1.push(a.cable.to_string());
         }
     }
     m.into_iter().map(|(k, (q, u))| (k, q, u)).collect()

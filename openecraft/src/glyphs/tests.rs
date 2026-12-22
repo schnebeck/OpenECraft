@@ -57,6 +57,30 @@ fn all_ui_characters_exist_in_bundled_fonts() {
     );
 }
 
+/// The shipped symbols are library files, not string literals: their names, letters,
+/// texts and connection point designations, in every standard, aliases included.
+#[test]
+fn shipped_symbols_only_use_characters_of_the_bundled_fonts() {
+    use openecraft_core::symbols;
+    let mut fonts = bundled_fonts();
+    let font = FontId::new(14.0, FontFamily::Proportional);
+    let mut missing: BTreeMap<char, String> = BTreeMap::new();
+    let mut seen = String::new();
+    let drawings = symbols::library().iter().flat_map(|d| symbols::standards_of(d.key).into_iter().filter_map(move |s| symbols::drawing(s, d.key)).chain(std::iter::once(("", d))));
+    for (standard, def) in drawings {
+        // Debug writes every text of the symbol and keeps its printable characters.
+        for c in format!("{def:?}").chars().filter(|c| !c.is_ascii() && !c.is_whitespace()) {
+            seen.push(c);
+            if !fonts.has_glyph(&font, c) {
+                missing.entry(c).or_insert_with(|| format!("{standard} {}", def.key));
+            }
+        }
+    }
+    assert!(seen.contains('Δ') && seen.contains('°'), "no non-ASCII characters in the shipped symbols – check broken?");
+    let report: Vec<String> = missing.iter().map(|(c, at)| format!("'{c}' (U+{:04X}) in the symbol {at}", *c as u32)).collect();
+    assert!(missing.is_empty(), "characters of shipped symbols without glyph in the bundled fonts:\n{}", report.join("\n"));
+}
+
 #[test]
 fn scanner_finds_literals_and_skips_comments() {
     let src = "// ⬉ comment\nlet a = \"x→y\"; /* ✖ */ let b = '✔'; fn f<'a>(s: &'a str) {} let r = r#\"ϑ\"#;";

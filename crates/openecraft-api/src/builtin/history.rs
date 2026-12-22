@@ -16,11 +16,12 @@ pub const DEFAULT_LIMIT: usize = 200;
 /// The query of the operations kept in the history of the project folder (3.15).
 pub const QUERY: FolderTool = FolderTool {
     name: "project_history",
-    help: tr_const!("Shows the operations kept in the history of a project folder in the order they were made: the time, client, session, front end and command of each change with its operations, filtered by object, client, session, front end, command and time; segments that are missing or were changed are named in broken"),
+    help: tr_const!("Shows the operations kept in the history of a project folder in the order they were made: the time, client, session, front end, author and command of each change with its operations, filtered by object, client, session, author, front end, command and time; segments that are missing or were changed are named in broken"),
     params: &[
         optional("object", Kind::Int, tr_const!("Only the changes that touch the object of this ID")),
         optional("client", Kind::Str, tr_const!("Only the changes of this client number")),
         optional("session", Kind::Str, tr_const!("Only the changes of this editing session")),
+        optional("author", Kind::Str, tr_const!("Only the changes of this author (the identity set in the editor or --author of the command line)")),
         optional_values("front_end", tr_const!("Only the changes made with this front end"), &["editor", "cli", "mcp", "plugin", "import"]),
         optional("command", Kind::Str, tr_const!("Only the changes of this command")),
         optional("since", Kind::Str, tr_const!("Only the changes from this time on (UTC, e.g. 2026-12-03 or 2026-12-03T14:05)")),
@@ -37,6 +38,7 @@ pub fn query(fs: &dyn FileSystem, dir: &Path, a: &Args) -> Result<Value, String>
         object: a.int("object").map(|id| id.max(0) as u64),
         client: text("client"),
         session: text("session"),
+        author: text("author"),
         front_end,
         command: text("command"),
         since: text("since"),

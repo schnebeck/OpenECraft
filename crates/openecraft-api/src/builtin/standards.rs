@@ -46,6 +46,17 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|p| set_order(p, a)),
     },
     CtxSpec {
+        name: "adopt_us_conventions",
+        help: tr_const!("Takes up the US conventions: lengths in inches, the NFPA symbols in front of the other standards and the ladder frame of 11 x 17 in (rungs numbered after the page) for the pages that choose no frame"),
+        params: &[],
+        run: |c, _| {
+            c.edit(|p| {
+                openecraft_core::us::adopt(p)?;
+                Ok(json!({ "units": "in", "default_frame": p.forms.default_frame, "standards": show(p) }))
+            })
+        },
+    },
+    CtxSpec {
         name: "pin_library_item",
         help: tr_const!("Pins a library item to a standard of its kind's list, so that its key resolves from there whatever stands in front of it"),
         params: &[

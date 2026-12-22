@@ -3,12 +3,14 @@
 //! call, the MCP server one for the whole connection.
 
 use crate::parts_server::{Http, Server};
+use crate::project_server::ProjectServer;
 use crate::vault::Vault;
 use openecraft_core::archive::{self, Conversion};
 use openecraft_api::output::Files;
 use openecraft_api::params::Args;
 use openecraft_api::Plugins;
 use openecraft_core::analysis::{Analysis, QueryDb};
+use openecraft_core::collab::{ProjectRole, Rights};
 use openecraft_core::engine::{self, Op};
 use openecraft_core::history::History;
 use openecraft_core::model::{Project, FORMAT};
@@ -87,6 +89,14 @@ pub struct Session {
     replayed: Option<(Vec<String>, u64)>,
     pub server: Server,
     pub vault: Vault,
+    /// The project server the user named, if any ([`Session::open_shared`]).
+    pub project_server: Option<ProjectServer>,
+    /// The rights of `--as-role`, kept for every project of the session (roadmap 4.11).
+    role_rights: Rights,
+    /// What the project server grants on the open project; no limit for one of a file.
+    server_rights: Rights,
+    /// The open project is this one of the project server and has no file yet.
+    shared: Option<String>,
     /// Built-in plugins; the command line adds the external ones (see `main`).
     pub plugins: Plugins,
     /// Tools the MCP server offers: names or prefixes ending in `*`; empty = all
@@ -111,7 +121,7 @@ pub struct Session {
     /// The revision lines of the library items the writes of the project folder make
     /// (`store::history`): one segment per working copy, day and branch.
     pub writer: Writer,
-    /// The author of the revision lines (`--author`); none: the identity the user set, else the login name.
+    /// The author of the revision lines and the history lines (`--author`); none: the identity the user set, else the login name.
     pub author: Option<String>,
     /// Writes no project: a dry run of `run_script`; saving is refused, a project folder is not written.
     pub dry_run: bool,
@@ -151,6 +161,10 @@ impl Session {
             replayed: None,
             server,
             vault,
+            project_server: None,
+            role_rights: Rights::default(),
+            server_rights: Rights::default(),
+            shared: None,
             plugins,
             mcp_tools: Vec::new(),
             mcp_tools_restricted: false,
@@ -172,6 +186,8 @@ impl Session {
         let server = std::mem::replace(&mut self.server, Server::from_settings(&crate::args::Options::default(), |_| None));
         let vault = std::mem::replace(&mut self.vault, Vault::new(Box::new(Http)));
         let mut run = Session::with(server, vault, std::mem::take(&mut self.plugins));
+        run.role_rights = self.role_rights.clone();
+        run.follow_rights();
         run.templates = self.templates.clone();
         run.mcp_tools = self.mcp_tools.clone();
         run.mcp_tools_restricted = self.mcp_tools_restricted;
@@ -185,6 +201,38 @@ impl Session {
         self.server = run.server;
         self.vault = run.vault;
         self.plugins = run.plugins;
+        self.follow_rights();
+    }
+
+    /// Limits every project of the session to the rights of `role` (`--as-role`): it only takes rights away.
+    pub fn set_role(&mut self, role: ProjectRole) {
+        self.role_rights = Rights::of_role(role);
+        self.follow_rights();
+    }
+
+    /// The commands run under what both the role and the project server allow.
+    fn follow_rights(&mut self) {
+        self.plugins.set_rights(self.role_rights.and(&self.server_rights));
+    }
+
+    /// The open project comes from a file or is new: only the role limits it.
+    fn own_project(&mut self) {
+        self.server_rights = Rights::default();
+        self.shared = None;
+        self.follow_rights();
+    }
+
+    /// Opens the project `name` of the project server with the rights the server grants on it. It has no file, and its
+    /// changes are not sent back.
+    pub fn open_shared(&mut self, name: &str) -> Result<(), String> {
+        let server = self.project_server.as_ref().ok_or_else(|| tr("No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER").to_string())?;
+        let (prj, rights) = server.open(name)?;
+        self.replace(prj, None);
+        self.saved = self.project.clone();
+        self.server_rights = rights;
+        self.shared = Some(name.to_string());
+        self.follow_rights();
+        Ok(())
     }
 
     pub fn project(&self) -> Result<&Project, String> {
@@ -237,6 +285,10 @@ impl Session {
             openecraft_core::placements::changes(&next, h.committed()).apply(&mut next, h.committed());
         }
         fixups(&mut next, folder, self.history.as_ref());
+        // The tools of the command line are held to the rights of the commands (roadmap 4.11, `--as-role`).
+        if let Some(reason) = self.plugins.rights().refused(prj, &next) {
+            return Err(reason);
+        }
         if let Some(h) = &mut self.history {
             if let Some(reason) = openecraft_core::model::protection::refused(h.committed(), &next, command).or_else(|| openecraft_core::placements::refused(h.committed(), &next)) {
                 return Err(reason);
@@ -267,11 +319,11 @@ impl Session {
     pub fn run_output(&mut self, tool: &openecraft_api::output::Tool, args: &Args, files: &mut dyn Files) -> Result<serde_json::Value, String> {
         // A tool that only reads gets the project itself, no copy.
         if openecraft_api::output::effect_of(tool, args.0) == openecraft_api::Effect::Read {
-            return (tool.run)(&self.plugins, self.project.as_mut(), args, files);
+            return openecraft_api::output::run(tool, &self.plugins, self.project.as_mut(), args, files);
         }
-        let Some(prj) = &self.project else { return (tool.run)(&self.plugins, None, args, files) };
+        let Some(prj) = &self.project else { return openecraft_api::output::run(tool, &self.plugins, None, args, files) };
         let mut next = prj.clone();
-        let value = (tool.run)(&self.plugins, Some(&mut next), args, files)?;
+        let value = openecraft_api::output::run(tool, &self.plugins, Some(&mut next), args, files)?;
         // A file the tool wrote stays written: a step that cannot be recorded is a warning then, not a failure.
         let wrote = tool.params.iter().any(|p| p.name == "path");
         match self.edit_typed(tool.name, |_| Ok((next, ()))) {
@@ -287,6 +339,7 @@ impl Session {
         // replaces none that differs from the project.
         let tracked = path.as_deref().filter(|p| folder::is_index(p)).map(folder::Tracked::unknown);
         self.replace_tracked(prj, path, tracked);
+        self.own_project();
     }
 
     /// Like [`Session::replace`], with the files of a split project as they were read.
@@ -351,6 +404,7 @@ impl Session {
         let (conv, is_archive) = if folder::is_index(&file) {
             let (prj, conv, tracked) = folder::open_tracked(&file)?;
             self.replace_tracked(prj, Some(file.clone()), Some(tracked));
+            self.own_project();
             (conv, false)
         } else if layout::is_manifest(&file) {
             let Loaded { mut project, conversion: conv, changed } = ProjectFolderStore::open(&file)?.load()?;
@@ -482,9 +536,9 @@ impl Session {
         // Another file than the one it was read from: the project is this session's there.
         let new = !self.path.as_deref().is_some_and(|p| same_file(p, &path));
         // Saved as another file: a project of its own, with an ID of its own (that of a
-        // project folder saved over); a project without an ID gets one with its first file.
+        // project folder saved over), as a copy of a shared project; a project without an ID gets one with its first file.
         let before = self.project()?.info.id.clone();
-        let renew = if self.path.is_some() { new } else { before.is_empty() };
+        let renew = if self.path.is_some() { new } else { before.is_empty() || self.shared.is_some() };
         if renew {
             self.take_project_id(layout::id_at(&path));
         }
@@ -657,7 +711,8 @@ impl Session {
 
     /// Keeps the steps written to the project folder of `dir` since the last write (undo and
     /// redo as such) in its history, in the segment of the runs of the command line of today
-    /// and the branch of git ([`folder_history::record_run`]). An error is a warning: the
+    /// and the branch of git ([`folder_history::record_run`]), naming the author of the
+    /// revision lines. An error is a warning: the
     /// changes are in the files, and the steps are tried again with the next write.
     fn keep_history(&mut self, dir: &Path) {
         let (Some(h), Some(prj)) = (&self.history, &self.project) else { return };
@@ -678,7 +733,7 @@ impl Session {
             .collect();
         let fs = openecraft_core::fsys::Native;
         let session = folder_history::run_session(folder_history::git_branch(&fs, dir).as_deref());
-        match folder_history::record_run(&fs, dir, prj.client, &session, &txns, openecraft_core::uuid::now_ms()) {
+        match folder_history::record_run(&fs, dir, prj.client, &session, &self.writer.author, &txns, openecraft_core::uuid::now_ms()) {
             Ok(_) => self.historied = last,
             Err(e) => self.warnings.push(tr_fmt!("The history of the project folder cannot be written: {}", openecraft_i18n::io_error(&e))),
         }
@@ -909,7 +964,10 @@ impl Session {
         match (&self.path, &self.archive) {
             (Some(_), _) => self.save(None).map(|_| ()),
             (None, Some(a)) => Err(tr_fmt!("{} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)", a.display())),
-            (None, None) => Ok(()),
+            (None, None) => match &self.shared {
+                Some(name) => Err(openecraft_api::coded(openecraft_api::ErrorKind::Refused, tr_fmt!("{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor", name))),
+                None => Ok(()),
+            },
         }
     }
 

@@ -15,7 +15,7 @@ use crate::render::lighting_report;
 use crate::analysis::Analysis;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 
-const PAGE: Param = param("page", Kind::Str, tr_const!("Page name as shown by list_pages"));
+pub const PAGE: Param = param("page", Kind::Str, tr_const!("Page name as shown by list_pages"));
 pub const PAGE_OPT: Param = optional("page", Kind::Str, tr_const!("Page name as shown by list_pages (default: all pages)"));
 pub const PAGES: Param = optional("pages", Kind::Str, tr_const!("Pages: names and ranges, e.g. 1-3, 5 (default: all pages)"));
 pub const OUTPUT: Param = optional("output", Kind::Str, tr_const!("Output mode: colour (default), grey or bw (black and white); the plot style table of the project applies"));
@@ -34,7 +34,7 @@ fn marking_scheme(prj: &Project, a: &Args) -> Result<crate::marking::Scheme, Str
     crate::marking::scheme(&prj.marking, name).ok_or_else(|| tr_fmt!("No labeling scheme named {}", name.unwrap_or_default()))
 }
 
-fn page_index(prj: &Project, a: &Args) -> Result<Option<usize>, String> {
+pub fn page_index(prj: &Project, a: &Args) -> Result<Option<usize>, String> {
     let Some(name) = a.str("page") else { return Ok(None) };
     crate::page_select::find_page(prj, name)?.map(Some).ok_or_else(|| tr_fmt!("No page named {}", name))
 }

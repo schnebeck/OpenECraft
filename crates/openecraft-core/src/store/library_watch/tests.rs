@@ -132,3 +132,23 @@ fn a_removed_file_removes_its_item() {
     see(&fs, &manifest, &applied.taken, false);
     assert!(watch.scan(&fs, &manifest).is_empty());
 }
+
+#[test]
+fn the_check_on_request_reads_every_file_and_a_refused_step_forgets_them() {
+    let (fs, manifest, prj) = folder("all");
+    assert!(Watch::default().scan_all(&fs, &manifest).is_empty(), "every file as read is no change");
+    rename_in_file(&fs, &manifest, "user:x", "Edited");
+    let changes = Watch::default().scan_all(&fs, &manifest);
+    assert_eq!((changes.changed.len(), changes.removed.len()), (1, 0));
+    let refused = take_changes(&fs, &manifest, &prj, &changes, |_| Err("refused".into()));
+    assert_eq!(refused, LibraryFiles { applied: vec![], invalid: vec!["refused".into()] });
+    assert_eq!(Watch::default().scan_all(&fs, &manifest), changes, "a refused step leaves the files unknown");
+    let mut made = None;
+    let looked = take_changes(&fs, &manifest, &prj, &changes, |next| {
+        made = Some(next);
+        Ok(true)
+    });
+    assert_eq!(looked, LibraryFiles { applied: vec!["symbol:user:x".into()], invalid: vec![] });
+    assert_eq!(name(&made.unwrap(), "user:x").as_deref(), Some("Edited"));
+    assert!(Watch::default().scan_all(&fs, &manifest).is_empty(), "seen once applied");
+}

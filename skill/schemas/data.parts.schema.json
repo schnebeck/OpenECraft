@@ -1,0 +1,815 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "properties": {
+        "accessories": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "accessory": {
+          "type": "boolean"
+        },
+        "accessory_mount": {
+          "type": "string"
+        },
+        "catalog": {
+          "type": "string"
+        },
+        "certificates": {
+          "type": "string"
+        },
+        "connection_points": {
+          "items": {
+            "properties": {
+              "exit": {
+                "type": "string"
+              },
+              "pin": {
+                "type": "string"
+              },
+              "pos": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "current": {
+          "type": "string"
+        },
+        "datasheet": {
+          "type": "string"
+        },
+        "depth": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string"
+        },
+        "fits": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "functions": {
+          "items": {
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "pins": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "group": {
+          "type": "string"
+        },
+        "height": {
+          "type": "number"
+        },
+        "identifier": {
+          "type": "string"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "manufacturer": {
+          "type": "string"
+        },
+        "model_2d": {
+          "properties": {
+            "height": {
+              "type": "number"
+            },
+            "prims": {
+              "items": {
+                "properties": {
+                  "a": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "b": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "c": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "closed": {
+                    "type": "boolean"
+                  },
+                  "fill": {
+                    "type": "boolean"
+                  },
+                  "max": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "min": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "pts": {
+                    "items": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "r": {
+                    "type": "number"
+                  },
+                  "type": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "width": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "model_3d": {
+          "properties": {
+            "colors": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "triangles": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "vertices": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "mounting": {
+          "type": "string"
+        },
+        "mounting_data": {
+          "properties": {
+            "clearance_bottom": {
+              "type": "number"
+            },
+            "clearance_top": {
+              "type": "number"
+            },
+            "cutouts": {
+              "items": {
+                "properties": {
+                  "shape": {
+                    "properties": {
+                      "rect": {
+                        "properties": {
+                          "h": {
+                            "type": "number"
+                          },
+                          "w": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "round": {
+                        "properties": {
+                          "d": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "faces": {
+              "type": "string"
+            },
+            "fastening": {
+              "type": "string"
+            },
+            "floor_mount": {
+              "type": "boolean"
+            },
+            "hole_thread": {
+              "type": "string"
+            },
+            "holes": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "outside": {
+              "type": "number"
+            },
+            "power_loss": {
+              "type": "number"
+            },
+            "terminal_type": {
+              "type": "string"
+            },
+            "wall_mount": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "note": {
+          "type": "string"
+        },
+        "number": {
+          "type": "string"
+        },
+        "order_number": {
+          "type": "string"
+        },
+        "pack_quantity": {
+          "type": "number"
+        },
+        "photometry": {
+          "properties": {
+            "absolute": {
+              "type": "boolean"
+            },
+            "c": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "cd": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "gamma": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "lamp_flux": {
+              "type": "number"
+            },
+            "lamps": {
+              "type": "number"
+            },
+            "luminous": {
+              "properties": {
+                "c0": {
+                  "type": "number"
+                },
+                "c90": {
+                  "type": "number"
+                },
+                "heights": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "round": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "name": {
+              "type": "string"
+            },
+            "power": {
+              "type": "number"
+            },
+            "symmetry": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "power": {
+          "type": "string"
+        },
+        "price": {
+          "type": "number"
+        },
+        "price_unit": {
+          "type": "number"
+        },
+        "quantity_unit": {
+          "type": "string"
+        },
+        "subgroup": {
+          "type": "string"
+        },
+        "supplier": {
+          "type": "string"
+        },
+        "tech_data": {
+          "type": "string"
+        },
+        "top_group": {
+          "type": "string"
+        },
+        "type_number": {
+          "type": "string"
+        },
+        "voltage": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    {
+      "items": {
+        "properties": {
+          "accessories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "accessory": {
+            "type": "boolean"
+          },
+          "accessory_mount": {
+            "type": "string"
+          },
+          "catalog": {
+            "type": "string"
+          },
+          "certificates": {
+            "type": "string"
+          },
+          "connection_points": {
+            "items": {
+              "properties": {
+                "exit": {
+                  "type": "string"
+                },
+                "pin": {
+                  "type": "string"
+                },
+                "pos": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "current": {
+            "type": "string"
+          },
+          "datasheet": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "fits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "functions": {
+            "items": {
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "pins": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "group": {
+            "type": "string"
+          },
+          "height": {
+            "type": "number"
+          },
+          "identifier": {
+            "type": "string"
+          },
+          "licence": {
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "model_2d": {
+            "properties": {
+              "height": {
+                "type": "number"
+              },
+              "prims": {
+                "items": {
+                  "properties": {
+                    "a": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    "b": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    "c": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    "closed": {
+                      "type": "boolean"
+                    },
+                    "fill": {
+                      "type": "boolean"
+                    },
+                    "max": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    "min": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array"
+                    },
+                    "pts": {
+                      "items": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    },
+                    "r": {
+                      "type": "number"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "width": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "model_3d": {
+            "properties": {
+              "colors": {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "triangles": {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "vertices": {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "mounting": {
+            "type": "string"
+          },
+          "mounting_data": {
+            "properties": {
+              "clearance_bottom": {
+                "type": "number"
+              },
+              "clearance_top": {
+                "type": "number"
+              },
+              "cutouts": {
+                "items": {
+                  "properties": {
+                    "shape": {
+                      "properties": {
+                        "rect": {
+                          "properties": {
+                            "h": {
+                              "type": "number"
+                            },
+                            "w": {
+                              "type": "number"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "round": {
+                          "properties": {
+                            "d": {
+                              "type": "number"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "faces": {
+                "type": "string"
+              },
+              "fastening": {
+                "type": "string"
+              },
+              "floor_mount": {
+                "type": "boolean"
+              },
+              "hole_thread": {
+                "type": "string"
+              },
+              "holes": {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "outside": {
+                "type": "number"
+              },
+              "power_loss": {
+                "type": "number"
+              },
+              "terminal_type": {
+                "type": "string"
+              },
+              "wall_mount": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "note": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "order_number": {
+            "type": "string"
+          },
+          "pack_quantity": {
+            "type": "number"
+          },
+          "photometry": {
+            "properties": {
+              "absolute": {
+                "type": "boolean"
+              },
+              "c": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "cd": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "gamma": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "lamp_flux": {
+                "type": "number"
+              },
+              "lamps": {
+                "type": "number"
+              },
+              "luminous": {
+                "properties": {
+                  "c0": {
+                    "type": "number"
+                  },
+                  "c90": {
+                    "type": "number"
+                  },
+                  "heights": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "round": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
+              "name": {
+                "type": "string"
+              },
+              "power": {
+                "type": "number"
+              },
+              "symmetry": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "power": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "price_unit": {
+            "type": "number"
+          },
+          "quantity_unit": {
+            "type": "string"
+          },
+          "subgroup": {
+            "type": "string"
+          },
+          "supplier": {
+            "type": "string"
+          },
+          "tech_data": {
+            "type": "string"
+          },
+          "top_group": {
+            "type": "string"
+          },
+          "type_number": {
+            "type": "string"
+          },
+          "voltage": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    }
+  ],
+  "title": "data.parts"
+}

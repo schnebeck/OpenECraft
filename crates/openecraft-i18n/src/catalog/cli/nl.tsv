@@ -163,6 +163,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	Naam van de importeerder (standaard: gekozen op basis van de extensie)
 Name of the knowledge vault (default Vault)	Naam van de knowledge vault (standaard Vault)
 Name of the pane	Naam van het paneel
+Name of the project on the project server	Naam van het project op de projectserver
 Name of the scheme to choose; none = the letters of the symbols, unchecked	Naam van het te kiezen schema; none = de letters van de symbolen, ongecontroleerd
 Name of the template (default: its template name, otherwise the project name)	Naam van de sjabloon (standaard: de sjabloonnaam, anders de projectnaam)
 Name of the workspace	Naam van de werkruimte
@@ -173,6 +174,7 @@ No grant of {} found	Geen toekenning voor {} gevonden
 No importer named {} (importers: {})	Geen importeerder met de naam {} (importeerders: {})
 No importer reads {} (importers: {})	Geen importeerder leest {} (importeerders: {})
 No profile named {}	Geen profiel met de naam {}
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	Geen projectserver gekozen: geef deze op met --project-server of OPENECRAFT_PROJECT_SERVER
 No role {} defined	Geen rol {} gedefinieerd
 No simulation is running: simulation_step starts one	Er loopt geen simulatie: simulation_step start er een
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	Geen sjablonenmap: geef --templates <map> op of stel OPENECRAFT_TEMPLATES in
@@ -194,6 +196,7 @@ Open it with upgrade and save it, or convert it with convert_project	Open het me
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	De sjabloon zelf openen om hem te wijzigen: tijdelijke aanduidingen, parameters en paginavoorwaarden blijven behouden (save_project_template slaat hem op)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	Opent een projectbestand of archief (een van een ouder bestandsformaat wordt alleen met upgrade opgeslagen)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Opent een projectbestand of archief uit de vault; vault_upload zonder doel checkt er een nieuwe versie van in
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	Opent een project van de projectserver (--project-server, OPENECRAFT_PROJECT_SERVER) met de rechten die de server erop geeft; wijzigingen worden niet teruggestuurd, save_project met een pad schrijft een kopie
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Opent het projectbestand van een ander programma, bijv. van Elektroplanung (.epr), als nieuw project; het heeft geen bestand totdat save_project een pad krijgt
 Order: Number, Manufacturer, Description, Price or Modified	Volgorde: Number, Manufacturer, Description, Price of Modified
 Output file	Uitvoerbestand
@@ -302,10 +305,12 @@ Text to search for	Te zoeken tekst
 The catalog needs a name	De catalogus heeft een naam nodig
 The open project has unsaved changes: save it first or pass discard	Het geopende project heeft niet-opgeslagen wijzigingen: sla het eerst op of geef discard op
 The part number must not be empty	Het artikelnummer mag niet leeg zijn
+The parts are meant for the shared parts of OpenECraft: each needs its licence	De artikelen zijn bedoeld voor de gedeelde artikelen van OpenECraft: elk heeft zijn licentie nodig
 The parts server has no form library yet	De onderdelenserver heeft nog geen formulierbibliotheek
 The project has no file yet: pass a path	Het project heeft nog geen bestand: geef een pad op
 The project has no title blocks, report schemes or plot frames of its own	Het project heeft geen eigen titelblokken, rapportschema's of plotkaders
 The project is not a project folder or split project	Het project is geen projectmap en geen gesplitst project
+The project server has no project {} for this user	De projectserver heeft geen project {} voor deze gebruiker
 The repository is shallow, so the objects that were pushed cannot be told: fetch its history first (git fetch --unshallow)	De repository is ondiep, dus de gepushte objecten zijn niet te herkennen: haal eerst de geschiedenis op (git fetch --unshallow)
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	De toestand van de lopende simulatie: apparaten met spanning, stroom en vermogen, potentialen en de toestandswisselingen tot nu toe
 The table a pane of a plugin shows of the open project (the panes: plugins)	De tabel die een paneel van een plug-in van het geopende project toont (de panelen: plugins)
@@ -320,6 +325,7 @@ Unknown format {}: give oec, oecp or oecz	Onbekende indeling {}: geef oec, oecp 
 Unknown letter code scheme: {}	Onbekend lettercodeschema: {}
 Unknown pane: {}	Onbekend paneel: {}
 Unknown plugin: {}	Onbekende plugin: {}
+Unknown role: {}	Onbekende rol: {}
 Unknown structure template: {}	Onbekende structuursjabloon: {}
 Unknown template {}: give a built-in one ({}) or a project file	Onbekende sjabloon {}: geef een ingebouwde ({}) of een projectbestand op
 Unknown {}: {} (possible: {})	Onbekend voor {}: {} (mogelijk: {})
@@ -362,6 +368,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user of group
 user, workstation or company	user, workstation of company
 wire {} on page {}	draad {} op pagina {}
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} is een gedeeld project: de opdrachtregel stuurt geen wijzigingen naar de projectserver, er is niets gewijzigd. Wijzig het in de editor
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} is een archief en blijft ongewijzigd: sla het project op als projectbestand (save_project --path <file>.oec) of converteer het archief (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} is een archief: geef een pad op om het project als projectbestand op te slaan
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{} heeft het oudere bestandsformaat {} en wordt niet geschreven: converteer het eerst met convert_project naar formaat {} (het origineel blijft ernaast bewaard)

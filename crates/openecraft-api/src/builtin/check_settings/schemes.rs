@@ -36,6 +36,15 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: use_scheme,
     },
     CtxSpec {
+        name: "set_check_scheme_trades",
+        help: tr_const!("Sets the trades whose checks a check scheme runs; the checks of other trades find nothing under it"),
+        params: &[
+            param("name", Kind::Str, tr_const!("Name or ID of the check scheme")),
+            param("trades", Kind::Str, tr_const!("Trades separated by commas (electrical, fluid, process, installation, mechanical); empty: every trade")),
+        ],
+        run: set_trades,
+    },
+    CtxSpec {
         name: "delete_check_scheme",
         help: tr_const!("Deletes a check scheme; a project that used it uses none"),
         params: &[param("name", Kind::Str, tr_const!("Name or ID of the check scheme"))],
@@ -50,7 +59,7 @@ fn scheme_json(s: &CheckScheme) -> Value {
         .map(|(name, e)| (name.clone(), json!({ "enabled": e.enabled, "severity": e.severity.map(|l| l.key()), "category": e.category })))
         .collect();
     let levels: serde_json::Map<String, Value> = s.levels.iter().map(|(code, l)| (code.clone(), json!(l.key()))).collect();
-    json!({ "id": s.id, "name": s.name, "origin": s.origin, "description": s.description, "checks": checks, "levels": levels })
+    json!({ "id": s.id, "name": s.name, "origin": s.origin, "description": s.description, "checks": checks, "levels": levels, "trades": s.trades })
 }
 
 fn list(prj: &Project) -> Value {
@@ -110,6 +119,24 @@ fn use_scheme(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             _ => s.find(&name).ok_or_else(|| unknown(&name))?.id.clone(),
         };
         Ok(list(prj))
+    })
+}
+
+fn set_trades(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let name = name_of(a)?;
+        let mut trades: Vec<String> = a.req("trades").split(',').map(|t| t.trim().to_ascii_lowercase()).filter(|t| !t.is_empty()).collect();
+        if let Some(bad) = trades.iter().find(|t| !crate::is_snake_case(t)) {
+            return Err(tr_fmt!("{} is no trade (e.g. electrical, fluid)", bad));
+        }
+        trades.sort();
+        trades.dedup();
+        let s = &mut prj.check_settings;
+        s.upgrade();
+        let id = s.find(&name).ok_or_else(|| unknown(&name))?.id.clone();
+        let scheme = s.schemes.iter_mut().find(|x| x.id == id).expect("found above");
+        scheme.trades = trades;
+        Ok(scheme_json(scheme))
     })
 }
 

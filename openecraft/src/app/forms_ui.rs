@@ -216,17 +216,17 @@ impl App {
         }
         match action {
             Some(Action::LoadCompany) => self.parts_ui.server.library(ctx, openecraft_parts::api::FORMS_LIBRARY),
-            Some(Action::PublishCompany) => {
+            Some(Action::PublishCompany) if self.may_export(ctx) => {
                 let json = serde_json::to_string(&FormLibrary::of(&self.session.prj)).unwrap_or_default();
                 self.parts_ui.server.save_library(ctx, openecraft_parts::api::FORMS_LIBRARY, &json);
             }
+            Some(Action::PublishCompany) | None => {}
             Some(Action::Import) => self.io.open(ctx, Purpose::Forms),
             Some(Action::Export) => {
                 let lib = FormLibrary::of(&self.session.prj);
                 let json = serde_json::to_string_pretty(&lib).unwrap_or_default();
                 self.export(ctx, "title_blocks.json".into(), (tr("OpenECraft title blocks"), "json"), json);
             }
-            None => {}
         }
     }
 

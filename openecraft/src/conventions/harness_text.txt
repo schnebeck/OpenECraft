@@ -6,4 +6,4 @@ crates/openecraft-aml/src/aml.rs 2
 crates/openecraft-canvas/src/panel_ui.rs 1
 crates/openecraft-model/src/identity.rs 5
 crates/openecraft-model/src/model/field.rs 1
-crates/openecraft-model/src/structure/tag_fields.rs 6
+crates/openecraft-model/src/structure/tag_fields.rs 3

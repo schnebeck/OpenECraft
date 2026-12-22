@@ -38,6 +38,7 @@ impl App {
         // What the Review pane lists and the markup the tools draw are the user's choices too.
         let (shown, parked) = (&mut self.review_ui, &p.review_ui);
         (shown.all_pages, shown.show_done, shown.pen, shown.markup_text) = (parked.all_pages, parked.show_done, parked.pen, parked.markup_text.clone());
+        self.follow_rights();
     }
 
     /// Runs `f` with the main project in `session`: the project server and the vault

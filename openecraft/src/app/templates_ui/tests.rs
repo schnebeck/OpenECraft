@@ -328,3 +328,24 @@ fn a_project_from_a_template_without_a_creator_is_by_the_order_of_signers_and_a_
     with_levels(levels(), || app.ask_start(t));
     assert_eq!(app.templates_ui.start.take().unwrap().creator, "bob");
 }
+
+#[test]
+fn a_new_project_is_metric_unless_the_us_conventions_are_chosen() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.ask_start(templates::builtin("Machine").unwrap());
+    let s = app.templates_ui.start.take().unwrap();
+    assert!(!s.us, "metric by default");
+    app.start_from_template(&ctx, &s);
+    assert!(!openecraft_core::us::inches(&app.session.prj));
+    assert!(app.session.prj.standards.order.is_empty());
+
+    app.ask_start(templates::builtin("Machine").unwrap());
+    let mut s = app.templates_ui.start.take().unwrap();
+    s.us = true;
+    app.start_from_template(&ctx, &s);
+    let prj = &app.session.prj;
+    assert!(openecraft_core::us::inches(prj));
+    assert_eq!(prj.standards.order, ["nfpa"]);
+    assert_eq!(prj.forms.default_frame, openecraft_core::frame::LADDER);
+}

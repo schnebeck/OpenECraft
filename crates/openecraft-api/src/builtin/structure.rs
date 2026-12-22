@@ -353,7 +353,7 @@ fn define_structure(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             return Ok(json!({ "identifier": kind.format(&id), "description": description }));
         }
         let aspect = aspect(a)?;
-        let id = structure::check_identifier(aspect, a.req("id"))?;
+        let id = structure::check_identifier_in(&prj.structures.notation, aspect, a.req("id"))?;
         if id.is_empty() {
             return Err(tr("The identifier must not be empty").into());
         }
@@ -419,7 +419,7 @@ fn rename_structure(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             Ok(json!({ "renamed": n, "identifier": kind.format(&new) }))
         }),
         Level::Aspect(aspect) => {
-            let (old, new) = (structure::existing_identifier(aspect, a.req("id"))?, structure::check_identifier(aspect, a.req("new_id"))?);
+            let (old, new) = (structure::existing_identifier(aspect, a.req("id"))?, structure::check_identifier_in(&ctx.project().structures.notation, aspect, a.req("new_id"))?);
             let known = structure::overview(ctx.project());
             let exists = |id: &str| known.iter().any(|u| u.aspect == aspect && u.id == id);
             if !old.is_empty() && !exists(&old) {
@@ -607,10 +607,10 @@ fn corner(a: &Args, n: u8, old: P) -> P {
 }
 
 /// Applies the optional properties of a box.
-fn apply_box(b: &mut StructureBox, a: &Args) -> Result<(), String> {
+fn apply_box(b: &mut StructureBox, n: &notation::Notation, a: &Args) -> Result<(), String> {
     for aspect in Aspect::ALL {
         if let Some(v) = a.str(aspect.key()) {
-            *b.structure.get_mut(aspect) = structure::check_identifier(aspect, v)?;
+            *b.structure.get_mut(aspect) = structure::check_identifier_in(n, aspect, v)?;
         }
     }
     if let Some(d) = a.str("description") {
@@ -650,7 +650,7 @@ fn add_structure_box(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let i = editable(prj, a.req("page"))?;
         let before = prj.clone();
         let mut b = structure_boxes::new_box(prj, corner(a, 1, P::default()), corner(a, 2, P::default()), Dt::default(), "");
-        apply_box(&mut b, a)?;
+        apply_box(&mut b, &before.structures.notation, a)?;
         let id = b.id;
         prj.pages[i].structure_boxes.push(b);
         Ok(after_box_change(prj, &before, i, id))
@@ -666,7 +666,7 @@ fn update_structure_box(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let (a1, b1) = (b.a, b.b);
         b.a = corner(a, 1, a1);
         b.b = corner(a, 2, b1);
-        apply_box(b, a)?;
+        apply_box(b, &before.structures.notation, a)?;
         Ok(after_box_change(prj, &before, i, id))
     })
 }

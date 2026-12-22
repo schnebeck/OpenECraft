@@ -106,3 +106,53 @@ fn planning_objects_are_created_and_levelled_in_typed_steps() {
     let loop_ = &tree["segments"][0]["devices"][2];
     assert_eq!((loop_["object"].as_str(), loop_["container"].as_str(), loop_["level"].as_u64()), (Some("loop"), Some("-U1"), Some(2)));
 }
+
+#[test]
+fn a_refinement_update_is_proposed_and_applied_in_one_typed_step_keeping_conflicts() {
+    use crate::builtin::step_testing::{read, setup, step};
+    let (p, mut prj) = setup();
+    let tag = prj.device_tags().into_iter().find(|t| prj.devices.get(*t).is_some()).unwrap().to_string();
+    let data = prj.devices.get_mut(&tag).unwrap();
+    (data.description, data.parts, data.part) = (String::new(), Vec::new(), String::new());
+    let prj = step(&p, &prj, "add_segment", json!({ "name": "Plant" }), true, &[]);
+    let prj = step(&p, &prj, "plan_device", json!({ "segment": "Plant", "tag": "-X1", "description": "Planned drive", "part": "PLAN.1" }), true, &[]);
+    let mut prj = step(&p, &prj, "refine_planned_device", json!({ "segment": "Plant", "tag": "-X1", "device": tag }), true, &[]);
+    assert_eq!(read(&p, &prj, "refinement_diff", json!({ "segment": "Plant", "tag": "-X1" })).unwrap()["proposals"], json!([]));
+    run(&p, &mut prj, "plan_device", json!({ "segment": "Plant", "tag": "-X1", "description": "Main drive", "part": "PLAN.2" })).unwrap();
+    let data = prj.devices.get_mut(&tag).unwrap();
+    data.parts[0].number = "HAND.1".into();
+    let diff = read(&p, &prj, "refinement_diff", json!({ "segment": "Plant", "tag": "-X1" })).unwrap();
+    assert_eq!(
+        diff["proposals"],
+        json!([
+            { "op": "set", "property": "description", "from": "Planned drive", "to": "Main drive", "conflict": false },
+            { "op": "set", "property": "part", "from": "HAND.1", "to": "PLAN.2", "conflict": true },
+        ])
+    );
+    let prj = step(&p, &prj, "apply_refinement_update", json!({ "segment": "Plant", "tag": "-X1" }), true, &[]);
+    assert_eq!(prj.devices.get(&tag).unwrap().description, "Main drive");
+    assert_eq!(prj.devices.get(&tag).unwrap().parts[0].number, "HAND.1");
+}
+
+#[test]
+fn a_planning_object_is_made_from_a_segment_definition() {
+    use crate::builtin::step_testing::{setup, step};
+    use openecraft_core::preplanning::{DefinitionChild, SegmentDefinition};
+    let (p, mut prj) = setup();
+    prj.preplanning.definitions.push(SegmentDefinition {
+        key: "segment.1".into(),
+        name: "Line".into(),
+        kind: PlanningKind::Segment,
+        children: vec![DefinitionChild { key: "function".into(), count: 2, sort_key: String::new() }],
+        user_defined: true,
+        ..Default::default()
+    });
+    let mut prj = step(&p, &prj, "create_planning_object", json!({ "definition": "segment.1" }), true, &[]);
+    let tree = run(&p, &mut prj, "preplanning", json!({})).unwrap();
+    assert_eq!(tree["segments"][0]["path"], "Line");
+    assert_eq!(tree["segments"][0]["definition"], "segment.1");
+    assert_eq!(tree["segments"][0]["devices"].as_array().unwrap().len(), 2);
+    assert_eq!(tree["definitions"][0]["key"], "segment.1");
+    assert!(run(&p, &mut prj, "create_planning_object", json!({ "definition": "segment.1", "kind": "function", "name": "X" })).is_err(), "another kind");
+    assert!(run(&p, &mut prj, "create_planning_object", json!({ "name": "X" })).is_err(), "neither kind nor definition");
+}

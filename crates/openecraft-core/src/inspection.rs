@@ -599,7 +599,7 @@ pub fn set(prj: &mut Project, circuit: &str, field: Field, value: &str) -> Resul
         Some(i) => i,
         None if value.is_empty() => return Ok(false),
         None => {
-            results.push(TestResult { circuit: circuit.to_string(), ..Default::default() });
+            results.push(TestResult { circuit: circuit.into(), ..Default::default() });
             results.len() - 1
         }
     };
@@ -628,7 +628,7 @@ pub fn set_source(prj: &mut Project, device: &str, field: SourceField, value: &s
         Some(i) => i,
         None if value.is_empty() => return Ok(false),
         None => {
-            sources.push(SourceResult { device: device.to_string(), ..Default::default() });
+            sources.push(SourceResult { device: device.into(), ..Default::default() });
             sources.len() - 1
         }
     };
@@ -1188,7 +1188,7 @@ pub fn circuits(prj: &Project, nl: &Netlist, conns: &[Connection]) -> Vec<Circui
                 breaking: protection.as_ref().and_then(|p| p.breaking),
                 at_origin: f.parent.is_none(),
                 backup: fault.is_some_and(|x| x.backup.is_some()),
-                result: prj.inspection.result(&f.device).cloned().unwrap_or_else(|| TestResult { circuit: f.device.clone(), ..Default::default() }),
+                result: prj.inspection.result(&f.device).cloned().unwrap_or_else(|| TestResult { circuit: f.device.as_str().into(), ..Default::default() }),
                 circuit: f.device,
                 verdict: Verdict::NotTested,
                 failed: Vec::new(),
@@ -1236,7 +1236,7 @@ pub fn sources(prj: &Project) -> Vec<Source> {
                 description: description(prj, &s.tag),
                 voltage: output_voltage(prj, &s.tag),
                 limits,
-                result: prj.inspection.source(&s.tag).cloned().unwrap_or_else(|| SourceResult { device: s.tag.clone(), ..Default::default() }),
+                result: prj.inspection.source(&s.tag).cloned().unwrap_or_else(|| SourceResult { device: s.tag.as_str().into(), ..Default::default() }),
                 verdict: Verdict::NotTested,
                 failed: Vec::new(),
             };

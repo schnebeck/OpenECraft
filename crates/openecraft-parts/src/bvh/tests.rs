@@ -88,6 +88,23 @@ fn cull_keeps_every_visible_box() {
     assert!(boxes.iter().zip(&seen).all(|(b, &s)| s || !(b.0[2] > 10.0 && b.0[0].abs() < b.0[2] * 0.5 && b.0[1].abs() < b.0[2] * 0.5)));
 }
 
+#[test]
+fn inside_lists_what_cull_keeps() {
+    let mut rng = Rng(12);
+    let boxes: Vec<Aabb> = scene(&mut rng, 2000, 3000.0).into_iter().map(|(lo, hi)| ([lo[0] - 1500.0, lo[1] - 150.0, lo[2]], [hi[0] - 1500.0, hi[1] - 150.0, hi[2]])).collect();
+    let bvh = Bvh::build(&boxes);
+    let (mut seen, mut out) = (Vec::new(), vec![7]);
+    for half in [0.01, 0.1, 0.5] {
+        bvh.cull(&view(half), &mut seen);
+        bvh.inside(&view(half), &mut out);
+        let kept: Vec<usize> = (0..boxes.len()).filter(|&i| seen[i]).collect();
+        assert_eq!(out, kept, "half {half}");
+    }
+    assert!(!out.is_empty());
+    Bvh::build(&[]).inside(&view(0.5), &mut out);
+    assert!(out.is_empty());
+}
+
 /// Real numbers of picking and culling in a large layout (200 000 boxes); run with
 /// `cargo test --release -p openecraft-parts bench_pick -- --ignored --nocapture`.
 #[test]

@@ -4,7 +4,7 @@ Roadmap item [3.5](../phase-3-project-file.md#3-5) (the engine watches the proje
 changed item files as operations; company libraries offer updates with a diff). Design:
 [storage.md](../../architecture/storage.md#storage) ("One readable JSON file per item": "The engine watches the
 folder", "Master libraries", "Hash and date together"). Needs 3.4 (library folders, merged) and 2.3 (operations,
-merged). Cited code is `master` at `555e23083`.
+merged). Cited code is `master` at `555e23083`. Status: PR 1 (#1197) and PR 2 (#1275) merged; PR 3 in review.
 
 ## Goal and done-when
 

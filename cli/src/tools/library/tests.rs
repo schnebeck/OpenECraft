@@ -210,12 +210,18 @@ fn export_symbol_file_writes_the_shipped_file_into_the_folder_of_its_standard() 
     let lamp = openecraft_core::symlib::from_def(openecraft_core::symbols::builtin("lamp").unwrap(), &[]);
     s.edit("", |p| p.symbols.push(openecraft_core::symlib::UserSymbol { key: "user:acme_lamp".into(), name: "ACME lamp".into(), based_on: String::new(), ..lamp })).unwrap();
     let out = run(&mut s, "export_symbol_file", json!({ "key": "user:acme_lamp", "folder": dir.to_str().unwrap(), "standard": "iec", "category": "loads", "function_kind": "Signal" })).unwrap();
-    let (rel, bytes) = openecraft_core::storage::library::shipped_symbol_file(&openecraft_core::symlib::shipped_symbol(s.project().unwrap(), "user:acme_lamp", None, Some(Category::Loads), Some(FnKind::Signal)).unwrap(), "iec").unwrap();
+    let (rel, bytes) = openecraft_core::storage::library::shipped_symbol_file(&openecraft_core::symlib::shipped_symbol(s.project().unwrap(), "user:acme_lamp", None, "iec", Some(Category::Loads), Some(FnKind::Signal)).unwrap(), "iec").unwrap();
     assert_eq!(out["file"], rel.as_str());
     assert!(rel.starts_with("iec/symbol/acme_lamp~"), "{rel}");
     assert_eq!(std::fs::read(dir.join(&rel)).unwrap(), bytes);
     assert!(refused(&mut s, "export_symbol_file", json!({ "key": "user:acme_lamp", "folder": dir.to_str().unwrap(), "category": "lamps" })).contains("coils"));
-    assert!(refused(&mut s, "export_symbol_file", json!({ "key": "user:acme_lamp", "folder": dir.to_str().unwrap(), "shipped_key": "lamp" })).contains("lamp"));
+    assert!(refused(&mut s, "export_symbol_file", json!({ "key": "user:acme_lamp", "folder": dir.to_str().unwrap(), "shipped_key": "lamp", "standard": "iec", "category": "loads" })).contains("lamp"));
+    // Another drawing of a key a shipped symbol has in other standards.
+    let term = openecraft_core::symlib::from_def(openecraft_core::symbols::builtin("term").unwrap(), &[]);
+    s.edit("", |p| p.symbols.push(openecraft_core::symlib::UserSymbol { key: "user:term".into(), name: "Terminal".into(), based_on: String::new(), ..term })).unwrap();
+    let out = run(&mut s, "export_symbol_file", json!({ "key": "user:term", "folder": dir.to_str().unwrap(), "standard": "nfpa", "category": "nfpa" })).unwrap();
+    assert!(out["file"].as_str().unwrap().starts_with("nfpa/symbol/term~"), "{out}");
+    assert!(refused(&mut s, "export_symbol_file", json!({ "key": "user:term", "folder": dir.to_str().unwrap(), "standard": "ch", "category": "ch" })).contains("ch"));
     assert!(refused(&mut s, "export_symbol_file", json!({ "key": "user:acme_lamp", "folder": dir.to_str().unwrap(), "category": "loads", "function_kind": "lamp" })).contains("Signal"));
     assert!(refused(&mut s, "export_symbol_file", json!({ "key": "user:acme_lamp", "folder": dir.to_str().unwrap(), "category": "loads" })).contains("function"), "a device symbol without a function kind");
 }
@@ -223,6 +229,7 @@ fn export_symbol_file_writes_the_shipped_file_into_the_folder_of_its_standard() 
 #[test]
 fn project_history_answers_the_operations_of_the_folder_by_object() {
     let (mut s, _) = folder_session("project-history");
+    s.set_author(Some("Ann".into()));
     let page = s.project().unwrap().pages[0].id;
     s.edit("rename_page", |p| p.pages[0].name = "Renamed".into()).unwrap();
     s.write_back().unwrap();
@@ -233,6 +240,10 @@ fn project_history_answers_the_operations_of_the_folder_by_object() {
     let by_page = run(&mut s, "project_history", json!({ "object": page })).unwrap();
     assert!(by_page["matched"].as_u64().unwrap() >= 1, "{by_page}");
     assert_eq!(run(&mut s, "project_history", json!({ "object": 1 })).unwrap()["matched"], 0);
+    // The run names its author (`--author`).
+    let by_ann = run(&mut s, "project_history", json!({ "author": "Ann" })).unwrap();
+    assert!(by_ann["lines"].as_array().unwrap().iter().any(|l| l["command"] == "rename_page" && l["author"] == "Ann"), "{by_ann}");
+    assert_eq!(run(&mut s, "project_history", json!({ "author": "Bob" })).unwrap()["matched"], 0);
 }
 
 #[test]
@@ -240,4 +251,50 @@ fn project_history_needs_a_project_folder() {
     let mut s = session();
     run(&mut s, "new_project", json!({ "demo": true })).unwrap();
     assert!(run(&mut s, "project_history", json!({})).is_err());
+}
+
+/// The file of the symbol `user:x` in the project folder `dir`.
+fn symbol_file(dir: &std::path::Path) -> std::path::PathBuf {
+    let mut stack = vec![dir.join("library/general/symbol")];
+    while let Some(at) = stack.pop() {
+        for e in std::fs::read_dir(&at).unwrap().flatten() {
+            let path = e.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if std::fs::read_to_string(&path).unwrap().contains("\"user:x\"") {
+                return path;
+            }
+        }
+    }
+    panic!("no file of user:x");
+}
+
+#[test]
+fn apply_library_files_reads_back_a_file_edited_between_two_calls() {
+    let (mut s, dir) = folder_session("library-files");
+    assert_eq!(run(&mut s, "apply_library_files", json!({})).unwrap(), json!({ "applied": [], "invalid": [] }));
+    let path = symbol_file(&dir);
+    let mut envelope: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    envelope["item"]["name"] = json!("Edited");
+    std::fs::write(&path, serde_json::to_vec_pretty(&envelope).unwrap()).unwrap();
+    let bad = dir.join("library/general/symbol/broken.json");
+    std::fs::write(&bad, b"{ not json").unwrap();
+    let answer = run(&mut s, "apply_library_files", json!({})).unwrap();
+    assert_eq!(answer["applied"], json!(["symbol:user:x"]), "{answer}");
+    assert_eq!(answer["invalid"].as_array().map(Vec::len), Some(1), "{answer}");
+    assert!(answer["invalid"][0].as_str().unwrap().contains("broken.json"), "{answer}");
+    assert_eq!(s.project().unwrap().symbols.iter().find(|u| u.key == "user:x").unwrap().name, "Edited");
+    s.commit();
+    assert_eq!(std::fs::read(&bad).unwrap(), b"{ not json", "an invalid file stays as it is");
+    let again = run(&mut s, "apply_library_files", json!({})).unwrap();
+    assert_eq!(again["applied"], json!([]), "applied once: {again}");
+    run(&mut s, "undo", json!({})).unwrap();
+    assert_eq!(s.project().unwrap().symbols.iter().find(|u| u.key == "user:x").unwrap().name, "X");
+}
+
+#[test]
+fn apply_library_files_needs_a_project_folder() {
+    let mut s = session();
+    run(&mut s, "new_project", json!({ "demo": true })).unwrap();
+    assert!(run(&mut s, "apply_library_files", json!({})).is_err());
 }

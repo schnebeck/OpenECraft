@@ -5,7 +5,7 @@
 //! wrote beside them (`docs/roadmap/plans/2-3-operations.md`).
 
 use crate::changes::{ChangeSet, Objects};
-use crate::engine::{ClientId, Engine, Log, Op, Origin, Txn};
+use crate::engine::{ClientId, Engine, Log, Op, Origin, Past, Txn};
 use crate::model::Project;
 
 pub const MAX_STEPS: usize = 200;
@@ -179,6 +179,18 @@ impl History {
         // A new project: everything changed, and the log was cleared.
         self.seen = self.engine.log().entries().last().map_or(0, |e| e.seq);
         self.push_changes(ChangeSet::all(), Objects::unknown());
+    }
+
+    /// Takes the undo steps of earlier sessions (roadmap 3.15, [`Engine::resume`]) into a history
+    /// just started over ([`History::replace`]) with the project of a folder. Gives how many can
+    /// be undone.
+    pub fn resume(&mut self, past: impl IntoIterator<Item = Past>) -> usize {
+        self.engine.resume(self.client, past);
+        let ids: Vec<u64> = (0..self.engine.undo_steps(self.client)).map(|_| self.new_state()).collect();
+        self.undo = ids;
+        self.redo.clear();
+        self.follow_limit();
+        self.undo_steps()
     }
 
     /// Keeps what the newest log entry changed under the new revision.
@@ -384,13 +396,23 @@ impl History {
         }
         let before = self.protected_before();
         if !self.step_back(prj) {
-            return None;
+            return self.can_undo().then(|| self.drop_unfit());
         }
         let reason = before.and_then(|b| crate::model::protection::refused(&b, prj, crate::model::protection::SET_PROTECTION));
         if reason.is_some() {
             self.step_forward(prj);
         }
         reason
+    }
+
+    /// The last step no longer fits the project (one of an earlier session the files lost, a
+    /// project changed behind the engine's back): it and the steps under it are dropped. The notice.
+    fn drop_unfit(&mut self) -> String {
+        use openecraft_base::error_kind::{coded, ErrorKind};
+        self.engine.trim(self.client, 0);
+        self.undo.clear();
+        self.spare = false;
+        coded(ErrorKind::Locked, openecraft_i18n::tr("Not undone: the project no longer holds what this step left").to_string())
     }
 
     /// Undo the rest (AG-23 step 4, after [`History::undo`] was refused for changes of others):

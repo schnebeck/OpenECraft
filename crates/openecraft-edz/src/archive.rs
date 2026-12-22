@@ -228,6 +228,32 @@ fn manifest(root: &Element) -> Vec<(String, Vec<(String, String)>)> {
         .collect()
 }
 
+/// The part numbers the variants of each part of the parts XML texts get
+/// ([`openecraft_parts::variant_numbers`]), by the part's number.
+fn variant_numbers(texts: &[String]) -> Vec<(String, Vec<String>)> {
+    let mut out: Vec<(String, Vec<String>)> = Vec::new();
+    for root in texts.iter().filter_map(|t| xml::parse(t.trim_start_matches('\u{feff}')).ok()) {
+        let mut found = Vec::new();
+        root.descendants("part", &mut found);
+        for el in found {
+            let Some(partnr) = el.attribute("P_ARTICLE_PARTNR").map(openecraft_parts::language_text) else { continue };
+            let i = match out.iter().position(|(n, _)| *n == partnr) {
+                Some(i) => i,
+                None => {
+                    out.push((partnr, Vec::new()));
+                    out.len() - 1
+                }
+            };
+            for (_, number) in openecraft_parts::variant_numbers(el) {
+                if !number.is_empty() && !out[i].1.contains(&number) {
+                    out[i].1.push(number);
+                }
+            }
+        }
+    }
+    out
+}
+
 fn add(out: &mut Vec<EdzFile>, part: &str, item_type: &str, path: &str, data: &[u8]) {
     let name = file_name(path).to_string();
     if !out.iter().any(|f| f.part == part && f.name == name) {
@@ -255,15 +281,18 @@ pub(crate) fn read_with_library(bytes: &[u8], mappings: &[openecraft_core::symli
     let mut out = Vec::new();
     // The macro items (part, file name): one that is not a macro is reported, not skipped.
     let mut macro_items = Vec::new();
+    // A package names its part by the part number; its files belong to every variant of the part
+    // (`<part number>-V2`).
+    let variants = variant_numbers(&texts);
     for (key, items) in &packages {
-        if !parts.iter().any(|p| &p.number == key) {
-            continue;
-        }
-        for (item_type, path) in items.iter().filter(|(t, _)| t != "partxml") {
-            if let Some((_, data)) = files.iter().find(|(p, _)| p.eq_ignore_ascii_case(path)) {
-                add(&mut out, key, item_type, path, data);
-                if item_type == "macro" {
-                    macro_items.push((key.clone(), file_name(path).to_string()));
+        let numbers = variants.iter().find(|(n, _)| n == key).map_or_else(|| vec![key.clone()], |(_, numbers)| numbers.clone());
+        for number in numbers.iter().filter(|n| parts.iter().any(|p| &p.number == *n)) {
+            for (item_type, path) in items.iter().filter(|(t, _)| t != "partxml") {
+                if let Some((_, data)) = files.iter().find(|(p, _)| p.eq_ignore_ascii_case(path)) {
+                    add(&mut out, number, item_type, path, data);
+                    if item_type == "macro" {
+                        macro_items.push((number.clone(), file_name(path).to_string()));
+                    }
                 }
             }
         }

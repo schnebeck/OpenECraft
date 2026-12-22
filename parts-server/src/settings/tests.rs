@@ -16,6 +16,8 @@ fn without_options_the_defaults_apply() {
     assert_eq!(s.storage, StorageKind::Sqlite);
     assert_eq!(s.access, PathBuf::from("parts-db.access.json"));
     assert_eq!(s.parts, PathBuf::from("parts-db.parts"));
+    assert_eq!(s.parts_check, Some(Duration::from_secs(PARTS_CHECK_INTERVAL)));
+    assert!(!s.shared_parts, "a server of one's own needs no licences");
     assert_eq!(s.token, None, "an empty token is no token");
     assert!(s.install_catalogs.is_empty());
     assert_eq!(s.registration, None, "administrators decide");
@@ -29,6 +31,25 @@ fn the_history_retention_is_set_by_the_options() {
     let s = Settings::merge(args(&[]), file("history_keep = 0\n"));
     assert_eq!(s.history.keep, 1, "the newest entry always stays");
     assert!(Args::try_parse_from(["openecraft-parts-server", "--history-keep", "0"]).is_err());
+}
+
+#[test]
+fn the_look_for_outside_changes_is_set_by_the_options() {
+    use clap::CommandFactory;
+    let f = || file("parts_check_interval = 5\n");
+    assert_eq!(Settings::merge(args(&[]), f()).parts_check, Some(Duration::from_secs(5)));
+    assert_eq!(Settings::merge(args(&["--parts-check-interval", "90"]), f()).parts_check, Some(Duration::from_secs(90)), "the command line wins");
+    assert_eq!(Settings::merge(args(&["--parts-check-interval", "0"]), f()).parts_check, None, "only at startup");
+    let command = Args::command();
+    let env = |id: &str| command.get_arguments().find(|a| a.get_id() == id).and_then(|a| a.get_env()).and_then(|e| e.to_str().map(String::from));
+    assert_eq!(env("parts_check_interval").as_deref(), Some("OPENECRAFT_PARTS_CHECK_INTERVAL"));
+    assert_eq!(env("shared_parts").as_deref(), Some("OPENECRAFT_SHARED_PARTS"));
+}
+
+#[test]
+fn a_server_of_the_shared_parts_is_set_up_by_the_options() {
+    assert!(Settings::merge(args(&[]), file("shared_parts = true\n")).shared_parts);
+    assert!(!Settings::merge(args(&["--shared-parts", "off"]), file("shared_parts = true\n")).shared_parts, "the command line wins");
 }
 
 #[test]

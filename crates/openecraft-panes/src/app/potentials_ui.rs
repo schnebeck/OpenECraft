@@ -190,7 +190,7 @@ pub fn potentials_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
                             ui.add(egui::TextEdit::singleline(&mut d.voltage).hint_text(tr("e.g. 400 V AC")).desired_width(110.0));
                             ui.horizontal(|ui| color_field(ui, palette, &mut d.color, "", "", 60.0));
                             ui.add(egui::TextEdit::singleline(&mut d.cross_section).hint_text(tr("e.g. 1.5 mm²")).desired_width(80.0));
-                            ui.add(egui::TextEdit::singleline(&mut d.description).desired_width(180.0));
+                            ui.add(openecraft_ui::ui_kit::text_field(ui, &mut d.description, 180.0));
                             ui.label(wires.get(d.name.as_str()).copied().unwrap_or(0).to_string());
                             if icons::button(ui, Icon::Delete, tr("Delete")).clicked() {
                                 steps.push(Step::Remove(i, d.name.clone()));

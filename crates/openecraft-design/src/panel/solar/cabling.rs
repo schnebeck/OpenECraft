@@ -204,8 +204,8 @@ pub fn cabling(prj: &Project, poses: &[SitePose], s: Support, a: &PvArray) -> Ve
             out.push(line(vec![sub(c, scale(d, 25.0)), crate::parts::vec3::add(c, scale(d, 25.0))], Lead::Connector, si));
         }
         let (to, device) = match combiner {
-            Some(gak) => (a.combiner.clone(), gak),
-            None => (s.inverter.clone(), target(&s.inverter)),
+            Some(gak) => (a.combiner.to_string(), gak),
+            None => (s.inverter.to_string(), target(&s.inverter)),
         };
         let n = modules.len();
         for (lead, p, j) in [(Lead::Minus, minus(0), 2 * k), (Lead::Plus, plus(n - 1), 2 * k + 1)] {
@@ -248,7 +248,7 @@ pub fn cabling(prj: &Project, poses: &[SitePose], s: Support, a: &PvArray) -> Ve
             Support::Ground => last,
         };
         pts.extend(way(down, device, 0.0));
-        out.push(PvLine { points: to_plant(pts), lead: Lead::Earth, to: a.earthing.clone(), reached: device.is_some(), string: None });
+        out.push(PvLine { points: to_plant(pts), lead: Lead::Earth, to: a.earthing.to_string(), reached: device.is_some(), string: None });
     }
     out
 }

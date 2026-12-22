@@ -375,3 +375,24 @@ fn a_page_marker_shows_on_a_changed_page_only() {
         assert!(!page(i).contains("#0000ff"), "page {i} has not changed");
     }
 }
+
+/// #1362: the project hides the revision triangles or gives them its own colour and size, over
+/// what its style says.
+#[test]
+fn the_project_recolours_resizes_and_hides_the_revision_markers() {
+    let svg_of = |look: MarkerLook| {
+        let mut prj = changed_demo();
+        prj.revision_marking.marker = look;
+        crate::svg::page_svg_with(&prj, &Analysis::build(&prj), 1)
+    };
+    let triangles = |svg: &str| points_in(svg, "#00ff00").chunks(3).map(bounds_of).collect::<Vec<R>>();
+    let normal = triangles(&svg_of(MarkerLook { color: Some([0, 255, 0]), ..MarkerLook::default() }));
+    assert!(!normal.is_empty(), "the changed items have markers in the colour of the project");
+    assert!(normal.iter().all(|r| (r.height() - MarkerLook::SIZE).abs() < 0.01), "{normal:?}");
+    let big = triangles(&svg_of(MarkerLook { color: Some([0, 255, 0]), size: 7.6, ..MarkerLook::default() }));
+    assert_eq!(big.len(), normal.len());
+    assert!(big.iter().all(|r| (r.height() - 7.6).abs() < 0.01 && (r.width() - 2.0 * normal[0].width()).abs() < 0.01), "{big:?}");
+    let hidden = svg_of(MarkerLook { hidden: true, color: Some([0, 255, 0]), ..MarkerLook::default() });
+    assert!(triangles(&hidden).is_empty(), "no triangle at all");
+    assert_eq!(MarkerLook { size: 100.0, ..MarkerLook::default() }.height(), 20.0, "sizes are kept in their range");
+}

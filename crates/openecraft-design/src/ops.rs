@@ -794,6 +794,7 @@ fn copy_and_draw(prj: &mut Project, key: &str, placed: &[(usize, u64)], name: Op
     }
     copy.name = crate::symlib::unique_name(&prj.symbols, &copy.library, &copy.name);
     copy.key = crate::symlib::new_key(&prj.symbols, &copy.name);
+    copy.number.clear();
     let new = copy.key.clone();
     prj.symbols.push(copy);
     for (page, id) in placed {
@@ -1386,19 +1387,23 @@ fn paste_strip_plug_and_plc_data(prj: &mut Project, clip: &Clip, pasted: &Relabe
         if existing.contains(&to) || prj.plc_cards.contains_key(&to) {
             continue;
         }
-        if let Some(station) = clip.plc_stations.iter().find(|s| s.name == card.station && !s.name.is_empty()) {
-            if !prj.plc.stations.iter().any(|s| s.name == station.name) {
-                // The clip names the bus system: the target's of that name, otherwise the name stays and is reported.
-                let mut station = station.clone();
-                let bus = prj.plc.bus_id(&station.network_name);
-                if !station.network_name.is_empty() && bus != 0 {
-                    station.bus = bus;
-                    station.network_name.clear();
-                }
-                prj.plc.stations.push(station);
+        // The clip names stations and bus systems: the target's of that name, otherwise the station comes
+        // along under a new ID; a bus system or controller the target lacks stays a name and is reported.
+        let mut card = card.clone();
+        if let Some(station) = clip.plc_stations.iter().find(|s| s.name == card.station_name && !s.name.is_empty()) {
+            if prj.plc.station(&station.name).is_none() {
+                let id = prj.new_id();
+                prj.plc.stations.push(crate::model::plc_hw::Station { id, ..station.clone() });
+                prj.plc.resolve_own_names();
             }
+            card.station = prj.plc.station_id(&station.name);
+            card.station_name.clear();
         }
-        prj.plc_cards.insert(to, card.clone());
+        prj.plc_cards.insert(to, card);
+    }
+    // The clip names racks by number: the station's rack of that number, made where it lacks one.
+    if !clip.plc_cards.is_empty() {
+        prj.settle_racks();
     }
 }
 
@@ -1726,6 +1731,16 @@ pub fn check_tag(tag: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// [`check_tag`] that also refuses the characters of the project's notation
+/// ([`crate::structure::notation::Notation::reserved_in`]).
+pub fn check_tag_in(n: &crate::structure::notation::Notation, tag: &str) -> Result<(), String> {
+    check_tag(tag)?;
+    match n.reserved_in(tag) {
+        Some(c) => Err(openecraft_i18n::tr_fmt!("Device tag {} must not contain the reserved character {}", tag, c)),
+        None => Ok(()),
+    }
+}
+
 /// A legacy imported prefix may contain spaces; renaming keeps it unchanged.
 pub fn check_renamed_tag(old:&str,new:&str)->Result<(),String> {
     let result=check_tag(new);
@@ -1903,7 +1918,7 @@ pub fn rename_cable(prj: &mut Project, old: &str, new: &str) {
     if !ordinary_device_identity(prj,old) {edit_material_owner_references(prj,old,new);}
     edit_cable_references(prj,old,new);
     for c in prj.plc.connections.iter_mut().filter(|c| c.cable == old) {
-        c.cable = new.to_string();
+        c.cable.set(new);
     }
     prj.field.rename_cable(old, new);
     use crate::structure::tag_fields::{visit, Kind};
@@ -2015,7 +2030,7 @@ pub fn remove_cable(prj: &mut Project, index: usize) -> Cable {
     if !ordinary_device_identity(prj,&cable.tag) {edit_material_owner_references(prj,&cable.tag,"");}
     edit_cable_references(prj,&cable.tag,"");
     for c in prj.plc.connections.iter_mut().filter(|c| c.cable == cable.tag) {
-        c.cable.clear();
+        c.cable.set("");
     }
     prj.field.routes.retain(|route|route.cable!=cable.tag);
     prj.field.accessories.retain(|accessory|accessory.cable!=cable.tag);

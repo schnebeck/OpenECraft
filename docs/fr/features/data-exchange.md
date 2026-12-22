@@ -5,8 +5,9 @@ Exports PDF, DXF / DWG, SVG et 3D, import DXF / DWG, la couche d'intégration d'
 ## Sorties / échange de données
 
 **PDF** de toutes les pages ou d'une sélection de pages (`1-3, 5` ;
-également pour le document HTML d'impression ; *Fichier › Imprimer* ouvre toutes les
-pages ou la page courante dans le navigateur avec sa boîte de dialogue d'impression)
+également pour le document HTML d'impression ; *Fichier › Imprimer* propose toutes les
+pages ou la page courante dans la boîte de dialogue d'impression du système, dans le
+navigateur dans la sienne)
 avec des signets par page, des références croisées et des lignes de rapport cliquables
 (les liens vers des pages non incluses sont supprimés) ; les textes au-delà du Latin-1
 tels que le polonais, le tchèque, le turc, le grec ou le cyrillique sont écrits avec
@@ -18,7 +19,8 @@ présentation de l'espace papier par page, nommée d'après la page, avec son fo
 papier, dans un DXF ou un DWG d'AutoCAD 2004 ; chaque symbole est une référence de bloc
 avec son repère d'appareil, son texte de fonction et ses désignations de connexion en
 attributs (option d'export *Explode*, `explode` : des lignes et des textes isolés à la
-place), SVG par page, HTML imprimable, liste de fils pour la
+place), SVG par page, pages en images **PNG** (`png` une page, `png_zip` un fichier par page à son nom ; de 100 à 10000
+pixels de large, en couleur, en gris ou en noir et blanc), HTML imprimable, liste de fils pour la
 production (CSV avec numéros de fil, extrémités, couleur, section, longueur routée,
 longueur de dénudage et terminaison des deux extrémités (embout selon DIN 46228-4,
 embout double, cosse à oeil, à fourche, à broche, languette mâle ou clip femelle)
@@ -107,7 +109,10 @@ Chaque export enregistre les valeurs exportées, de sorte que les valeurs modifi
 des deux côtés depuis lors sont signalées comme conflits et que les valeurs laissées
 inchangées par l'autre système n'écrasent jamais les modifications locales. Un fichier
 d'échange neutre (`openecraft.exchange/1`, JSON) contient tout pour les systèmes sans
-connecteur ; le journal des échanges est conservé dans le projet.
+connecteur ; le journal des échanges est conservé dans le projet. Les appareils, leurs
+emplacements dans l'implantation d'armoire et les pages portent le GUID de l'objet
+(`guid`), de sorte qu'une importation retrouve un appareil ou une page renommé depuis
+l'exportation.
 
 ## KiCad et FreeCAD
 

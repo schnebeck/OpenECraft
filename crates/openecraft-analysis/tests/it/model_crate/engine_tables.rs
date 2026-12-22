@@ -47,7 +47,7 @@ fn device_rows_and_parts_round_trip() {
 #[test]
 fn stale_rows_are_refused() {
     let mut p = Project::default();
-    let op = TypedOp::Device { tag: "K1".into(), before: Some(Box::default()), after: None };
+    let op = TypedOp::Device { tag: "K1".into(), id: None, before: Some(Box::default()), after: None };
     assert!(op.apply(&mut p).is_err());
     let op = TypedOp::PartRow { at: 0, before: Some(Box::new(part("A"))), after: None };
     assert!(op.apply(&mut p).is_err());

@@ -36,9 +36,9 @@ impl Plugin for Lighting {
     }
 
     fn register(&self, reg: &mut Registry) -> Result<(), String> {
-        reg.check("lighting", tr_const!("Lighting: rooms and luminaires"), |prj, _| Ok(lighting::problems(prj))).check_reads(READS, |rd| Ok(lighting::problems(&rd.view(READS))));
-        reg.check("emergency_lighting", tr_const!("Emergency lighting: escape routes, open areas and high-risk task areas"), |prj, _| Ok(emergency::problems(prj))).check_reads(READS, |rd| Ok(emergency::problems(&rd.view(READS))));
-        reg.check("daylight", tr_const!("Daylight: rooms that ask for a daylight factor"), |prj, _| Ok(daylight::problems(prj))).check_reads(READS, |rd| Ok(daylight::problems(&rd.view(READS))));
+        reg.check("lighting", tr_const!("Lighting: rooms and luminaires"), |prj, _| Ok(lighting::problems(prj))).check_reads(READS, |rd| Ok(lighting::problems(&rd.view(READS)))).check_trade("installation");
+        reg.check("emergency_lighting", tr_const!("Emergency lighting: escape routes, open areas and high-risk task areas"), |prj, _| Ok(emergency::problems(prj))).check_reads(READS, |rd| Ok(emergency::problems(&rd.view(READS)))).check_trade("installation");
+        reg.check("daylight", tr_const!("Daylight: rooms that ask for a daylight factor"), |prj, _| Ok(daylight::problems(prj))).check_reads(READS, |rd| Ok(daylight::problems(&rd.view(READS)))).check_trade("installation");
         add_ctx_commands(reg, CTX_COMMANDS)
     }
 }

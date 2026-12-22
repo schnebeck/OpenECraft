@@ -123,7 +123,7 @@ pub fn device_points(prj: &Project, it: &PanelItem) -> Vec<PlacedPoint> {
     let Some(data) = prj.devices.get(&it.tag) else { return Vec::new() };
     let resolved: Vec<(std::borrow::Cow<Part>, u32)> = data.parts.iter().filter(|r|r.quantity()>0).filter_map(|r| super::project_part(prj, &r.number).map(|p| (p, r.quantity()))).collect();
     let parts: Vec<(&Part, u32)> = resolved.iter().map(|(p, n)| (&**p, *n)).collect();
-    let Some((main, [mw, mh, md])) = parts.iter().find_map(|(p, _)| p.size().map(|s| (*p, s))) else { return Vec::new() };
+    let Some((main, [mw, mh, md])) = super::main_part(&parts) else { return Vec::new() };
     let mut layers = vec![Layer { part: main, size: [mw, mh, md], z: 0.0 }];
     let mut depth = md;
     for (p, count) in &parts {
@@ -187,7 +187,18 @@ pub fn device_points(prj: &Project, it: &PanelItem) -> Vec<PlacedPoint> {
             if let crate::strips::ElementKind::Terminal(label) = &e.kind {
                 let part = part.as_deref().unwrap_or(main);
                 let size = part.size().unwrap_or([mw, mh, md]);
-                cells.push((at, width, label.clone(), vec![Layer { part, size, z: 0.0 }]));
+                // The terminals on the upper levels of a block with a designation of
+                // their own share its points (see `point_of`).
+                let upper = e.levels.iter().map(|(_, key)| key.split('@').next().unwrap_or(key)).filter(|l| l != label);
+                let mut names: Vec<&str> = vec![label];
+                for l in upper {
+                    if !names.contains(&l) {
+                        names.push(l);
+                    }
+                }
+                for name in names {
+                    cells.push((at, width, name.to_string(), vec![Layer { part, size, z: 0.0 }]));
+                }
             }
             at += width;
         }
@@ -233,8 +244,8 @@ fn piece_points(out: &mut Vec<PlacedPoint>, part: &Part, [pw, ph, pd]: [f32; 3],
 /// leading number that no point has (`2S1`) is the point without it (`S1`) of the part
 /// of that number: of the second of the current transformers behind the poles of a
 /// fuse switch disconnector strip. A terminal on an upper level of a multi-level block
-/// (`3@2`) lands on the point of its block, named by the designation: parts have no
-/// connection points per level.
+/// (`3@2`, or one with a designation of its own) lands on the point of its block:
+/// parts have no connection points per level.
 pub fn point_of<'a>(prj: &Project, points: &'a [PlacedPoint], s: &SymbolInst, pin: usize) -> Option<&'a PlacedPoint> {
     let def = prj.symbol(&s.sym)?;
     if def.func == Func::Terminal {

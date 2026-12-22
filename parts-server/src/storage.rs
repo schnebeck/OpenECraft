@@ -7,6 +7,7 @@
 
 pub mod catalog_folders;
 mod json;
+pub mod outside;
 pub mod sqlite;
 
 use crate::auth::{sha256_hex, Account};
@@ -154,6 +155,11 @@ pub trait Backend: Send {
     fn same_number_any_case(&self, number: &str) -> io::Result<Vec<String>> {
         numbers_found_by_search(self, number)
     }
+    /// The whole variants of the parts `bases` as (base, number); none where only the search index of
+    /// the store tells them.
+    fn variants_of(&self, _bases: &HashSet<&str>) -> Option<Vec<(String, String)>> {
+        None
+    }
     /// Number of parts per catalog id.
     fn catalog_counts(&self) -> io::Result<HashMap<String, usize>>;
     fn catalogs(&self) -> io::Result<Vec<Catalog>>;
@@ -211,6 +217,11 @@ pub trait Backend: Send {
     /// [`catalog_folders`]); a database has nothing to read.
     fn refresh(&mut self) -> io::Result<Vec<catalog_folders::Outside>> {
         Ok(Vec::new())
+    }
+    /// The parts folders of a backend that keeps its parts there: what the looks for outside
+    /// changes ([`outside`]) work on.
+    fn folders(&mut self) -> Option<&mut catalog_folders::FolderBackend> {
+        None
     }
 }
 
@@ -424,6 +435,8 @@ fn slim(p: &Part) -> Part {
         group: p.group.clone(),
         subgroup: p.subgroup.clone(),
         catalog: p.catalog.clone(),
+        variant_of: p.variant_of.clone(),
+        variant: p.variant.clone(),
         lifecycle: p.lifecycle,
         revision: p.revision,
         modified: p.modified,
@@ -645,6 +658,16 @@ impl Store {
         let outside = self.backend.refresh();
         *self.slim.lock().unwrap_or_else(|e| e.into_inner()) = None;
         let outside = outside?;
+        let n = self.store_outside(outside)?;
+        if n > 0 {
+            *self.slim.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        }
+        Ok(n)
+    }
+
+    /// Stores the changes other programs made to the part files as one revision
+    /// ([`Store::reindex`]).
+    fn store_outside(&mut self, outside: Vec<catalog_folders::Outside>) -> io::Result<usize> {
         if outside.is_empty() {
             return Ok(0);
         }
@@ -658,14 +681,46 @@ impl Store {
                 None => (ChangeKind::Deleted, self.backend.history(&o.number)?.into_iter().next().and_then(|s| s.part)),
             };
             change.parts.extend(part.clone().filter(|_| o.part.is_some()));
+            change.files.extend(o.files.iter().cloned());
             if o.part.is_none() {
                 change.deleted.push(o.number.clone());
             }
             change.history.push(Snapshot { number: o.number.clone(), entry: HistoryEntry { revision, time, change: kind, ..Default::default() }, part });
         }
         self.commit(change, true)?;
-        *self.slim.lock().unwrap_or_else(|e| e.into_inner()) = None;
         Ok(outside.len())
+    }
+
+    /// The folder of the parts folders, none on a database ([`outside::look`]).
+    fn parts_dir(&mut self) -> Option<std::path::PathBuf> {
+        self.backend.folders().map(|f| f.dir().to_path_buf())
+    }
+
+    /// The files of `listed` that are not as the server last read or wrote them, by their part.
+    fn outside_groups(&mut self, listed: &outside::Seen) -> Vec<outside::Group> {
+        self.backend.folders().map(|f| f.changed(listed)).unwrap_or_default()
+    }
+
+    /// Leaves out the groups whose files the server wrote as they are now.
+    fn drop_own(&mut self, groups: &mut Vec<outside::Group>) {
+        if let Some(folders) = self.backend.folders() {
+            groups.retain(|g| !folders.own(g));
+        }
+    }
+
+    /// Stores what other programs changed of the parts read by [`outside::look`]; returns the
+    /// number of parts changed, added and removed. A change that is not stored is found again by
+    /// the next look. The search index stays: the commit brings it up to date.
+    fn take_outside(&mut self, read: Vec<(outside::Group, outside::Content)>) -> io::Result<usize> {
+        let paths: Vec<String> = read.iter().flat_map(|(g, _)| g.files.iter().map(|(rel, _)| rel.clone())).collect();
+        let Some(folders) = self.backend.folders() else { return Ok(0) };
+        let done = folders.take(read).and_then(|outside| self.store_outside(outside));
+        if done.is_err() {
+            if let Some(folders) = self.backend.folders() {
+                folders.unsee(paths);
+            }
+        }
+        done
     }
 
     /// Notes the model flags of parts stored by an earlier version (see
@@ -860,7 +915,8 @@ impl Store {
         let mut change = Change::default();
         let mut out = Vec::new();
         let mut seen: HashMap<String, usize> = HashMap::new();
-        for part in parts {
+        let given = parts.len();
+        for part in self.with_variants(parts)? {
             let old = match seen.get(&part.number) {
                 Some(&i) => Some(change.parts[i].clone()),
                 None => self.backend.part(&part.number)?,
@@ -890,7 +946,57 @@ impl Store {
             change.files = files.into_iter().filter(|f| used.contains(f.id.as_str())).collect();
             self.commit(change, true)?;
         }
+        out.truncate(given);
         Ok(out)
+    }
+
+    /// `parts` as they are stored: one that takes fields from a base the server knows is a whole
+    /// variant of it (`openecraft_parts::variant`), and after them the variants of the changed ones
+    /// that are not among `parts`, following their base within its catalog.
+    fn with_variants(&self, mut parts: Vec<Part>) -> io::Result<Vec<Part>> {
+        if parts.iter().any(Part::inherits) {
+            let mut bases: HashMap<String, Part> = HashMap::new();
+            let own: HashMap<&str, &Part> = parts.iter().map(|p| (p.number.as_str(), p)).collect();
+            let mut wanted: Vec<String> = parts.iter().filter(|p| p.inherits()).map(|p| p.variant_of.clone()).collect();
+            while let Some(number) = wanted.pop() {
+                if own.contains_key(number.as_str()) || bases.contains_key(&number) {
+                    continue;
+                }
+                if let Some(base) = self.backend.part(&number)? {
+                    wanted.extend(base.inherits().then(|| base.variant_of.clone()));
+                    bases.insert(number, base);
+                }
+            }
+            let find = |n: &str| own.get(n).copied().or_else(|| bases.get(n));
+            let mut whole = Vec::new();
+            for (i, p) in parts.iter().enumerate().filter(|(_, p)| p.inherits()) {
+                if let Some(mut variant) = openecraft_parts::variant::adopt(p, &find) {
+                    // The ID it has on the server stays.
+                    if let Some(old) = self.backend.part(&p.number)?.filter(|old| old.is_variant() && old.variant_of == variant.variant_of) {
+                        variant.variant = old.variant;
+                    }
+                    whole.push((i, variant));
+                }
+            }
+            for (i, variant) in whole {
+                parts[i] = variant;
+            }
+        }
+        let given: HashSet<&str> = parts.iter().map(|p| p.number.as_str()).collect();
+        let listed = match self.backend.variants_of(&given) {
+            Some(list) => list,
+            None => self.with_slim(|all| all.iter().filter(|p| p.is_variant() && given.contains(p.variant_of.as_str())).map(|p| (p.variant_of.clone(), p.number.clone())).collect())?,
+        };
+        let mut following = Vec::new();
+        for (base, number) in listed.into_iter().filter(|(_, number)| !given.contains(number.as_str())) {
+            let (Some(old), Some(new), Some(variant)) = (self.backend.part(&base)?, parts.iter().rev().find(|p| p.number == base), self.backend.part(&number)?) else { continue };
+            if content(&old) != content(new) && variant.catalog.eq_ignore_ascii_case(&old.catalog) {
+                following.push(openecraft_parts::variant::follow(&old, new, &variant, &|_| false));
+            }
+        }
+        following.sort_by(|a, b| a.number.cmp(&b.number));
+        parts.extend(following);
+        Ok(parts)
     }
 
     /// Removes a part. Returns false if it did not exist.
@@ -1103,15 +1209,17 @@ impl Store {
         Ok(true)
     }
 
-    /// Stores a file and attaches it to a part (a file of the same name is replaced).
+    /// Stores a file and attaches it to a part (a file of the same name, in any case, is
+    /// replaced). The name is made one a parts folder can hold ([`catalog_folders::safe_name`]).
     /// `None` if the part does not exist.
     pub fn attach(&mut self, user: &str, number: &str, name: &str, kind: Option<AttachmentKind>, data: Vec<u8>) -> io::Result<Option<Part>> {
         let Some(mut part) = self.backend.part(number)? else { return Ok(None) };
+        let name = catalog_folders::safe_name(name);
         let id = sha256_hex(&data);
-        let attachment = Attachment { id: id.clone(), name: name.into(), kind: kind.unwrap_or_else(|| AttachmentKind::guess(name)), size: data.len() as u64 };
-        part.attachments.retain(|a| a.name != name);
+        let attachment = Attachment { id: id.clone(), name: name.clone(), kind: kind.unwrap_or_else(|| AttachmentKind::guess(&name)), size: data.len() as u64 };
+        part.attachments.retain(|a| a.name.to_lowercase() != name.to_lowercase());
         part.attachments.push(attachment);
-        let file = StoredFile { id, name: name.into(), data };
+        let file = StoredFile { id, name, data };
         self.put_with_files(user, part, vec![file])
     }
 

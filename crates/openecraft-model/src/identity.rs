@@ -6,12 +6,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// The fields of the project whose holders [`Project::each_ref_mut`] walks: the names its `only`
 /// and [`Project::bind_devices_of`] take.
-const REF_FIELDS: [&str; 5] = ["pages", "layout", "harnesses", "field", "model_options"];
+const REF_FIELDS: [&str; 13] = ["pages", "layout", "harnesses", "field", "model_options", "pct_loops", "electrical", "review", "inspection", "fluid", "plc", "simulation", "wiring_marks"];
 
 impl Project {
     /// Every hidden id stored in the project: pages and the objects on them, the
     /// panel layout, cables, harnesses, field wiring, the parked content of options,
-    /// the devices, the levels of the structure identifiers and the pre-planning.
+    /// the devices, the levels of the structure identifiers, the pre-planning and the bus systems
+    /// and stations of the PLC hardware.
     pub fn object_ids(&self) -> Vec<u64> {
         let mut ids = Vec::new();
         for pg in &self.pages {
@@ -49,6 +50,10 @@ impl Project {
         ids.extend(self.devices.values().flat_map(|d| &d.parts).map(|r| r.id).filter(|id| *id != 0));
         ids.extend(self.structures.segments.iter().map(|s| s.id).filter(|id| *id != 0));
         ids.extend(self.preplanning.ids());
+        // Bus systems and PLC stations (roadmap 2.30 PR 1 and 2): a file of older builds gives them IDs on load.
+        ids.extend(self.plc.networks.iter().map(|n| n.id).chain(self.plc.stations.iter().map(|s| s.id)).filter(|id| *id != 0));
+        // Their racks (PR 3).
+        ids.extend(self.plc.stations.iter().flat_map(|s| &s.racks).map(|r| r.id).filter(|id| *id != 0));
         ids
     }
 
@@ -161,7 +166,7 @@ impl Project {
         // The parts of the project: an assigned part is copied into it (`parts::ensure_in_project`).
         let own = |n: &str| parts.iter().find(|p| p.number == n);
         // A variant of an accessory is an accessory: its role comes from the resolved part (roadmap 2.22).
-        let resolved: Vec<openecraft_parts::Part> = parts.iter().filter(|p| !p.variant_of.is_empty()).map(|p| openecraft_parts::variant::resolve(p, &own).into_owned()).collect();
+        let resolved: Vec<openecraft_parts::Part> = parts.iter().filter(|p| p.inherits()).map(|p| openecraft_parts::variant::resolve(p, &own).into_owned()).collect();
         let find = |n: &str| resolved.iter().find(|p| p.number == n).or_else(|| own(n));
         crate::model::part_refs::settle(devices.values_mut(), &find, &mut || self.new_id());
         self.parts = parts;
@@ -176,8 +181,9 @@ impl Project {
     /// name them (`storage::library`): one item of a kind per key. A report form is keyed by
     /// its report; the plot style table and the dictionary are one item each, keyed `project`; a
     /// labeling scheme, a report definition, a check scheme, a view definition, a revision style, an
-    /// import scheme, an export profile and a numbering scheme of the revision index by its name.
-    pub fn library_keys(&self) -> [(&'static str, Vec<&str>); 25] {
+    /// import scheme, an export profile and a numbering scheme of the revision index by its name; a
+    /// segment definition by its key.
+    pub fn library_keys(&self) -> [(&'static str, Vec<&str>); 26] {
         fn names<T>(list: &[T], key: impl Fn(&T) -> &str) -> Vec<&str> {
             list.iter().map(key).filter(|k| !k.is_empty()).collect()
         }
@@ -208,6 +214,7 @@ impl Project {
             ("import_scheme", names(&self.integration.import_schemes, |s| &s.name)),
             ("export_profile", names(&self.integration.export_profiles, |p| &p.name)),
             ("revision_index_scheme", names(&self.revision_marking.index_schemes, |s| &s.name)),
+            ("segment_definition", names(&self.preplanning.definitions, |d| &d.key)),
         ]
     }
 
@@ -299,10 +306,14 @@ impl Project {
     /// with the text and the reference of every device of the cabinet layouts (enclosures and panel
     /// items, their device and their owner), of the harnesses (connectors at the nodes, end
     /// treatments, and the device tag of both connection points of a connection, without the pin)
-    /// and of the accessories of field cables: the references that name a device or a cable by id,
+    /// and of the accessories of field cables, the cables of bus connections, field routes and cable
+    /// accessories, and of the devices the side tables list (loops, safety
+    /// subsystems, change requests, inspection records, fluid groups and links with their keys, PLC station heads, solar
+    /// arrays, earth electrodes, bar joints, simulation motions and steps), of the connection points of wiring marks,
+    /// terminations and connection sources (the device of `tag:pin`) and of the route keys of frozen routes, control
+    /// points and layings (the devices of the ends, or the cable): the references that name a device or a cable by id,
     /// [`crate::model::device_ref`]. The cables are looked up once, and only when a holder asks.
-    /// `only` names the one field of the project to walk (`pages`, `layout`, `harnesses`, `field`,
-    /// `model_options`); `None` walks them all.
+    /// `only` names the one field of the project to walk ([`REF_FIELDS`]); `None` walks them all.
     fn each_ref_mut(
         &mut self,
         only: Option<&str>,
@@ -333,19 +344,55 @@ impl Project {
                 }
             }
         }
+        // The connection points and route keys (roadmap 2.2b PR 4, part 4): the device of each `tag:pin`, the
+        // devices of the ends of a wire or tube route `a|b`, the cable of a cable route. A map keyed by them is
+        // built again (a key that changes moves; one that meets a key that stays joins it as `tag_fields::visit` does).
+        let mut point = |t: &mut crate::model::device_ref::DeviceText| {
+            let (text, r) = t.parts_mut();
+            point_ref(text, r, &mut held);
+        };
+        if walks("wiring_marks") {
+            self.wiring_marks.iter_mut().flat_map(|m| [&mut m.from, &mut m.to]).for_each(&mut point);
+        }
+        if walks("layout") {
+            let l = &mut self.layout;
+            l.terminations.iter_mut().flat_map(|crate::model::panel::WireTermination { at, to, .. }| [at, to]).for_each(&mut point);
+            l.connection_sources.iter_mut().flat_map(|c| [&mut c.source, &mut c.target]).for_each(&mut point);
+            let mut route = |t: &mut crate::model::device_ref::RouteText| route_ref(t, &mut held, &mut |text, r| cable(&cables, text, r));
+            l.frozen.iter_mut().for_each(|f| route(&mut f.key));
+            l.controls.iter_mut().for_each(|c| route(&mut c.key));
+            rebuild(&mut l.laying, |k| route(k), |_, _| {});
+        }
+        if walks("fluid") {
+            rebuild(&mut self.fluid.links, |k| {
+                let (text, r) = k.parts_mut();
+                held(text, r);
+            }, |kept, moved| kept.extend(moved));
+        }
+        // Side tables of the layout (roadmap 2.2b PR 4): bar joints, solar arrays, earth electrodes.
+        let mut text = |t: &mut crate::model::device_ref::DeviceText| {
+            let (text, r) = t.parts_mut();
+            held(text, r);
+        };
+        if walks("layout") {
+            for pl in self.layout.manufacturing.bars.iter_mut().filter_map(|b| b.place.as_mut()) {
+                text(&mut pl.start_joint);
+                text(&mut pl.end_joint);
+            }
+            let buildings = self.layout.buildings.iter_mut();
+            for a in self.layout.plot.solar.iter_mut().chain(buildings.flat_map(|b| b.roofs.iter_mut().flat_map(|r| &mut r.solar))) {
+                let crate::model::panel::PvArray { device, earthing, combiner, strings, .. } = a;
+                [device, earthing, combiner].into_iter().chain(strings.iter_mut().map(|s| &mut s.inverter)).for_each(&mut text);
+            }
+            self.layout.buildings.iter_mut().flat_map(|b| &mut b.electrodes).for_each(|e| text(&mut e.busbar));
+        }
         if walks("harnesses") {
             for h in &mut self.harnesses {
                 for c in &mut h.connections {
                     let mut changed = false;
                     for end in c.iter_mut() {
                         let (text, r) = end.parts_mut();
-                        let tag = crate::model::device_ref::point_tag(text);
-                        let mut moved = tag.to_string();
-                        held(&mut moved, r);
-                        if moved != tag {
-                            text.replace_range(..tag.len(), &moved);
-                            changed = true;
-                        }
+                        changed |= point_ref(text, r, &mut held);
                     }
                     // A connection whose ends changed keeps the order of its key, so it is found by it; the others keep their order.
                     if changed {
@@ -366,6 +413,35 @@ impl Project {
                 held(at, at_device);
             }
         }
+        // The cables of the side tables (roadmap 2.2b PR 4): bus connections, field routes and cable accessories.
+        let mut cable_text = |field: &str, texts: &mut dyn Iterator<Item = &mut crate::model::device_ref::CableText>| {
+            if walks(field) {
+                for t in texts.filter(|t| !t.is_empty() || t.id().is_some()) {
+                    let (text, r) = t.parts_mut();
+                    cable(&cables, text, r);
+                }
+            }
+        };
+        cable_text("plc", &mut self.plc.connections.iter_mut().map(|crate::model::plc_hw::BusConnection { cable, .. }| cable));
+        let routes = self.field.routes.iter_mut().map(|crate::model::field::RouteDef { cable, .. }| cable);
+        cable_text("field", &mut routes.chain(self.field.accessories.iter_mut().map(|crate::model::field::Accessory { cable, .. }| cable)));
+        // The side tables that list devices (roadmap 2.2b PR 4): loops, safety subsystems, change requests, inspection records.
+        let mut list = |field: &str, texts: &mut dyn Iterator<Item = &mut crate::model::device_ref::DeviceText>| {
+            if walks(field) {
+                texts.for_each(|t| {
+                    let (text, r) = t.parts_mut();
+                    held(text, r);
+                });
+            }
+        };
+        list("pct_loops", &mut self.pct_loops.iter_mut().flat_map(|l| &mut l.devices));
+        list("electrical", &mut self.electrical.safety.iter_mut().flat_map(|f| &mut f.subsystems).flat_map(|s| s.devices.iter_mut().chain(&mut s.channel2)));
+        list("review", &mut self.review.requests.iter_mut().flat_map(|r| &mut r.devices));
+        list("inspection", &mut self.inspection.results.iter_mut().map(|r| &mut r.circuit).chain(self.inspection.sources.iter_mut().map(|crate::model::inspection::SourceResult { device, .. }| device)));
+        list("fluid", &mut self.fluid.groups.iter_mut().flat_map(|crate::model::electrofluid::DeviceGroup { tag, members, .. }| std::iter::once(tag).chain(members)).chain(self.fluid.links.values_mut().flatten()));
+        list("plc", &mut self.plc.stations.iter_mut().map(|crate::model::plc_hw::Station { tag, .. }| tag));
+        let sim = &mut self.simulation;
+        list("simulation", &mut sim.motions.iter_mut().flat_map(|m| m.forward.iter_mut().chain(&mut m.back).chain(m.switches.iter_mut().map(|crate::model::simulation::Cam { device, .. }| device))).chain(sim.scenarios.iter_mut().flat_map(|s| &mut s.steps).filter_map(crate::model::simulation::Step::device_mut)));
         if walks("model_options") {
             for parked in self.model_options.options.iter_mut().flat_map(|o| &mut o.parked) {
                 match &mut parked.item {
@@ -522,6 +598,18 @@ impl Project {
         self.bind_devices();
     }
 
+    /// Names what a file named by id (the store form of roadmap 2.2b PR 5) by the tags of the ids:
+    /// the rows of the four device tables and every holder ([`Project::refresh_device_tags`]).
+    pub(crate) fn resolve_device_keys(&mut self) {
+        let names = &self.names;
+        let tag_of = |id| names.tag_of(id);
+        self.devices.resolve_keys(tag_of);
+        self.strips.resolve_keys(tag_of);
+        self.plugs.resolve_keys(tag_of);
+        self.plc_cards.resolve_keys(tag_of);
+        self.refresh_device_tags();
+    }
+
     /// Makes the text of every bound holder the tag of its device or cable: after the row of a
     /// device or a cable got another name, every symbol (a cable symbol also its `function.cable`
     /// value), wire, connection definition, cable definition, enclosure, panel item, harness
@@ -559,7 +647,8 @@ impl Project {
         );
     }
 
-    /// Whether the symbols agree with their devices, the cable holders with their cables, the
+    /// Whether the symbols agree with their devices, the cable holders (also bus connections, field
+    /// routes, cable accessories and the keys of cable routes) with their cables, the
     /// layout devices and the harness and accessory devices with their devices, in one walk over
     /// the project: `(devices, cables, layout, harnesses)`.
     pub fn refs_agree(&self) -> (bool, bool, bool, bool) {
@@ -619,7 +708,53 @@ impl Project {
                 && h.nodes.iter().flat_map(|n| &n.connectors).all(|c| held(c, crate::model::device_ref::DeviceRef(c.id().unwrap_or(0))))
                 && h.ends.iter().all(|e| held(&e.device, e.device_ref))
         }) && self.field.accessories.iter().all(|a| held(&a.at, a.at_device));
+        let f = &self.field;
+        self.plc.connections.iter().map(|c| &c.cable).chain(f.routes.iter().map(|r| &r.cable)).chain(f.accessories.iter().map(|a| &a.cable)).for_each(|t| cab(t, crate::model::device_ref::CableRef(t.id().unwrap_or(0))));
+        for (text, r) in self.route_keys().filter(|(text, _)| !text.contains('|')) {
+            cab(text, r.cable);
+        }
         (devices.get(), with_cables.get(), layout, harnesses)
+    }
+
+    /// Whether the devices listed by the side tables (loops, safety subsystems, change requests,
+    /// inspection records, fluid groups and links, PLC station heads, solar arrays, earth electrodes,
+    /// bar joints, simulation) and the devices of the connection points of wiring marks, terminations,
+    /// connection sources and of the ends of route keys agree with their devices: a bound one shows the
+    /// name of its row, an unbound one a tag without a row.
+    pub fn side_refs_agree(&self) -> bool {
+        let agrees = |tag: &str, id: Option<u64>| match id {
+            Some(id) => self.names.tag_of(id) == Some(tag),
+            None => tag.is_empty() || !self.names.contains_key(tag),
+        };
+        let held = |t: &crate::model::device_ref::DeviceText| agrees(t, t.id());
+        let point = |t: &crate::model::device_ref::DeviceText| agrees(crate::model::device_ref::point_tag(t), t.id());
+        let l = &self.layout;
+        let points = self.wiring_marks.iter().flat_map(|m| [&m.from, &m.to]).chain(l.terminations.iter().flat_map(|t| [&t.at, &t.to])).chain(l.connection_sources.iter().flat_map(|c| [&c.source, &c.target]));
+        let routes = self.route_keys().filter_map(|(text, r)| {
+            let ends = text.strip_prefix("hose:").unwrap_or(text).split_once('|')?;
+            Some([ends.0, ends.1].into_iter().zip(r.ends).all(|(end, r)| agrees(crate::model::device_ref::point_tag(end), r.id())))
+        });
+        if !points.into_iter().all(point) || !routes.into_iter().all(|ok| ok) || !self.fluid.links.keys().all(held) {
+            return false;
+        }
+        self.pct_loops.iter().flat_map(|l| &l.devices).all(held)
+            && self.electrical.safety.iter().flat_map(|f| &f.subsystems).flat_map(|s| s.devices.iter().chain(&s.channel2)).all(held)
+            && self.review.requests.iter().flat_map(|r| &r.devices).all(held)
+            && self.inspection.results.iter().map(|r| &r.circuit).chain(self.inspection.sources.iter().map(|s| &s.device)).all(held)
+            && self.fluid.groups.iter().flat_map(|g| std::iter::once(&g.tag).chain(&g.members)).chain(self.fluid.links.values().flatten()).all(held)
+            && self.plc.stations.iter().map(|s| &s.tag).all(held)
+            && self.layout.manufacturing.bars.iter().filter_map(|b| b.place.as_ref()).flat_map(|pl| [&pl.start_joint, &pl.end_joint]).all(held)
+            && self.layout.plot.solar.iter().chain(self.layout.buildings.iter().flat_map(|b| b.roofs.iter().flat_map(|r| &r.solar))).all(|a| [&a.device, &a.earthing, &a.combiner].into_iter().chain(a.strings.iter().map(|s| &s.inverter)).all(held))
+            && self.layout.buildings.iter().flat_map(|b| &b.electrodes).all(|e| held(&e.busbar))
+            && self.simulation.motions.iter().flat_map(|m| m.forward.iter().chain(&m.back).chain(m.switches.iter().map(|c| &c.device))).all(held)
+            && self.simulation.scenarios.iter().flat_map(|s| &s.steps).filter_map(crate::model::simulation::Step::device).all(held)
+    }
+
+    /// The keys of the frozen routes, the control points and the layings with their references.
+    fn route_keys(&self) -> impl Iterator<Item = (&str, crate::model::device_ref::RouteRef)> {
+        let l = &self.layout;
+        let keys = l.frozen.iter().map(|f| &f.key).chain(l.controls.iter().map(|c| &c.key)).chain(l.laying.keys());
+        keys.map(|k| (k.as_str(), k.reference()))
     }
 
     /// Keeps the rows of the four device tables under the ids `names` has for their tags.
@@ -724,6 +859,73 @@ impl<'a> Cables<'a> {
 }
 
 /// One page of [`Project::each_ref_mut`].
+/// Calls `held` with the device tag of the connection point `text` (`tag:pin`, or a tag alone) and the
+/// reference of that device; a tag `held` changed replaces the tag part. Whether it did.
+fn point_ref(text: &mut String, r: &mut crate::model::device_ref::DeviceRef, held: &mut impl FnMut(&mut String, &mut crate::model::device_ref::DeviceRef)) -> bool {
+    let tag = crate::model::device_ref::point_tag(text);
+    let mut moved = tag.to_string();
+    held(&mut moved, r);
+    if moved == tag {
+        return false;
+    }
+    text.replace_range(..tag.len(), &moved);
+    true
+}
+
+/// [`point_ref`] for both ends of the route key `t` of a wire (`a|b`) or a tube (`hose:a|b`); the key of a
+/// cable route (no `|`) goes to `cable`. The ends keep their order.
+fn route_ref(
+    t: &mut crate::model::device_ref::RouteText,
+    held: &mut impl FnMut(&mut String, &mut crate::model::device_ref::DeviceRef),
+    cable: &mut impl FnMut(&mut String, &mut crate::model::device_ref::CableRef),
+) {
+    let (text, crate::model::device_ref::RouteRef { ends: refs, cable: cable_ref }) = t.parts_mut();
+    let start = if text.starts_with("hose:") { "hose:".len() } else { 0 };
+    let Some((a, b)) = text[start..].split_once('|') else {
+        if !text.is_empty() || cable_ref.id().is_some() {
+            cable(text, cable_ref);
+        }
+        return;
+    };
+    let mut ends = [a.to_string(), b.to_string()];
+    let mut changed = false;
+    for (end, r) in ends.iter_mut().zip(refs) {
+        changed |= point_ref(end, r, held);
+    }
+    if changed {
+        text.truncate(start);
+        text.push_str(&ends[0]);
+        text.push('|');
+        text.push_str(&ends[1]);
+    }
+}
+
+/// Calls `walk` with every key of `map` and builds it again in the order of the changed keys: a key that
+/// stays comes first, a changed one that meets it joins it by `merge` ([`crate::structure::tag_fields`]'s `rekey`).
+fn rebuild<R: crate::model::device_ref::Reference + Eq, V>(map: &mut BTreeMap<crate::model::device_ref::RefText<R>, V>, mut walk: impl FnMut(&mut crate::model::device_ref::RefText<R>), merge: impl Fn(&mut V, V)) {
+    if map.is_empty() {
+        return;
+    }
+    let mut moved = Vec::new();
+    for (mut key, v) in std::mem::take(map) {
+        let before = key.as_str().to_string();
+        walk(&mut key);
+        if key.as_str() == before {
+            map.insert(key, v);
+        } else {
+            moved.push((key, v));
+        }
+    }
+    for (key, v) in moved {
+        match map.get_mut(key.as_str()) {
+            Some(kept) => merge(kept, v),
+            None => {
+                map.insert(key, v);
+            }
+        }
+    }
+}
+
 fn page_refs(
     pg: &mut crate::model::Page,
     names: &crate::model::name_table::NameTable,

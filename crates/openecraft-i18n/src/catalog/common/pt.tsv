@@ -40,6 +40,7 @@ Area	Área
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Como em todo site, o servidor que entrega esta página recebe o endereço IP do seu dispositivo para poder responder.
 Aspect	Aspecto
 At rest	Em repouso
+Author	Autor
 Automatic	Automático
 Automation	Automação
 Aux	Aux.
@@ -87,6 +88,7 @@ Change	Alteração
 Changing the data or the results afterwards takes the signature away.	Alterar depois os dados ou os resultados remove a assinatura.
 Channel	Canal
 Characteristic	Característica
+Check	Verificação
 Check settings	Configurações de verificação
 Check {} failed: {}	A verificação {} falhou: {}
 Checking the project	Verificando o projeto
@@ -177,7 +179,7 @@ Description (page macros: default the page description)	Descrição (macros de p
 Designation	Designação
 Device	Dispositivo
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Dispositivo (gerador fotovoltaico) ao qual os módulos pertencem; suas peças então os contam na lista de materiais
-Device connection box three-phase	Caixa de ligação de aparelho trifásica
+Device box	Caixa de dispositivo
 Device connection point	Ponto de conexão do dispositivo
 Device description	Descrição de dispositivo
 Device tag	Identificador de dispositivo
@@ -225,6 +227,7 @@ Equipotential bonding	Equipotencialização
 Error	Erro
 Errors	Erros
 Escape route	Rota de fuga
+Export	Exportação
 Export as CSV…	Exportar como CSV…
 Export as JSON…	Exportar como JSON…
 Export failed: {}	Falha na exportação: {}
@@ -243,6 +246,7 @@ Filter	Filtro
 Filter circuits…	Filtrar circuitos…
 Filter connections…	Filtrar conexões…
 Filter devices…	Filtrar dispositivos…
+Filter projects…	Filtrar projetos…
 First fault current Id (A)	Corrente da primeira falta Id (A)
 Fit	Ajustar
 Fits	Compatível com
@@ -268,6 +272,7 @@ Functional safety	Segurança funcional
 Functions	Funções
 Fuse	Fusível
 General	Geral
+Generate	Gerar
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Caixa de junção do gerador (dispositivo) para onde vão as strings, daí um cabo principal CC para cada inversor; vazio: nenhuma
 Gives up a subproject: its pages are unlocked again	Descarta um subprojeto: suas páginas são desbloqueadas novamente
 Gland plate	Placa de entrada de cabos
@@ -317,6 +322,7 @@ Integration	Integração
 Internal (bottom)	Interno (embaixo)
 Internal separation	Separação interna
 Interruption point	Ponto de interrupção
+Invalid item number: {}	Número de item inválido: {}
 Invalid segment name: {}	Nome de segmento inválido: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Ele não é afiliado, endossado nem patrocinado pelos proprietários desses nomes.
 Italic	Itálico
@@ -325,8 +331,6 @@ Its MPP tracker (input), from 1	O seu rastreador MPP (entrada), a partir de 1
 Job	Ordem de serviço
 Join the Discord server	Entrar no servidor Discord
 Jumper	Ponte
-Junction box with terminals	Caixa de derivação com bornes
-Junction box with terminals three-phase	Caixa de derivação com bornes trifásica
 Key	Chave
 Key of the setting, e.g. project.warn_moved or warn_moved	Chave da configuração, p. ex. project.warn_moved ou warn_moved
 Kind	Tipo
@@ -397,6 +401,8 @@ Material	Material
 Measured at the origin	Medido na origem
 Median {} %	Mediana {} %
 Medium	Meio
+Message	Mensagem
+Messages	Mensagens
 Metal carriers meeting at a node are connected	Os suportes metálicos que se encontram em um nó estão conectados
 Metre	Metro
 Millimetre	Milímetro
@@ -464,6 +470,7 @@ No parts found	Nenhuma peça encontrada
 No planned device {}	Nenhum dispositivo planejado {}
 No plug {}	Nenhum plugue {}
 No project is open: use open_project or new_project first	Nenhum projeto está aberto: use primeiro open_project ou new_project
+No projects found	Nenhum projeto encontrado
 No protection {}	Nenhuma proteção {}
 No protective measure of its own	Sem medida de proteção própria
 No report block named {}	Nenhum bloco de relatório chamado {}
@@ -515,6 +522,7 @@ Number of down conductors (0: as many as the class needs for the walls)	Número 
 Number the sections 1, 2, 3 … on every level first	Numerar primeiro as seções 1, 2, 3 … em cada nível
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numera os identificadores de dispositivo por estrutura e letra de identificação na ordem do esquema elétrico (página, coluna, de cima para baixo)
 OK	OK
+Object	Objeto
 Off	Desativado
 On	Ativado
 Only rows containing this text	Apenas linhas que contêm este texto
@@ -618,6 +626,7 @@ Press	Prensa
 Previous page	Página anterior
 Price	Preço
 Price unit	Unidade de preço
+Printing failed: {}	Falha na impressão: {}
 Privacy	Privacidade
 Problem	Problema
 Problems	Problemas
@@ -675,6 +684,7 @@ Reject	Rejeitar
 Relative humidity	Umidade relativa
 Relay	Relé
 Relay, time relay, counter	Relé, relé temporizador, contador
+Release	Liberar
 Released	Liberado
 Released pages cannot be moved	Páginas liberadas não podem ser movidas
 Remark	Observação
@@ -887,6 +897,7 @@ Unknown face: {}	Face desconhecida: {}
 Unknown field: {}	Campo desconhecido: {}
 Unknown format: {}	Formato desconhecido: {}
 Unknown function definition: {}	Definição de função desconhecida: {}
+Unknown kind of library item: {}	Tipo de item de biblioteca desconhecido: {}
 Unknown kind of library item: {} (kinds: {})	Tipo de item de biblioteca desconhecido: {} (tipos: {})
 Unknown language: {}	Idioma desconhecido: {}
 Unknown macro box	Caixa de macro desconhecida
@@ -988,6 +999,7 @@ yes	sim
 {} mm	{} mm
 {} must not be negative	{} não pode ser negativo
 {} parts	{} peças
+{} projects	{} projetos
 {} symbols	{} símbolos
 {} users	{} usuários
 {} wires	{} fios

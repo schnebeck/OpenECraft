@@ -1481,7 +1481,7 @@ fn contents(ui: &mut egui::Ui, things: &[(Picked, String)]) -> Option<Ask> {
 /// The name of a piece of furniture or a task area; true while it is typed.
 fn name_field(ui: &mut egui::Ui, name: &mut String) -> bool {
     ui.label(tr("Name"));
-    let typing = ui.add(egui::TextEdit::singleline(name).desired_width(190.0)).has_focus();
+    let typing = ui.add(openecraft_ui::ui_kit::text_field(ui, name, 190.0)).has_focus();
     ui.end_row();
     typing
 }

@@ -11,6 +11,7 @@ pub mod log;
 pub mod object;
 pub mod op;
 pub mod replay;
+pub mod resume;
 pub mod stats;
 pub mod tables;
 pub mod txn;
@@ -27,6 +28,7 @@ pub use object::{copy_objects, find, id_count, kind_on, objects_on, page_ops, pa
 pub use log::{Entry, Kind, Log};
 pub use op::{Change, EngineError, FieldValue, Op, Patch};
 pub use txn::{ClientId, Origin, Txn};
+pub use resume::{Past, Who};
 pub use writes::{Conflict, Writers};
 
 pub struct Engine {

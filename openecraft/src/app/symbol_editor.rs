@@ -229,7 +229,7 @@ impl App {
             }
             Some(Action::SaveShipped(key)) => {
                 let form = &self.symed.ship;
-                let file = symlib::shipped_symbol(&self.session.prj, &key, Some(&form.key), form.category, form.function_kind).and_then(|symbol| openecraft_core::storage::library::shipped_symbol_file(&symbol, form.standard));
+                let file = symlib::shipped_symbol(&self.session.prj, &key, Some(&form.key), form.standard, form.category, form.function_kind).and_then(|symbol| openecraft_core::storage::library::shipped_symbol_file(&symbol, form.standard));
                 match file {
                     Ok((path, bytes)) => {
                         let name = path.rsplit('/').next().unwrap_or_default().to_string();

@@ -4,6 +4,7 @@
 //! an archive and runs the quality gate over it (`parts_folder::check`).
 
 use crate::auth::sha256_hex;
+use crate::storage::catalog_folders::safe_name;
 use crate::storage::StoredFile;
 use openecraft_core::fsys::{FileSystem, MemoryFs};
 use openecraft_core::storage::part_file;
@@ -41,16 +42,14 @@ pub fn pack(catalog: &Catalog, mut parts: Vec<Part>, file: &dyn Fn(&str) -> Opti
         part.attachments = kept;
     }
     // A picture that is no base64 is left out, as in the parts folders of the server.
-    parts_folder::update(&fs, dir, &parts, &parts, &[])?;
+    parts_folder::update(&fs, dir, &parts, &parts, &[], &|_| String::new())?;
     parts_zip::pack(&fs, dir, date)
 }
 
-/// `name` as the name of a file in the folder of a part: no folders, no characters a file
-/// system refuses, and not one of `taken` (in lower case).
+/// `name` as the name of a file in the folder of a part ([`safe_name`]), and not one of `taken`
+/// (in lower case).
 fn file_name(name: &str, taken: &BTreeSet<String>) -> String {
-    let plain: String = name.chars().map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { '_' } else { c }).collect();
-    let plain = plain.trim().trim_start_matches('.').to_string();
-    let plain = if plain.is_empty() { "file".to_string() } else { plain };
+    let plain = safe_name(name);
     let (stem, ext) = match plain.rfind('.') {
         Some(i) if i > 0 => (&plain[..i], &plain[i..]),
         _ => (plain.as_str(), ""),
@@ -71,13 +70,14 @@ pub struct Unpacked {
 /// The parts folder of the archive `bytes`, checked by the quality gate: a part with an error is
 /// listed in [`Unpacked::failed`] and left out, a file that holds no part is listed. The parts
 /// are as their files hold them (the licence of `catalog.json` is the gate's, not stored); a
-/// `catalog.json` that names no licence has `licence`, the one of the catalog the parts go into.
-pub fn unpack(bytes: &[u8], licence: &str) -> Result<Unpacked, String> {
+/// `catalog.json` that names no licence has `licence`, the one of the catalog the parts go into;
+/// a part without one is refused only by a server of the shared parts (`shared`).
+pub fn unpack(bytes: &[u8], licence: &str, shared: bool) -> Result<Unpacked, String> {
     let folder = parts_zip::unpack(bytes)?;
     folder.default_licence(licence)?;
     let mut failed = Vec::new();
     let mut refused = HashSet::new();
-    for f in folder.check().into_iter().filter(|f| f.finding.severity == Severity::Error) {
+    for f in folder.check(shared).into_iter().filter(|f| f.finding.severity == Severity::Error) {
         if !f.number.is_empty() {
             refused.insert(f.number.clone());
         }

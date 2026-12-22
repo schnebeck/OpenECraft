@@ -197,6 +197,10 @@ fn reserved_characters_occur_only_in_the_marks_of_the_program() {
         assert!(openecraft_core::ops::check_tag(&format!("-{bad}")).unwrap_err().contains("reserved"), "{bad}");
     }
     assert_eq!(reserved_in("=A1-K1"), None);
+    // A leading `~` marks a key by id in the store form (roadmap 2.2b PR 5); a device tag starts with its prefix.
+    assert!(check_identifier(Aspect::Location, "+~12").unwrap_err().contains("reserved character ~"));
+    assert_eq!(check_identifier(Aspect::Location, "CAB~1").unwrap(), "CAB~1");
+    assert!(openecraft_core::ops::check_tag("~12").is_err());
 
     let mut prj = project();
     assert!(problems(&prj).is_empty());

@@ -9,7 +9,9 @@ use crate::session::Session;
 use openecraft_core::fsys::{self, FileSystem};
 use openecraft_core::model::names::{Kind as NameKind, Texts};
 use openecraft_core::model::Project;
-use openecraft_core::storage::{self, file_check, library, merge};
+use openecraft_core::sample;
+use openecraft_core::storage::{self, file_check, library, merge, schema};
+use openecraft_core::store::cache::DIR as CACHE;
 use openecraft_core::store::{is_split_index, layout, split_files, split_stopped_save, FolderStore, ProjectFolderStore, ProjectStore};
 use openecraft_core::structure::Dt;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
@@ -51,6 +53,16 @@ pub static TOOLS: &[Tool] = &[
         params: &[param("tag", Kind::Str, tr_const!("Device tag")), param("path", Kind::Str, PROJECT)],
         needs_project: false,
         run: find_device,
+    },
+    Tool {
+        name: "file_schemas",
+        help: tr_const!("Writes a JSON Schema (draft 2020-12) for each kind of file of a project folder or split project into a folder, <kind>.schema.json: the frame of the file with the records learnt from the demo and every example project, the property values with the built-in definitions. The agent skill set holds them in skill/schemas/. With project instead of path, the schemas of that project with its own property definitions too, in its .cache/schemas/, and a .vscode/settings.json that gives each file its schema if the folder has none"),
+        params: &[
+            optional("path", Kind::Str, tr_const!("Folder to write the schemas into")),
+            optional("project", Kind::Str, tr_const!("Project folder, its .oecproj file or the index of a split project (.oecp): its schemas into its .cache/schemas/")),
+        ],
+        needs_project: false,
+        run: file_schemas,
     },
 ];
 
@@ -412,6 +424,58 @@ fn find_device(_: &mut Session, a: &Args) -> Result<Value, String> {
         found.push(json!({ "tag": full, "places": places }));
     }
     Ok(json!({ "devices": found }))
+}
+
+fn file_schemas(_: &mut Session, a: &Args) -> Result<Value, String> {
+    let write = |path: &Path, text: &[u8]| std::fs::write(path, text).map_err(|e| tr_fmt!("Cannot write {}: {}", fsys::display_path(path), openecraft_i18n::io_error(&e)));
+    let make = |dir: &Path| std::fs::create_dir_all(dir).map_err(|e| tr_fmt!("Cannot write {}: {}", fsys::display_path(dir), openecraft_i18n::io_error(&e)));
+    let (dir, on, schemas) = match (a.str("path"), a.str("project")) {
+        (Some(path), None) => (PathBuf::from(path), None, schemas(&Project::default())?),
+        (None, Some(project)) => {
+            let on = OnDisk::named(Path::new(project))?;
+            let schemas = schemas(&on.open()?)?;
+            (on.dir.join(CACHE).join(SCHEMAS), Some(on), schemas)
+        }
+        _ => return Err(tr("Give either path or project").to_string()),
+    };
+    make(&dir)?;
+    for (kind, text) in &schemas {
+        write(&dir.join(format!("{kind}.schema.json")), text.as_bytes())?;
+    }
+    let mut out = json!({ "path": fsys::display_path(&dir), "schemas": schemas.keys().collect::<Vec<_>>() });
+    if let Some(on) = on {
+        // The cache folder ignores itself, as the open cache makes it.
+        let ignore = on.dir.join(CACHE).join(".gitignore");
+        if !ignore.exists() {
+            write(&ignore, b"*\n")?;
+        }
+        let settings = on.dir.join(".vscode").join("settings.json");
+        let made = !settings.exists();
+        if made {
+            make(&on.dir.join(".vscode"))?;
+            let text = serde_json::to_string_pretty(&schema::editor_settings(&format!("{CACHE}/{SCHEMAS}"))).map_err(|e| e.to_string())? + "\n";
+            write(&settings, text.as_bytes())?;
+        }
+        out["settings"] = json!({ "path": fsys::display_path(&settings), "written": made });
+    }
+    Ok(out)
+}
+
+/// The folder of the schemas of a project in its cache folder.
+const SCHEMAS: &str = "schemas";
+
+/// The schema of each kind of file (`storage::schema`), learnt from the files of the demo and
+/// every example project, each written as a split project and as a project folder, with the
+/// property definitions of `defs`.
+pub(crate) fn schemas(defs: &Project) -> Result<std::collections::BTreeMap<String, String>, String> {
+    let projects = std::iter::once(sample::demo_project()).chain(sample::EXAMPLES.iter().map(|e| (e.build)()));
+    let mut files = Vec::new();
+    for prj in projects {
+        let manifest = layout::Manifest { name: prj.info.name.clone(), format: prj.file_format(), layout: layout::FOLDER_LAYOUT, id: prj.info.id.clone(), standards: vec![library::STANDARD.into()] };
+        files.push((format!("project.{}", layout::EXT), serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?));
+        files.extend(schema::files_of(&prj)?);
+    }
+    schema::schemas(files.iter().map(|(name, content)| (name.as_str(), content.as_slice())), defs)
 }
 
 #[cfg(test)]

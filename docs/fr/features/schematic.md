@@ -13,6 +13,20 @@ largeur quelconque) ; ses textes, les renvois et les numéros de chemin les suiv
 Dans l'onglet du cadre, **Zones de chemin** › **Définir un par un** change les colonnes
 et lignes régulières en zones dont les bords et tailles se modifient et s'affichent
 sur l'aperçu ; **Régulier** revient à la grille.
+La vérification *Zones de chemin des cadres* (`plot_frame_areas`) avertit des zones qui
+se chevauchent, sont hors de la bordure ou n'ont pas de largeur ni de hauteur.
+
+La page de garde intégrée (titre, description et un cadre avec société, auteur, date,
+révision et nombre de pages) se modifie comme toute page : *Modifier la mise en page de la
+page de garde* dans l'onglet *Modèles de page* du volet *Formulaires et cadres*, affiché tant qu'une page de garde est
+ouverte (commande `edit_cover_layout`), place ses textes et son cadre sur la page comme
+éléments à déplacer, modifier ou supprimer et désactive la mise en page intégrée pour cette
+page (propriété de page *Mise en page de la page de garde*) ; les textes gardent des textes
+spéciaux comme `{company}` comme valeurs et suivent donc toujours le projet. Le bouton de
+copie d'une ligne de l'onglet *Modèles de page* fait de tout modèle de page, intégré aussi, un modèle
+du projet (commande `copy_page_template`) ; une copie de la page de garde reçoit les mêmes
+éléments, ainsi la page de garde propre à une société est mise en page une fois et insérée
+de là.
 
 ## Conception orientée appareil
 
@@ -610,7 +624,7 @@ des autres symboles.
 ## Mode texte
 
 *Édition › Mode texte* (Maj + T) affiche chaque texte des symboles et fils sélectionnés
-dans un cadre en tirets (sans sélection, il ne commence pas) : le bloc de
+dans un cadre en tirets : le bloc de
 repère, les propriétés placées, les désignations des points de connexion, les textes des
 points d'interruption, l'image de contacts, les étiquettes placées des fils (numéro,
 couleur, section, âme, câble) et les textes des âmes. Un champ sans valeur a aussi un cadre
@@ -625,8 +639,11 @@ ensemble ; les flèches les déplacent pour que la ligne de base de la première
 sur la ligne de grille suivante, Alt + flèche de 0,1 mm ; Tab et Maj + Tab passent la poignée au texte suivant et au précédent dans l'ordre
 de lecture. Pendant le glissement, une ligne fine relie chaque texte à son symbole ou à son
 fil : une étiquette placée d'un fil va au milieu du fil droit de sa connexion le plus proche
-de l'endroit où elle est déposée, aussi sur un autre fil de la même connexion. Échap ou un
-clic à côté des textes termine le mode texte. Les places sont enregistrées avec le projet,
+de l'endroit où elle est déposée, aussi sur un autre fil de la même connexion. Un clic sur
+un autre symbole ou fil affiche ses textes à la place, un clic à côté de tous les objets
+aucun. Le mode texte s'active et se désactive : il commence aussi sans sélection et reste
+actif jusqu'à ce qu'Échap ou *Édition › Mode texte* le termine (un autre outil le termine
+aussi). Les places sont enregistrées avec le projet,
 chaque impression et chaque export les montre.
 
 Plusieurs champs avec poignée sont déplacés, tournés (chacun autour de sa propre place, du
@@ -639,7 +656,7 @@ poignée à leur état au début du mode texte (ou quand leur symbole ou fil l'a
 
 Le mode texte agit aussi dans la vue de face de l'implantation de l'armoire (*Édition ›
 Mode texte*, Maj + T, ou *Mode texte* dans le menu contextuel de la sélection) : il encadre
-les étiquettes des éléments sélectionnés (le repère d'un appareil, la section et la longueur
+les étiquettes des éléments sélectionnés, puis de l'élément cliqué (le repère d'un appareil, la section et la longueur
 de coupe d'un rail, d'une goulotte ou d'une barre, la référence d'un accessoire), qui sont
 glissées sur la grille de l'implantation, tournées, dimensionnées, dotées d'une largeur de
 cadre, mises en forme, ramenées et réinitialisées de la même façon ; les pages de

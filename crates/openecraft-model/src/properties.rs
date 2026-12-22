@@ -1048,6 +1048,77 @@ pub fn remove_unknown_rows(prj: &mut Project) -> usize {
     prj.property_rows.remove_unknown(|id| known.contains(&id))
 }
 
+/// Values of user defined properties kept at a level their definition no longer allows (roadmap 2.14):
+/// key, level and number of values. The walk does not read them ([`provide`]); they apply again when the
+/// level is allowed again. Region values count as the object level, which they stand in for.
+pub fn disallowed_values(prj: &Project) -> Vec<(String, OverrideLevel, usize)> {
+    let narrowed: Vec<&PropDef> = prj.property_db.properties.iter().filter(|d| !d.override_levels.is_empty()).collect();
+    if narrowed.is_empty() {
+        return Vec::new();
+    }
+    // The slice of a check, read with every analysis: one walk per level for all definitions.
+    let mut counts: HashMap<(&str, &str), usize> = HashMap::new();
+    for level in OverrideLevel::ALL {
+        let keys: std::collections::BTreeSet<&str> = narrowed.iter().filter(|d| !d.allows(level)).map(|d| d.key.as_str()).collect();
+        if keys.is_empty() {
+            continue;
+        }
+        let mut count = |k: &str| {
+            if let Some(key) = keys.get(split_key(k).0) {
+                *counts.entry((*key, level.key())).or_default() += 1;
+            }
+        };
+        match level {
+            OverrideLevel::Project => prj.property_db.project_defaults.keys().for_each(|k| count(k)),
+            OverrideLevel::Function => prj.property_db.functions.iter().flat_map(|f| f.defaults.keys()).for_each(|k| count(k)),
+            OverrideLevel::Object => {
+                prj.info.properties.keys().for_each(|k| count(k));
+                for pg in &prj.pages {
+                    pg.values.iter().for_each(|(k, _)| count(k.as_ref()));
+                    pg.symbols.iter().flat_map(|s| s.values.iter()).for_each(|(k, _)| count(k.as_ref()));
+                    pg.regions.iter().flat_map(|r| r.values.keys()).for_each(|k| count(k));
+                }
+                prj.devices.values().flat_map(|x| x.values.keys()).for_each(|k| count(k));
+                prj.cables.iter().flat_map(|c| c.values.keys()).for_each(|k| count(k));
+                let ids: HashMap<PropId, &str> = narrowed.iter().filter(|d| keys.contains(d.key.as_str())).map(|d| (d.id, d.key.as_str())).collect();
+                for (id, n) in prj.property_rows.counts(|id| ids.contains_key(&id)) {
+                    *counts.entry((ids[&id], level.key())).or_default() += n;
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for d in &narrowed {
+        for level in OverrideLevel::ALL {
+            if let Some(n) = counts.get(&(d.key.as_str(), level.key())).filter(|n| **n > 0) {
+                out.push((d.key.clone(), level, *n));
+            }
+        }
+    }
+    out
+}
+
+/// Removes the values [`disallowed_values`] lists. Returns how many.
+pub fn remove_disallowed_values(prj: &mut Project) -> usize {
+    let found = disallowed_values(prj);
+    let at = |level: OverrideLevel| found.iter().filter(|(_, l, _)| *l == level).map(|(k, ..)| k.clone()).collect::<std::collections::BTreeSet<String>>();
+    let (project, function, object) = (at(OverrideLevel::Project), at(OverrideLevel::Function), at(OverrideLevel::Object));
+    prj.property_db.project_defaults.retain(|k, _| !project.contains(split_key(k).0));
+    prj.property_db.functions.iter_mut().for_each(|f| f.defaults.retain(|k, _| !function.contains(split_key(k).0)));
+    if !object.is_empty() {
+        let ids: std::collections::BTreeSet<PropId> = object.iter().filter_map(|k| def(prj, k)).map(|d| d.id).collect();
+        prj.property_rows.remove_props(|id| ids.contains(&id));
+        let purge = |v: &mut Values| v.retain(|k, _| !object.contains(split_key(k).0));
+        purge(&mut prj.info.properties);
+        prj.pages.iter_mut().for_each(|pg| pg.values.edit(purge));
+        prj.pages.iter_mut().flat_map(|pg| pg.symbols.iter_mut()).for_each(|s| s.values.edit(purge));
+        prj.pages.iter_mut().flat_map(|pg| pg.regions.iter_mut()).for_each(|r| purge(&mut r.values));
+        prj.devices.values_mut().for_each(|d| purge(&mut d.values));
+        prj.cables.iter_mut().for_each(|c| purge(&mut c.values));
+    }
+    found.iter().map(|(.., n)| n).sum()
+}
+
 /// Removes a user defined property and its values in the `values` maps. Its rows stay,
 /// hidden (their id is not given again, see [`define`]), so the values come back when
 /// the definition is restored from a library; so do the values of regions, which nothing
@@ -1101,6 +1172,11 @@ pub enum Object {
     /// A wire by its id; a view of the root `wire_unit` keys a numbering unit by its first wire. It
     /// has no properties.
     Wire(u64),
+    /// A message of the project check by the key of its finding (`Issue::finding_key`); a view of
+    /// the root `issue` keys its rows so. It has no properties and is known only to the check.
+    Issue(String),
+    /// A comment of the review by its id (root `comment` of a view). It has no properties.
+    Comment(u64),
     /// An object of an analysis (a net, a PLC channel, a hose, a PCT loop, a marker, a connection, a terminal, a plug pin, a connection point, a core, a route, a bundle, a field cable, a bonding conductor or point): its kind and its index among the rows of one
     /// report run. Valid only within that run, never stored.
     Derived(DerivedKind, u32),
@@ -1231,6 +1307,8 @@ impl Object {
             Object::Part(number) => tr_fmt!("Part {}", number),
             Object::Connection(key) => tr_fmt!("Connection {}", key),
             Object::Wire(id) => tr_fmt!("Wire {}", id),
+            Object::Issue(key) => tr_fmt!("Message {}", key),
+            Object::Comment(id) => tr_fmt!("Comment {}", id),
             Object::Derived(DerivedKind::Net, i) => tr_fmt!("Net {}", i + 1),
             Object::Derived(DerivedKind::PlcChannel, i) => tr_fmt!("PLC channel {}", i + 1),
             Object::Derived(DerivedKind::Hose, i) => tr_fmt!("Hose {}", i + 1),
@@ -1264,7 +1342,8 @@ impl Object {
             // to say (`Analysis::connection`).
             Object::Connection(key) => key.ends().iter().all(|&(id, pin)| find_symbol(prj, id).is_some_and(|(_, s)| prj.symbol(&s.sym).is_some_and(|d| pin < d.pins.len()))),
             Object::Wire(id) => prj.pages.iter().any(|p| p.wires.iter().any(|w| w.id == *id)),
-            Object::Derived(..) => false,
+            Object::Comment(id) => prj.review.live_comments().any(|c| c.id == *id),
+            Object::Issue(_) | Object::Derived(..) => false,
         }
     }
 
@@ -1284,14 +1363,14 @@ impl Object {
             }
             Object::Cable(_) => vec![ObjectClass::Cable],
             Object::Part(_) => vec![ObjectClass::Part],
-            Object::Connection(_) | Object::Wire(_) => Vec::new(),
+            Object::Connection(_) | Object::Wire(_) | Object::Issue(_) | Object::Comment(_) => Vec::new(),
             Object::Derived(..) => vec![],
         }
     }
 
     /// Parses `project`, `page:<name>`, `device:<tag>`, `function:<symbol id>`,
-    /// `cable:<tag>`, `part:<number>`, `connection:<symbol id>:<pin>-<symbol id>:<pin>`, `wire:<id>`
-    /// (command line).
+    /// `cable:<tag>`, `part:<number>`, `connection:<symbol id>:<pin>-<symbol id>:<pin>`, `wire:<id>`,
+    /// `comment:<id>` (command line).
     pub fn parse(prj: &Project, text: &str) -> Result<Object, String> {
         let (kind, arg) = text.split_once(':').map(|(k, a)| (k.trim(), a.trim())).unwrap_or((text.trim(), ""));
         let obj = match kind {
@@ -1303,6 +1382,7 @@ impl Object {
             "part" => Object::Part(arg.into()),
             "connection" => Object::Connection(arg.parse().map_err(|()| tr_fmt!("No such object: {}", text))?),
             "wire" => Object::Wire(arg.parse().map_err(|_| tr_fmt!("No such object: {}", text))?),
+            "comment" => Object::Comment(arg.parse().map_err(|_| tr_fmt!("No such object: {}", text))?),
             _ => return Err(tr_fmt!("Unknown object: {}", text)),
         };
         if !obj.exists(prj) {
@@ -1461,7 +1541,7 @@ fn values<'a>(prj: &'a Project, obj: &Object) -> Option<&'a dyn ValueMap> {
         Object::Device(tag) => prj.devices.get(tag).map(|d| &d.values as &dyn ValueMap),
         Object::Function(id) => find_symbol(prj, *id).map(|(_, s)| &s.values as &dyn ValueMap),
         Object::Cable(tag) => prj.cable(tag).map(|c| &c.values as &dyn ValueMap),
-        Object::Part(_) | Object::Connection(_) | Object::Wire(_) | Object::Derived(..) => None,
+        Object::Part(_) | Object::Connection(_) | Object::Wire(_) | Object::Issue(_) | Object::Comment(_) | Object::Derived(..) => None,
     }
 }
 
@@ -1472,7 +1552,7 @@ fn values_mut<'a>(prj: &'a mut Project, obj: &Object) -> Option<&'a mut dyn Valu
         Object::Device(tag) => Some(&mut prj.devices.entry(tag.clone()).or_default().values),
         Object::Function(id) => find_symbol_mut(prj, *id).map(|s| &mut s.values as &mut dyn ValueMap),
         Object::Cable(tag) => prj.cables.iter_mut().find(|c| c.tag == *tag).map(|c| &mut c.values as &mut dyn ValueMap),
-        Object::Part(_) | Object::Connection(_) | Object::Wire(_) | Object::Derived(..) => None,
+        Object::Part(_) | Object::Connection(_) | Object::Wire(_) | Object::Issue(_) | Object::Comment(_) | Object::Derived(..) => None,
     }
 }
 
@@ -1496,7 +1576,7 @@ pub const MODEL_KEYS: [&str; 10] = [
 /// Whether the values of a definition are rows ([`rows`]): every stored property. Fields of
 /// the model, computed and read-only values, block formats, settings, part data and
 /// [`MODEL_KEYS`] stay where they are.
-fn rows_backed(d: &PropDef) -> bool {
+pub fn rows_backed(d: &PropDef) -> bool {
     let kept = d.builtin && (d.field || d.read_only || d.setting || d.class == ObjectClass::Part || !d.format.is_empty() || MODEL_KEYS.contains(&d.key.as_str()));
     !kept && !d.id.is_none()
 }
@@ -1547,7 +1627,7 @@ pub fn object_id(prj: &Project, obj: &Object) -> Option<rows::ObjectId> {
         Object::Page(id) | Object::Function(id) => Some(*id),
         Object::Device(tag) => prj.device_id(tag),
         Object::Cable(tag) => prj.cable(tag).map(|c| c.id),
-        Object::Part(_) | Object::Connection(_) | Object::Wire(_) | Object::Derived(..) => None,
+        Object::Part(_) | Object::Connection(_) | Object::Wire(_) | Object::Issue(_) | Object::Comment(_) | Object::Derived(..) => None,
     }
 }
 
@@ -1703,10 +1783,12 @@ pub(crate) fn block_own(prj: &Project, obj: &Object, d: &PropDef, key: &str) -> 
 /// A block property: a value that wins over the format, else the format's value (decision 13
 /// of `docs/roadmap/plans/2-7-format-language.md`); a format that fails shows `#ERR`.
 fn resolve_block(prj: &Project, obj: &Object, d: &PropDef, key: &str) -> (String, Level) {
+    crate::block_format::queries::note(std::slice::from_ref(&crate::block_format::Dep::Own(obj.clone(), key.to_string())));
     if let Some(found) = block_override(prj, obj, d, key) {
         return found;
     }
     let computed = crate::block_format::compute(prj, obj, d, key);
+    crate::block_format::queries::note(&computed.deps);
     (crate::block_format::stored_text(d, &computed.value), Level::Model)
 }
 
@@ -2362,7 +2444,7 @@ pub fn computed(prj: &Project, obj: &Object, key: &str) -> Option<String> {
                 _ => return None,
             })
         }
-        Object::Part(_) | Object::Connection(_) | Object::Wire(_) | Object::Derived(..) => None,
+        Object::Part(_) | Object::Connection(_) | Object::Wire(_) | Object::Issue(_) | Object::Comment(_) | Object::Derived(..) => None,
     }
 }
 
@@ -2546,7 +2628,7 @@ fn set_field(prj: &mut Project, obj: &Object, key: &str, v: &str) -> Result<(), 
                 _ => return Err(missing()),
             }
         }
-        Object::Part(_) | Object::Connection(_) | Object::Wire(_) | Object::Derived(..) => return Err(missing()),
+        Object::Part(_) | Object::Connection(_) | Object::Wire(_) | Object::Issue(_) | Object::Comment(_) | Object::Derived(..) => return Err(missing()),
     }
     Ok(())
 }

@@ -54,6 +54,27 @@ pub struct PlotFrame {
     /// forms on narrower frames); 0: the standard height (`frame::TITLE_H`).
     #[serde(skip_serializing_if = "super::is_zero")]
     pub title_height: f32,
+    /// The rows are numbered rungs of a ladder diagram (NFPA 79), one ladder per column; none:
+    /// the rows and columns carry their labels.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ladder: Option<Ladder>,
+}
+
+/// How the rungs of a ladder frame are numbered: down the first column, then down the next
+/// (with 30 rows on page 20: 2001 to 2030 on the left, 2031 to 2060 on the right).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Ladder {
+    /// The number of the first rung of a page: 0 or 1.
+    pub first: u32,
+    /// The rung numbers start with the page name (page 20: 2001): they name the page too.
+    pub page_prefix: bool,
+}
+
+impl Default for Ladder {
+    fn default() -> Self {
+        Ladder { first: 1, page_prefix: true }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -273,6 +273,18 @@ impl Draw for PlotDraw<'_> {
         });
         self.inner.layer(name);
     }
+    fn item(&mut self, id: Option<u64>) {
+        self.inner.item(id);
+    }
+    fn begin_symbol(&mut self, def: &crate::symbols::SymbolDef, s: &crate::model::SymbolInst) {
+        self.inner.begin_symbol(def, s);
+    }
+    fn end_symbol(&mut self) {
+        self.inner.end_symbol();
+    }
+    fn detail(&mut self, size: Option<f32>) {
+        self.inner.detail(size);
+    }
 }
 
 #[cfg(test)]

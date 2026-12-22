@@ -1,0 +1,93 @@
+{
+  "id": "ec65b7531aeb1c0b9b832c150d6fab00",
+  "name": "Flow switch NC (NFPA)",
+  "format": 1,
+  "kind": "symbol",
+  "standard": "nfpa",
+  "key": "flow_nc",
+  "item": {
+    "name": "Flow switch NC (NFPA)",
+    "key": "flow_nc",
+    "library": "",
+    "letter": "B",
+    "class": "flow_sensor",
+    "func": {
+      "Main": {
+        "mirror": false
+      }
+    },
+    "domain": "Electrical",
+    "default_label": "",
+    "auto_number": false,
+    "show_tag": true,
+    "show_pin_labels": true,
+    "prims": [
+      {
+        "Line": {
+          "a": {"x": 0, "y": -4},
+          "b": {"x": 0, "y": -3.1},
+          "dashed": false
+        }
+      },
+      {
+        "Circle": {
+          "c": {"x": 0, "y": -2.5},
+          "r": 0.6,
+          "fill": false
+        }
+      },
+      {
+        "Circle": {
+          "c": {"x": 0, "y": 2.5},
+          "r": 0.6,
+          "fill": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": 0, "y": 3.1},
+          "b": {"x": 0, "y": 4},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": 0.5, "y": 2},
+          "b": {"x": 1, "y": -3.2},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": 0.71, "y": -0.2},
+          "b": {"x": -3, "y": -0.2},
+          "dashed": false
+        }
+      },
+      {
+        "Poly": {
+          "pts": [
+            {"x": -3, "y": -0.2},
+            {"x": -3, "y": -2.2},
+            {"x": -5, "y": -1.2}
+          ],
+          "closed": true,
+          "fill": false
+        }
+      }
+    ],
+    "pins": [
+      {
+        "pos": {"x": 0, "y": -4},
+        "label": "11"
+      },
+      {
+        "pos": {"x": 0, "y": 4},
+        "label": "12"
+      }
+    ],
+    "bridges": [],
+    "category": "nfpa",
+    "function_kind": "SensorNc"
+  }
+}

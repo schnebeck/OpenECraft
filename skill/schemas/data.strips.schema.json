@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": {
+    "properties": {
+      "links": {
+        "items": {
+          "properties": {
+            "a": {
+              "properties": {
+                "symbol": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "b": {
+              "properties": {
+                "symbol": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "kind": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
+  "minProperties": 1,
+  "title": "data.strips",
+  "type": "object"
+}

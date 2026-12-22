@@ -71,8 +71,14 @@ fn devices_are_grouped_by_structure() {
     let tags = ["=A1-K1", "-K2", "=A1-K3"].map(String::from);
     let groups = device_groups(&tags);
     assert_eq!(groups, vec![(String::new(), vec![&tags[1]]), ("=A1".to_string(), vec![&tags[0], &tags[2]])]);
-    assert_eq!(device_title("=A1-K1", true), "-K1");
-    assert_eq!(device_title("=A1-K1", false), "=A1-K1");
+    let mut prj = Project::default();
+    assert_eq!(device_title(&prj, "=A1-K1", true), "-K1");
+    assert_eq!(device_title(&prj, "=A1-K1", false), "=A1-K1");
+    // Shown in the notation of the project, grouped by the stored structure.
+    prj.structures.notation.set(Aspect::Function, Some("!"), None);
+    prj.structures.notation.set(Aspect::Product, Some("~"), None);
+    assert_eq!(device_title(&prj, "=A1-K1", true), "~K1");
+    assert_eq!(device_title(&prj, "=A1-K1", false), "!A1~K1");
 }
 
 #[test]

@@ -164,7 +164,6 @@ Check the entire project whatever the scope says	A teljes projekt ellenőrzése 
 Checks the panel layout: collisions, clearances (mounting, ventilation, EMC), service space, heights above the floor, collision classes, temperatures and manufacturability	Ellenőrzi a szekrényelrendezést: ütközések, szabad terek (szerelési, szellőzési, EMC), szervizterület, padló feletti magasságok, ütközési osztályok, hőmérsékletek és gyárthatóság
 Checks the project (errors, warnings, hints), or a part of it: pages, a structure node, a device or objects	Ellenőrzi a projektet (hibák, figyelmeztetések, tájékoztatások) vagy egy részét: oldalakat, egy struktúracsomópontot, egy eszközt vagy objektumokat
 Checks the project and explains its errors and warnings	Ellenőrzi a projektet, és elmagyarázza a hibáit és figyelmeztetéseit
-Chooses how the changes since a revision are marked on the pages and in the exports: the revision style by its name (empty: the built-in style) and the revision they are marked since (empty: the last released one). Without parameters it only reports the setting	Kiválasztja, hogyan jelölje a revízió óta történt változásokat a lapokon és az exportokban: a revízióstílust név szerint (üres: a beépített stílus) és a revíziót, amely óta jelöli őket (üres: az utolsó kiadott). Paraméterek nélkül csak a beállítást jelenti
 Chooses how wire ends are terminated: bare, with a ferrule or a crimped terminal; at a connection point, at all connection points of a device or for one wire only	Kiválasztja a vezetékvégek lezárását: csupaszon, érvéghüvellyel vagy krimpelt sarúval; egy csatlakozási ponton, egy eszköz összes csatlakozási pontján vagy csak egy vezetékhez
 Chosen value	Választott érték
 Class name	Osztálynév
@@ -542,7 +541,6 @@ Interruption point {} is not vertical: its texts already run along the conductor
 Interruption points refer to: all (default), star, pairs or chain	A megszakítási pontok hivatkozása: all (alapértelmezett), star, pairs vagy chain
 Invalid answer of the plugin: {}	Érvénytelen bővítményválasz: {}
 Invalid form: {}	Érvénytelen űrlap: {}
-Invalid item number: {}	Érvénytelen tételszám: {}
 Invalid region type: {}	Érvénytelen tartománytípus: {}
 Invalid report definition: {}	Érvénytelen jelentésdefiníció: {}
 Invalid title block elements: {}	Érvénytelen szövegmező-elemek: {}
@@ -1054,6 +1052,7 @@ Plugin id '{}' is not snake_case	A(z) '{}' bővítményazonosító nem snake_cas
 Plugin {} is loaded twice	A(z) {} bővítmény kétszer van betöltve
 Plugin {} needs a newer OpenECraft (API {})	A(z) {} bővítményhez újabb OpenECraft szükséges (API {})
 Plugin {}: command {} needs no project but may change it; only a command with the effect read can run without a project	Bővítmény {}: a(z) {} parancsnak nem kell projekt, de módosíthatja azt; projekt nélkül csak read hatású parancs futhat
+Plugin {}: command {} needs the right {}, which does not exist	{} bővítmény: a(z) {} parancshoz a(z) {} jog szükséges, amely nem létezik
 Plugin {}: the name '{}' is invalid or already taken	{} bővítmény: a(z) '{}' név érvénytelen vagy már foglalt
 Plugin {}: the ribbon button {} starts the command {}, which the plugin does not have	{0} bővítmény: a(z) {1} menüszalag-gomb a(z) {2} parancsot indítja, amely a bővítményben nincs
 Plugin {}: the symbol key '{}' must start with user: and be its own	{0} bővítmény: a(z) '{1}' szimbólumkulcsnak user: előtaggal kell kezdődnie és sajátnak kell lennie
@@ -1430,7 +1429,7 @@ The counters this computer kept for the project, by client number	A számítóg�
 The counting step must be at least 1	A számlálási lépésköz legalább 1 legyen
 The cross references (default: shown)	A kereszthivatkozások (alapértelmezés: megjelenítve)
 The cycle time has to be between 1 and 10000 ms	A ciklusidő 1 és 10000 ms között legyen
-The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	A definíció JSON-ként a nevével (snake_case) és címével: root (device, page, cable, wire_unit), filter, levels (by: structure, type, page_tree, section, panel_layout vagy {\"format\": \"…\"}), leaf (egy objektum címe formátumként), sorts (format, descending), columns (header, format, width) és inputs (name, label, of: a keresett formátumok)
+The definition as JSON with its name (snake_case) and title: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout or {\"format\": \"…\"}), leaf (the title of an object as a format), sorts (format, descending), columns (header, format, width) and inputs (name, label, of: the formats searched)	A definíció JSON-ként a nevével (snake_case) és címével: root (device, page, cable, wire_unit, issue, comment), filter, levels (by: structure, type, page_tree, section, panel_layout vagy {\"format\": \"…\"}), leaf (egy objektum címe formátumként), sorts (format, descending), columns (header, format, width) és inputs (name, label, of: a keresett formátumok)
 The definition as JSON with its name (snake_case) and title: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (a step of list_report_steps)	A definíció JSON-ként a nevével (snake_case) és címével: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip vagy strip_element), filter, each, sorts (format, descending) és columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (a list_report_steps egyik lépése)
 The definition as JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total	A definíció JSON-ként: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip vagy strip_element), filter, each, sorts (format, descending) és columns (header, format, width, optional, aggregate, tags, device_links), groups, total
 The devices do not fit onto rail {}	A készülékek nem férnek el a(z) {} sínen
@@ -1562,7 +1561,6 @@ Unknown insulation: {}	Ismeretlen szigetelés: {}
 Unknown jump style: {}	Ismeretlen átugrási stílus: {}
 Unknown jumper kind: {}	Ismeretlen áthidalástípus: {}
 Unknown jumping wire: {}	Ismeretlen átugró vezeték: {}
-Unknown kind of library item: {}	Ismeretlen könyvtárelem-fajta: {}
 Unknown kind of library item: {} (one of {})	Ismeretlen könyvtárelem-fajta: {} ({} egyike)
 Unknown kind of mounting plane: {}	Ismeretlen szerelősíkfajta: {}
 Unknown kind: {}	Ismeretlen típus: {}

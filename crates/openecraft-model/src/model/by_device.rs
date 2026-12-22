@@ -174,6 +174,18 @@ impl<T> ByDevice<T> {
         }
     }
 
+    /// Moves the rows read under the key of the id of their device (`~17`, read as `?17`:
+    /// [`super::device_ref::read_key`]) to the tag `tag_of` gives the id; a row of an id without
+    /// one keeps its `?17`.
+    pub fn resolve_keys<'a>(&mut self, tag_of: impl Fn(u64) -> Option<&'a str>) {
+        let waiting: Vec<(String, u64)> = self.tags.keys().filter_map(|t| Some((t.clone(), t.strip_prefix('?')?.parse().ok()?))).collect();
+        for (text, id) in waiting {
+            if let Some(tag) = tag_of(id) {
+                self.rename(&text, tag);
+            }
+        }
+    }
+
     /// Keeps every row under a pending id, in the order of the tags: the table as reading
     /// it gives it.
     pub fn forget_ids(&mut self) {
@@ -449,7 +461,7 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for ByDevice<T> {
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
                 let mut table = ByDevice::new();
                 while let Some((tag, row)) = map.next_entry::<String, T>()? {
-                    table.insert(tag, row);
+                    table.insert(super::device_ref::read_key(tag), row);
                 }
                 Ok(table)
             }

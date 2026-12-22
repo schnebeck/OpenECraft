@@ -26,6 +26,17 @@ changes otherwise without changing the project: the PDF, SVG, HTML, DXF and DWG 
 *Revision style* and a *Marks since* of their own (parameters `style` and `since`; *As in the
 project* by default).
 
+*Revision markers* in the same pane set the look of the triangle with the revision index:
+*Show* hides it everywhere (also where the revision style puts one), *Own colour* gives it a
+colour of its own instead of the one of the style's marks, and *Size* its height (3.8 mm unless
+changed, 1.5 to 20 mm); the pages, the overview and the exports follow, and
+`set_revision_marking` takes the same as `marker`, `marker_color` and `marker_size`. Every row of
+the list of revisions has *Edit date, author and description*, which corrects them also for a
+released revision (its index and the pages it keeps stay), and *Delete revision*, which removes
+a draft as well as a released revision after asking: the pages a released one kept are lost,
+the project's revision goes back to the last released one left and the changes are marked since
+it. The commands are `edit_revision` and `delete_revision`.
+
 A change that would edit released pages (renaming a device or cable, an identifier of the
 structure, a cell of a table, a symbol on a page, the letter codes) is not just refused: the
 editor says which pages are released and offers to start the next revision. Yes keeps what the

@@ -1,0 +1,73 @@
+{
+  "id": "560f91953cc3aad8b375187f063922da",
+  "name": "NO contact, timed opening (NFPA)",
+  "format": 1,
+  "kind": "symbol",
+  "standard": "nfpa",
+  "key": "no_off",
+  "item": {
+    "name": "NO contact, timed opening (NFPA)",
+    "key": "no_off",
+    "library": "",
+    "letter": "K",
+    "func": {
+      "Aux": "No"
+    },
+    "domain": "Electrical",
+    "default_label": "",
+    "auto_number": true,
+    "show_tag": true,
+    "show_pin_labels": true,
+    "prims": [
+      {
+        "Line": {
+          "a": {"x": 0, "y": -4},
+          "b": {"x": 0, "y": -1},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": -2.2, "y": -1},
+          "b": {"x": 2.2, "y": -1},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": -2.2, "y": 1},
+          "b": {"x": 2.2, "y": 1},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": 0, "y": 1},
+          "b": {"x": 0, "y": 4},
+          "dashed": false
+        }
+      },
+      {
+        "Text": {
+          "pos": {"x": 3, "y": 0},
+          "text": "TO",
+          "size": 1.4,
+          "anchor": "Left"
+        }
+      }
+    ],
+    "pins": [
+      {
+        "pos": {"x": 0, "y": -4},
+        "label": "17"
+      },
+      {
+        "pos": {"x": 0, "y": 4},
+        "label": "18"
+      }
+    ],
+    "bridges": [],
+    "category": "nfpa",
+    "function_kind": "NoOffDelay"
+  }
+}

@@ -140,7 +140,14 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   y los 24 V CC, las páginas de potencia y de mando de cada motor bajo su propia función
   (`=M1`), dibujadas por las plantillas de arrancadores de motor y dimensionadas según
   su potencia (`direct_on_line`, `star_delta`, `reversing`, hasta 15 kW), y las páginas
-  de informes; un solo paso para deshacer.
+  de informes; un solo paso para deshacer. El tipo `kind` de una carga es `motor` (por
+  defecto), `outlet` o `lighting` (un circuito de 230 V con su interruptor automático,
+  las fases por turno) o `valve` (24 V CC, conmutada por una salida de una tarjeta PLC
+  `=PLC-A2`); el guardamotor de cada motor señaliza a una entrada de `=PLC-A1`.
+  `--sheet` toma la especificación como CSV: filas `name`, `description`, `company`,
+  `date`, después el encabezado `tag;description;kind;starter;power_kw` y una carga por
+  fila; `generate_from_specification_file --path line3.xlsx` la lee de un archivo JSON,
+  CSV o Excel.
 - **Ajustes del usuario**: `project.identity` es el nombre escrito como creador de un
   proyecto nuevo, como autor de una revisión nueva y de los comentarios, marcas y
   aprobaciones, y el nombre que se compara con los aprobadores, mientras no se conozca
@@ -252,8 +259,14 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   orden de número; un símbolo nombra también su conjunto de símbolos (`set`), ya que sus
   copias en los otros conjuntos comparten su número. Ambos funcionan sin proyecto.
   `list_macros` da el número de cada macro de un archivo de biblioteca de macros (los
-  niveles de su categoría y luego su nombre). Los números se derivan, los archivos del
-  proyecto no cambian.
+  niveles de su categoría y luego su nombre). Los números de los elementos suministrados
+  se derivan. Un símbolo o una definición de función del proyecto guarda un número propio:
+  `set_item_number --kind symbol --key user:relay --number 1.10.10.10.2.10.1.A` lo asigna
+  (un `--number` vacío lo retira), `list_item_numbers` los lista. Se rechaza un número que
+  no se ajusta al esquema de su tipo, que tiene otro elemento del tipo (o, para una
+  definición de función, uno suministrado) o cuyo segmento de puntos de conexión difiere
+  de los puntos de conexión del elemento, y la comprobación `item_numbers` informa de un
+  número así escrito a mano en los archivos.
 - **Normas**: un proyecto lista sus normas en un orden, y los marcos, las macros 3D, las
   plantillas de página y la tabla de estilos de trazado se buscan por su clave en la primera
   norma que los tiene, hasta General (los demás elementos de biblioteca son por ahora solo
@@ -278,7 +291,7 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   de inmediato los archivos modificados, así que no hay nada que guardar.
   `convert_project --format oecproj` escribe una, `--format oecz` la empaqueta con sus
   archivos `library`, `--format oec` la exporta. Un `new_project` con una ruta sin
-  extensión crea una carpeta de proyecto. `save_project --path` con un `.oecproj` nuevo escribe un proyecto propio con un nuevo ID de proyecto. Una carpeta copiada a mano conserva el ID de su original: mientras el original siga donde este ordenador lo abrió por última vez, `open_project` y un comando ejecutado con `--project` nombran el original en `copy_of` con una nota (`copy_note`); `new_project_id` da a la carpeta un ID de proyecto propio, `new_project_id --keep` conserva el ID y termina la nota. Una carpeta movida continúa como el mismo proyecto, y una carpeta dentro de un árbol de trabajo de git nunca se señala, porque allí una copia no se distingue de un clon; la carpeta que este ordenador abrió primero cuenta como el original. Un servidor MCP limitado a una carpeta (`OPENECRAFT_MCP_ROOT`) no nombra un original fuera de ella. Un guardado escribe un `.gitattributes` y un `.gitignore` en la carpeta si no existen: el `.gitignore` deja fuera `/journal/`, `/.cache/`, `/.session/`, `/.save/`, `.lock`, `*.tmp`, `/output/` y `/backup.oecz` (`history/` se versiona), y el controlador de fusión se aplica a `project.json`, `pages/`, `data/` y a los archivos de artículos, al diccionario y a los archivos de orden de los tipos en `library/`; el primer guardado de una carpeta de una versión anterior añade a su `.gitattributes` las líneas de los archivos de artículos, del diccionario y de los archivos de orden (`library/*/part/**/*.json merge=openecraft`, `library/*/dictionary/*.json merge=openecraft`, `library/*/*.order.json merge=openecraft`) y conserva sus demás líneas. Un `.gitignore` que ya esté en la carpeta recibe las de `/journal/` y `/backup.oecz` que le falten y conserva sus demás líneas; `.cache/` contiene un `.gitignore` propio que deja fuera todo lo que hay en ella. Un cambio que añade, cambia, renombra o elimina un elemento de biblioteca añade una línea de revisión a `history/<client>/<date>-<copy>-<session>.jsonl` (se versiona): el ID, la clave y el nuevo hash del elemento, el hash que sustituyó (`prev`; al eliminar, el nuevo hash es `null`), la hora (UTC), el autor (el ajuste `project.identity`, si no el nombre de inicio de sesión; `--author` para una llamada), la interfaz y el comando. `<copy>` es un nombre aleatorio de la copia de trabajo, guardado en el registro de este ordenador por proyecto y carpeta con el número de su última línea; el editor escribe un segmento por sesión, la línea de comandos y MCP uno por copia de trabajo, día y rama de git (`cli-<branch>`, leída en cada escritura, de modo que un servidor que sigue abierto sigue un `git switch`), de modo que las fusiones de `history/` nunca tienen conflictos. Los archivos de los elementos quedan como están. Una carpeta nueva de `save_project --path` y de `convert_project` empieza sin historial. `library_history` muestra cada elemento de biblioteca con su hash, su fecha de cambio (la hora de su última revisión con su hash actual) y su número de revisiones, o con `--kind` y `--key` las revisiones de un elemento, en el orden de su cadena (los hashes anteriores, luego el número dentro de una copia de trabajo, la hora solo entre revisiones no enlazadas de dos copias de trabajo); un elemento cuyo hash no es el de ninguna de sus revisiones se indica como cambiado fuera del historial (por una versión anterior, el controlador de fusión o a mano) hasta que su próximo cambio lo vuelve a enlazar, y `check` de una carpeta de proyecto avisa de tales elementos y de las líneas de `history/` que no se pudieron leer o proceden de una versión más reciente, que se omiten. `sync_library --source <carpeta>` sincroniza los elementos de biblioteca desde otra carpeta de proyecto o una carpeta que contenga `library/`: un elemento emparejado por ID, si no por tipo y clave, se toma cuando es más reciente en el origen (el hash del proyecto está en la cadena de revisiones del origen) o nuevo; uno que el proyecto cambió después (`older_in_source`), eliminó (`removed_in_project`) o que cambió en ambos lados (`both_changed`, `no_history` sin revisiones: las fechas de los archivos) se conserva y se lista con ambas fechas, y uno que el origen eliminó (`removed_in_source`) se conserva. `--take <kind>:<key>,…` los toma (o elimina) a pesar de su caso, `--dry_run` no cambia nada. Un elemento fijado con `pin_library_revision` se lista como `pinned` y nunca se sustituye ni se elimina, y un `--take` de él se rechaza. El guardado de una toma escribe las revisiones del elemento del origen que faltan en el historial del proyecto y luego una revisión del comando `sync_library`; un elemento emparejado por clave conserva el ID del proyecto. El punto de conexión MCP del editor también ofrece `library_history` y `sync_library` para una carpeta de proyecto. Límites: los archivos de un cambio se escriben
+  extensión crea una carpeta de proyecto. `save_project --path` con un `.oecproj` nuevo escribe un proyecto propio con un nuevo ID de proyecto. Una carpeta copiada a mano conserva el ID de su original: mientras el original siga donde este ordenador lo abrió por última vez, `open_project` y un comando ejecutado con `--project` nombran el original en `copy_of` con una nota (`copy_note`); `new_project_id` da a la carpeta un ID de proyecto propio, `new_project_id --keep` conserva el ID y termina la nota. Una carpeta movida continúa como el mismo proyecto, y una carpeta dentro de un árbol de trabajo de git nunca se señala, porque allí una copia no se distingue de un clon; la carpeta que este ordenador abrió primero cuenta como el original. Un servidor MCP limitado a una carpeta (`OPENECRAFT_MCP_ROOT`) no nombra un original fuera de ella. Un guardado escribe un `.gitattributes` y un `.gitignore` en la carpeta si no existen: el `.gitignore` deja fuera `/journal/`, `/.cache/`, `/.session/`, `/.save/`, `.lock`, `*.tmp`, `/output/` y `/backup.oecz` (`history/` se versiona), y el controlador de fusión se aplica a `project.json`, `pages/`, `data/` y a los archivos de artículos, al diccionario y a los archivos de orden de los tipos en `library/`; el primer guardado de una carpeta de una versión anterior añade a su `.gitattributes` las líneas de los archivos de artículos, del diccionario y de los archivos de orden (`library/*/part/**/*.json merge=openecraft`, `library/*/dictionary/*.json merge=openecraft`, `library/*/*.order.json merge=openecraft`) y conserva sus demás líneas. Un `.gitignore` que ya esté en la carpeta recibe las de `/journal/` y `/backup.oecz` que le falten y conserva sus demás líneas; `.cache/` contiene un `.gitignore` propio que deja fuera todo lo que hay en ella. Un cambio que añade, cambia, renombra o elimina un elemento de biblioteca añade una línea de revisión a `history/<client>/<date>-<copy>-<session>.jsonl` (se versiona): el ID, la clave y el nuevo hash del elemento, el hash que sustituyó (`prev`; al eliminar, el nuevo hash es `null`), la hora (UTC), el autor (el ajuste `project.identity`, si no el nombre de inicio de sesión; `--author` para una llamada), la interfaz y el comando. `<copy>` es un nombre aleatorio de la copia de trabajo, guardado en el registro de este ordenador por proyecto y carpeta con el número de su última línea; el editor escribe un segmento por sesión, la línea de comandos y MCP uno por copia de trabajo, día y rama de git (`cli-<branch>`, leída en cada escritura, de modo que un servidor que sigue abierto sigue un `git switch`), de modo que las fusiones de `history/` nunca tienen conflictos. Los archivos de los elementos quedan como están. Una carpeta nueva de `save_project --path` y de `convert_project` empieza sin historial. `library_history` muestra cada elemento de biblioteca con su hash, su fecha de cambio (la hora de su última revisión con su hash actual) y su número de revisiones, o con `--kind` y `--key` las revisiones de un elemento, en el orden de su cadena (los hashes anteriores, luego el número dentro de una copia de trabajo, la hora solo entre revisiones no enlazadas de dos copias de trabajo); un elemento cuyo hash no es el de ninguna de sus revisiones se indica como cambiado fuera del historial (por una versión anterior, el controlador de fusión o a mano) hasta que su próximo cambio lo vuelve a enlazar, y `check` de una carpeta de proyecto avisa de tales elementos y de las líneas de `history/` que no se pudieron leer o proceden de una versión más reciente, que se omiten. `sync_library --source <carpeta>` sincroniza los elementos de biblioteca desde otra carpeta de proyecto o una carpeta que contenga `library/`: un elemento emparejado por ID, si no por tipo y clave, se toma cuando es más reciente en el origen (el hash del proyecto está en la cadena de revisiones del origen) o nuevo; uno que el proyecto cambió después (`older_in_source`), eliminó (`removed_in_project`) o que cambió en ambos lados (`both_changed`, `no_history` sin revisiones: las fechas de los archivos) se conserva y se lista con ambas fechas, y uno que el origen eliminó (`removed_in_source`) se conserva. `--take <kind>:<key>,…` los toma (o elimina) a pesar de su caso, `--dry_run` no cambia nada. Un elemento fijado con `pin_library_revision` se lista como `pinned` y nunca se sustituye ni se elimina, y un `--take` de él se rechaza. El guardado de una toma escribe las revisiones del elemento del origen que faltan en el historial del proyecto y luego una revisión del comando `sync_library`; un elemento emparejado por clave conserva el ID del proyecto. El punto de conexión MCP del editor también ofrece `library_history` y `sync_library` para una carpeta de proyecto. `apply_library_files` lee cada archivo de biblioteca de la carpeta del proyecto y aplica los que otro programa cambió, añadió o eliminó desde que el proyecto los leyó (un editor de texto, una copia, un `git checkout`) como un solo paso de deshacer `library_files`: la respuesta lista los elementos en `applied` (`<kind>:<key>`) y en `invalid` un mensaje por cada archivo que no es un elemento de biblioteca de su carpeta o que el proyecto no puede leer, y que queda en la carpeta tal cual. El editor mira cada 2 segundos y tiene el comando *Comprobar archivos de biblioteca*; el punto de conexión MCP del editor también ofrece `apply_library_files`. Límites: los archivos de un cambio se escriben
   uno tras otro y aún sin diario entre archivos (un fallo entre medias puede dejar una
   mezcla, a diferencia de un proyecto dividido).
 - **Integridad y copias de seguridad de una carpeta de proyecto:** cada escritura anota los
@@ -303,9 +316,11 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   recibe copia. Se abre como cualquier archivo comprimido (`open_project`). Las versiones publicadas (compiladas con un ID de compilación, `OPENECRAFT_BUILD_ID`) guardan también el proyecto leído en `.cache/` (un archivo por usuario) al abrir una carpeta para editarla y al escribirla entera (`save_project` de la línea de comandos, una conversión en el sitio), para que la siguiente apertura de una carpeta sin cambios desde entonces sea más rápida. El editor lo guarda junto a su ventana, de modo que ni la apertura ni un cambio lo esperan: tras los cambios escritos en la carpeta como mucho una vez por minuto y al cerrarse, siempre el proyecto tal como lo contienen los archivos, nunca un cambio aún no escrito; también lee una carpeta junto a su ventana. La primera apertura tras un git checkout o pull, o tras cambios que el editor no guardó, solo lee los archivos cambiados desde entonces (todos los archivos salvo las páginas cuando cambió uno de los demás) y los guarda de nuevo. La apertura de un formato anterior y una herramienta que solo lee una carpeta (la gestión de proyectos, `show_file`, `find_device`, un proyecto leído de una carpeta para una comparación, una plantilla de proyecto o un subproyecto, una conversión a otro archivo) no guardan nada; una exportación trabaja sobre el proyecto abierto, cuya apertura guarda uno. Los archivos de caché de otros usuarios que no se han escrito en 30 días se eliminan. Esa carpeta se puede borrar en cualquier momento y nunca entra en un archivo comprimido ni en una copia de seguridad.
 - **Historial de una carpeta de proyecto:** `project_history` lista las operaciones
   guardadas en `history/` en el orden en que se hicieron, cada cambio con su hora (UTC),
-  cliente, sesión, interfaz, comando y operaciones (una operación pequeña entera, un
-  objeto creado, eliminado o reemplazado por su tipo y los ID que toca). `--object <id>`,
-  `--client`, `--session`, `--front_end`, `--command`, `--since` y `--until` (UTC,
+  cliente, sesión, interfaz, autor, comando y operaciones (una operación pequeña entera,
+  un objeto creado, eliminado o reemplazado por su tipo y los ID que toca). El autor es
+  el ajuste `project.identity` del editor, si no el nombre de inicio de sesión, o
+  `--author` de una ejecución; los cambios anteriores a la versión que lo guarda no lo
+  tienen. `--object <id>`, `--client`, `--session`, `--author`, `--front_end`, `--command`, `--since` y `--until` (UTC,
   `2026-12-03` o `2026-12-03T14:05`, incluido el final) lo filtran; `--limit` da los
   cambios coincidentes más recientes (200, `0` para todos), `matched` cuántos
   coincidieron. `broken` nombra los segmentos que faltan, se cambiaron después de que
@@ -452,12 +467,25 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   tiene columna: en un archivo escrito en una línea todos los problemas están en la línea
   1, y el mismo problema dos veces en una línea se nombra una vez. La comprobación de los
   archivos frente a sus esquemas y un hook de pre-commit vendrán más adelante.
+  `file_schemas` escribe un JSON Schema (borrador 2020-12) para cada tipo de archivo en una
+  carpeta (`--path`), `<kind>.schema.json`: el marco del archivo (la única clave de un
+  archivo de mapa, las claves de ID de un archivo de grupo, el sobre de un elemento de
+  biblioteca) alrededor del registro, aprendido del proyecto de demostración y de cada
+  proyecto de ejemplo; un editor comprueba y completa un archivo con él. El conjunto de
+  habilidades para agentes los guarda en `skill/schemas/`. Los valores de las filas de
+  propiedades los describen las definiciones de propiedades integradas: cada una por su ID
+  con su clave, tipo, opciones y unidad. `--project` en lugar de `--path` escribe los
+  esquemas de un proyecto, también con sus propias definiciones de propiedades, en su
+  `.cache/schemas/`, y un `.vscode/settings.json` que da a cada archivo su esquema si la
+  carpeta no tiene uno.
 
   ```bash
   openecraft-cli fmt --path plant --check
   openecraft-cli show_file --path plant/pages/12.json
   openecraft-cli find_device --path plant --tag -K1
   openecraft-cli check_files --path plant
+  openecraft-cli file_schemas --path schemas
+  openecraft-cli file_schemas --project plant
   ```
 
 - **Identificadores de los objetos nuevos.** Cada ordenador que edita un proyecto dividido
@@ -572,13 +600,15 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
   carpeta de proyecto escribe sus artículos) o un archivo de catálogo con la forma de los
   catálogos incluidos. Son errores los archivos que no contienen ningún artículo (`read`),
   nombrados o escritos de otra forma que como los escribe un proyecto (`file_name`,
-  `canonical`), una imagen o un modelo 3D dentro del archivo de artículo en lugar de al lado
-  (`beside`), un archivo de artículo en el lugar de un modelo 3D (`clash`), los archivos que no pertenecen a ningún artículo (`stray`), los artículos que
-  el servidor de artículos rechazaría (`part`) y los
-  números de artículo dados dos veces o con otras mayúsculas (`duplicate`, `number_case`);
-  falla si hay alguno, con los hallazgos en JSON en la última línea. Son avisos los valores
-  que no encajan entre sí, una corriente muy superior a la potencia dividida por la tensión
-  (`current_power`). `--check` muestra solo los hallazgos de una comprobación.
+  `canonical`), una imagen o un modelo 3D dentro del archivo de artículo en lugar de al
+  lado (`beside`), un archivo de artículo en el lugar de un modelo 3D (`clash`), una entrada de variante que no se puede leer o una ID repetida (`variant`), los
+  archivos que no pertenecen a ningún artículo (`stray`), los artículos que el servidor de
+  artículos rechazaría (`part`) y los números de artículo dados dos veces o con otras
+  mayúsculas (`duplicate`, `number_case`); falla si hay alguno, con los hallazgos en JSON
+  en la última línea. Son avisos los valores que no encajan entre sí, una corriente muy
+  superior a la potencia dividida por la tensión (`current_power`). `--check` muestra solo
+  los hallazgos de una comprobación. Una licencia ausente solo es un error con
+  `--shared true`, para artículos destinados a los artículos compartidos de OpenECraft.
 - `new_project --path` no sustituye un archivo existente salvo que se indique `overwrite`.
   `search_projects` busca en la carpeta actual salvo que se indique una base de datos o una
   carpeta.
@@ -615,7 +645,7 @@ openecraft-cli --project drawing.oec import_eplan_symbols --path relay_3D.ema --
 - **Marcas de revisión por exportación**: `export --format pdf --options "since=A"`
   marca los cambios desde la revisión A solo en este archivo, `style=Red` los dibuja con
   ese estilo de revisión del proyecto; un valor vacío (`since=`, `style=`) toma la última
-  revisión liberada o el estilo integrado. Las exportaciones PDF, SVG, HTML, DXF y DWG
+  revisión liberada o el estilo integrado. Las exportaciones PDF, SVG, PNG, HTML, DXF y DWG
   admiten ambos; sin ellos, una exportación sigue la elección del proyecto
   (`set_revision_marking`), que queda como está
   ([revisiones](features/revisions-and-review.md)).

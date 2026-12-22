@@ -908,10 +908,10 @@ fn the_wires_of_one_connection_share_a_core() {
 fn renaming_reaches_lists_of_tags_and_inactive_options() {
     let mut prj = openecraft_core::sample::demo_project();
     let (pi, tag) = prj.pages.iter().enumerate().find_map(|(i, p)| p.symbols.iter().find(|s| s.tag.starts_with("-K")).map(|s| (i, s.tag.clone()))).unwrap();
-    prj.pct_loops.push(openecraft_core::model::process::PctLoop { devices: vec![tag.clone()], ..Default::default() });
-    let subsystem = openecraft_core::model::safety::Subsystem { devices: vec![tag.clone()], channel2: vec![tag.clone()], ..Default::default() };
+    prj.pct_loops.push(openecraft_core::model::process::PctLoop { devices: vec![tag.as_str().into()], ..Default::default() });
+    let subsystem = openecraft_core::model::safety::Subsystem { devices: vec![tag.as_str().into()], channel2: vec![tag.as_str().into()], ..Default::default() };
     prj.electrical.safety.push(openecraft_core::model::safety::SafetyFunction { subsystems: vec![subsystem], ..Default::default() });
-    prj.review.requests.push(openecraft_core::model::review::ChangeRequest { id: 1, rev: 1, devices: vec![tag.clone()], ..Default::default() });
+    prj.review.requests.push(openecraft_core::model::review::ChangeRequest { id: 1, rev: 1, devices: vec![tag.as_str().into()], ..Default::default() });
     let sym = prj.pages[pi].symbols.iter().find(|s| s.tag == tag).unwrap().id;
     openecraft_core::options::define(&mut prj, "Opt", "", "").unwrap();
     openecraft_core::options::assign(&mut prj, "Opt", &[sym]).unwrap();
@@ -919,8 +919,8 @@ fn renaming_reaches_lists_of_tags_and_inactive_options() {
     rename_device(&mut prj, &tag, "-K99");
     assert_eq!(prj.pct_loops[0].devices, ["-K99"]);
     let s = &prj.electrical.safety[0].subsystems[0];
-    assert_eq!((s.devices.as_slice(), s.channel2.as_slice()), (&["-K99".to_string()][..], &["-K99".to_string()][..]));
-    assert_eq!((prj.review.requests[0].devices.as_slice(), prj.review.requests[0].rev), (&["-K99".to_string()][..], 2));
+    assert_eq!((s.devices.as_slice(), s.channel2.as_slice()), (&["-K99".into()][..], &["-K99".into()][..]));
+    assert_eq!((prj.review.requests[0].devices.as_slice(), prj.review.requests[0].rev), (&["-K99".into()][..], 2));
     openecraft_core::options::set_active(&mut prj, "Opt", true).unwrap();
     assert_eq!(prj.pages.iter().flat_map(|p| &p.symbols).find(|s| s.id == sym).map(|s| s.tag.as_str()), Some("-K99"));
 }
@@ -1145,17 +1145,20 @@ fn a_pasted_plc_point_brings_its_card_or_takes_a_free_address_on_it() {
     let mut src = Project::default();
     place(&mut src, 1, "plc_in", "-A1", "I4.0", None);
     place(&mut src, 2, "plc_in", "-A1", "I4.1", None);
-    let card = PlcCard { start_byte: 4, rack: "0".into(), slot: "1".into(), station: "ST1".into(), ..Default::default() };
+    let card = PlcCard { start_byte: 4, rack_number: "0".into(), slot: "1".into(), station: 5, ..Default::default() };
     src.plc_cards.insert("-A1".into(), card.clone());
-    src.plc.stations.push(openecraft_core::model::plc_hw::Station { name: "ST1".into(), tag: "-A0".into(), ..Default::default() });
-    src.plc.stations.push(openecraft_core::model::plc_hw::Station { name: "ST2".into(), ..Default::default() });
+    src.plc.stations.push(openecraft_core::model::plc_hw::Station { id: 5, name: "ST1".into(), tag: "-A0".into(), ..Default::default() });
+    src.plc.stations.push(openecraft_core::model::plc_hw::Station { id: 6, name: "ST2".into(), ..Default::default() });
+    src.settle_racks();
     let clip = copy_all(&src);
     assert_eq!(clip.plc_stations.len(), 1);
 
     let mut prj = Project::default();
     paste(&mut prj, 0, &clip, p(20., 40.));
-    assert_eq!(prj.plc_cards["-A1"], card);
-    assert_eq!(prj.plc.stations, clip.plc_stations);
+    // The IDs are each project's own: compared by name.
+    assert_eq!(prj.plc.card_named(&prj.plc_cards["-A1"]), src.plc.card_named(&card));
+    assert_eq!(prj.plc.by_name().stations, clip.plc_stations);
+    assert_ne!(prj.plc.stations[0].id, 0, "the station gets an ID of the target");
     assert_eq!(labels_of(&prj, "-A1"), ["I4.0", "I4.1"]);
     // The card is there now: the second insert takes its next free addresses.
     prj.plc_cards.get_mut("-A1").unwrap().description = "Local".into();
@@ -1172,9 +1175,9 @@ fn a_pasted_station_is_on_the_bus_system_of_its_name_in_the_target() {
     use openecraft_core::model::plc_hw::{BusSystem, Station};
     let mut src = Project::default();
     place(&mut src, 1, "plc_in", "-A1", "I4.0", None);
-    src.plc_cards.insert("-A1".into(), PlcCard { station: "ST1".into(), ..Default::default() });
+    src.plc_cards.insert("-A1".into(), PlcCard { station: 3, ..Default::default() });
     src.plc.networks.push(BusSystem { id: 7, name: "PN1".into(), ..Default::default() });
-    src.plc.stations.push(Station { name: "ST1".into(), bus: 7, ..Default::default() });
+    src.plc.stations.push(Station { id: 3, name: "ST1".into(), bus: 7, ..Default::default() });
     let clip = copy_all(&src);
     assert_eq!((clip.plc_stations[0].bus, clip.plc_stations[0].network_name.as_str()), (0, "PN1"), "the clip names the bus system");
 
@@ -1189,6 +1192,26 @@ fn a_pasted_station_is_on_the_bus_system_of_its_name_in_the_target() {
     paste(&mut prj, 0, &clip, p(20., 40.));
     let st = prj.plc.station("ST1").unwrap();
     assert_eq!((st.bus, st.network_name.as_str()), (0, "PN1"));
+}
+
+/// The clip names the station of a card: pasted into another project, the card is on that
+/// project's station of the name, never on the one that has the source's ID there.
+#[test]
+fn a_pasted_card_is_on_the_station_of_its_name_in_the_target() {
+    use openecraft_core::model::plc_hw::Station;
+    let mut src = Project::default();
+    place(&mut src, 1, "plc_in", "-A1", "I4.0", None);
+    src.plc_cards.insert("-A1".into(), PlcCard { station: 3, ..Default::default() });
+    src.plc.stations.push(Station { id: 3, name: "ST1".into(), ..Default::default() });
+    let clip = copy_all(&src);
+    assert_eq!((clip.plc_cards["-A1"].station, clip.plc_cards["-A1"].station_name.as_str()), (0, "ST1"), "the clip names the station");
+
+    let mut prj = Project::default();
+    prj.plc.stations.push(Station { id: 3, name: "OTHER".into(), ..Default::default() });
+    prj.plc.stations.push(Station { id: 9, name: "ST1".into(), ..Default::default() });
+    paste(&mut prj, 0, &clip, p(20., 40.));
+    assert_eq!((prj.plc_cards["-A1"].station, prj.plc_cards["-A1"].station_name.as_str()), (9, ""));
+    assert_eq!(prj.plc.stations.len(), 2, "no station comes along");
 }
 
 #[test]

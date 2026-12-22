@@ -193,6 +193,8 @@ pub struct HarnessWire {
     /// Cable tag and core, if the wire is a cable core.
     pub cable: String,
     pub core: String,
+    /// The key of its connection: its two connection points.
+    pub key: crate::netlist::ConnectionKey,
 }
 
 /// A device end of a harness with its pin assignment: (pin, wire number, other end).
@@ -237,6 +239,7 @@ pub fn wires(prj: &Project, an: &dyn Wired, tag: &str) -> Vec<HarnessWire> {
                 net: c.net.clone(),
                 cable: c.cable.clone(),
                 core: c.core.clone(),
+                key: c.key,
             }
         })
         .collect();

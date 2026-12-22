@@ -1,6 +1,6 @@
 //! Writes the table of the shipped symbol files that `symbols::shipped` includes: every
-//! folder of `library/` with a `symbol/` folder, its `symbol.order.json` and the files in it
-//! (roadmap 3.32). The files are embedded without the white space between their tokens; the
+//! folder of `library/` with a `symbol/` folder, its `symbol.order.json`, its
+//! `symbol.aliases.json` and the files in it (roadmap 3.32). The files are embedded without the white space between their tokens; the
 //! files of the folder stay one property per line.
 
 use std::fmt::Write;
@@ -55,8 +55,9 @@ fn main() {
     for folder in sorted(&root).into_iter().filter(|path| path.join("symbol").is_dir()) {
         let standard = folder.file_name().expect("folder").to_string_lossy().to_string();
         let order = folder.join("symbol.order.json");
-        let order = if order.is_file() { format!("include_str!({:?})", embedded(&root, &out, &order)) } else { "\"[]\"".to_string() };
-        writeln!(table, "    ({standard:?}, {order}, &[").unwrap();
+        let included = |file: PathBuf| if file.is_file() { format!("include_str!({:?})", embedded(&root, &out, &file)) } else { "\"[]\"".to_string() };
+        let (order, aliases) = (included(order), included(folder.join("symbol.aliases.json")));
+        writeln!(table, "    ({standard:?}, {order}, {aliases}, &[").unwrap();
         for file in sorted(&folder.join("symbol")) {
             let name = file.file_name().expect("file").to_string_lossy().to_string();
             if let Some(stem) = name.strip_suffix(".json") {

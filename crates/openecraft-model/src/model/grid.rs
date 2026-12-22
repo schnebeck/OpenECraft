@@ -67,6 +67,10 @@ pub struct Profile {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub regions: Vec<String>,
     pub rules: Requirements,
+    /// Rules beyond the fixed fields of `rules`, as rule-set checks (scope `Enclosure`
+    /// for the meter cabinets); those of the national profile run before the operator's.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub checks: Vec<super::rules::Check>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]

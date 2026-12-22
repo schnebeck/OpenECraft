@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "format": {
+      "type": "number"
+    },
+    "id": {
+      "type": "string"
+    },
+    "layout": {
+      "type": "number"
+    },
+    "name": {
+      "type": "string"
+    },
+    "standards": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "title": "manifest",
+  "type": "object"
+}

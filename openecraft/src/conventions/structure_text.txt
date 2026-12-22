@@ -1,9 +1,6 @@
 # Assignments `x.tag = …` outside tests, per file (checked by openecraft/src/conventions/tests.rs; the counts may only fall).
 # A symbol's tag is set with `SymbolInst::set_tag` (plan 2.2b PR 3); what is left are the setters themselves and the
-# holders of the next pull requests (cables, harnesses, PLC stations, fluid groups); a panel item uses `PanelItem::set_tag`.
-crates/openecraft-aml/src/aml.rs 1
-crates/openecraft-api/src/builtin/plc.rs 1
-crates/openecraft-api/src/builtin/process.rs 1
+# holders of the next pull requests (cables, harnesses); a panel item uses `PanelItem::set_tag`.
 crates/openecraft-api/src/builtin/routing.rs 1
 crates/openecraft-design/src/cabledef.rs 1
 crates/openecraft-design/src/macros.rs 1
@@ -13,9 +10,7 @@ crates/openecraft-kicad/src/kicad/board.rs 1
 crates/openecraft-model/src/identity.rs 1
 crates/openecraft-model/src/model.rs 1
 crates/openecraft-model/src/model/panel.rs 1
-crates/openecraft-model/src/structure/tag_fields.rs 8
+crates/openecraft-model/src/structure/tag_fields.rs 6
 crates/openecraft-panes/src/app/harness_ui.rs 1
 crates/openecraft-panes/src/app/preplanning_ui.rs 1
-crates/openecraft-panes/src/app/process_ui.rs 1
 openecraft/src/app/field_ui.rs 3
-openecraft/src/app/plc_ui.rs 1

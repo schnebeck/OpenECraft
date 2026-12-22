@@ -1,5 +1,6 @@
 //! HTTP routes of the project server (see `openecraft_core::collab` for the API).
 
+use crate::folders::{FolderError, Folders};
 use crate::sessions::{LockError, Sessions};
 use crate::store::Store;
 use crate::users::{Account, Users};
@@ -13,7 +14,8 @@ use axum::{Json, Router};
 use openecraft_auth::admin::{self, DirectoryEntry, DirectoryTestRequest};
 use openecraft_auth::{AccessFile, ClientIp, Directory, SignInError, Throttle};
 use openecraft_core::collab::{
-    changes, copy_of, merge, save_plan, valid_name, with_tied, Access, CopyRequest, CopySource, CreateRequest, CurrentAccount, Grant, Lock, LockRequest, LoginRequest, LoginResponse,
+    changes, copy_of, merge, save_plan, valid_name, with_tied, Access, CopyRequest, CopySource, CreateRequest, CurrentAccount, FolderList, FolderRename, FolderRequest, Grant, Lock, LockRequest,
+    LoginRequest, LoginResponse, ProjectMove,
     InspectionSheet, InspectionUpdate, OpenRequest, Opened, Owned, Policy, ProjectAccess, ProjectProperties, ProjectRight, ProjectRole, ProjectSummary, ProjectUser, PropertiesUpdate, Right, SaveRequest, ServerInfo, Session, SessionList, Settings, Snapshot, Status, Subject,
     Target, UserUpdate, API_PREFIX, SERVER,
 };
@@ -134,6 +136,15 @@ impl Caller {
             Ok(())
         } else {
             Err(AppError::new(StatusCode::FORBIDDEN, format!("you lack the right '{}' on project '{project}'", right.name())))
+        }
+    }
+
+    /// The folders are shared by all users: who may create projects anywhere sorts them.
+    fn organize(&self) -> Result<()> {
+        if self.may(SERVER, ProjectRight::Create) {
+            Ok(())
+        } else {
+            Err(AppError::new(StatusCode::FORBIDDEN, format!("you lack the right '{}' on the whole server to change the folders", ProjectRight::Create.name())))
         }
     }
 
@@ -266,6 +277,10 @@ pub fn router(state: AppState) -> Router {
         .route(&format!("{project}/copy"), post(copy))
         .route(&format!("{project}/inspection"), get(inspection).put(save_inspection))
         .route(&format!("{project}/inspection.xlsx"), get(inspection_xlsx))
+        .route(&format!("{project}/folder"), put(move_project))
+        .route(&format!("{API_PREFIX}/folders"), get(folders).post(create_folder))
+        .route(&format!("{API_PREFIX}/folders/rename"), post(rename_folder))
+        .route(&format!("{API_PREFIX}/folders/delete"), post(delete_folder))
         .route(&format!("{API_PREFIX}/login"), post(login).layer(DefaultBodyLimit::max(SMALL_BODY)))
         .route(&format!("{API_PREFIX}/logout"), post(logout))
         .route(&format!("{API_PREFIX}/session"), get(current_account))
@@ -467,9 +482,70 @@ async fn list(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<
             rights: caller.rights(name).into_iter().collect(),
             meta: e.meta.clone(),
             copied_from: e.copied_from.clone(),
+            folder: server.store.folders().of(name).to_string(),
         })
         .collect();
     Ok(Json(list))
+}
+
+fn folder_error(e: FolderError) -> AppError {
+    let status = match e {
+        FolderError::Invalid(_) | FolderError::IntoItself(_) => StatusCode::BAD_REQUEST,
+        FolderError::NotFound(_) => StatusCode::NOT_FOUND,
+        FolderError::Exists(_) | FolderError::NotEmpty(..) => StatusCode::CONFLICT,
+    };
+    AppError::new(status, e.to_string())
+}
+
+impl Server {
+    /// Changes the folders and answers with all of them; nothing changes if `change` refuses
+    /// or their file cannot be written.
+    fn change_folders(&mut self, change: impl FnOnce(&mut Folders) -> std::result::Result<(), FolderError>) -> Result<Json<FolderList>> {
+        let mut folders = self.store.folders().clone();
+        change(&mut folders).map_err(folder_error)?;
+        self.store.set_folders(folders)?;
+        Ok(Json(FolderList { folders: self.store.folders().list() }))
+    }
+}
+
+/// The folders, for everybody who may call the server: the projects in them are listed only
+/// to those who may view them.
+async fn folders(State(state): State<AppState>, headers: HeaderMap) -> Result<Json<FolderList>> {
+    let (server, _) = server(&state, &headers)?;
+    Ok(Json(FolderList { folders: server.store.folders().list() }))
+}
+
+async fn create_folder(State(state): State<AppState>, headers: HeaderMap, Json(req): Json<FolderRequest>) -> Result<Json<FolderList>> {
+    let (mut server, caller) = server(&state, &headers)?;
+    caller.organize()?;
+    let list = server.change_folders(|f| f.create(&req.path))?;
+    log::info!("{} created folder {}", caller.user.as_deref().unwrap_or("token"), req.path);
+    Ok(list)
+}
+
+async fn rename_folder(State(state): State<AppState>, headers: HeaderMap, Json(req): Json<FolderRename>) -> Result<Json<FolderList>> {
+    let (mut server, caller) = server(&state, &headers)?;
+    caller.organize()?;
+    let list = server.change_folders(|f| f.rename(&req.from, &req.to))?;
+    log::info!("{} renamed folder {} to {}", caller.user.as_deref().unwrap_or("token"), req.from, req.to);
+    Ok(list)
+}
+
+async fn delete_folder(State(state): State<AppState>, headers: HeaderMap, Json(req): Json<FolderRequest>) -> Result<Json<FolderList>> {
+    let (mut server, caller) = server(&state, &headers)?;
+    caller.organize()?;
+    let list = server.change_folders(|f| f.delete(&req.path))?;
+    log::info!("{} deleted folder {}", caller.user.as_deref().unwrap_or("token"), req.path);
+    Ok(list)
+}
+
+/// Moves a project to a folder: who may edit its project data may give it its place.
+async fn move_project(State(state): State<AppState>, headers: HeaderMap, Path(name): Path<String>, Json(req): Json<ProjectMove>) -> Result<Json<FolderList>> {
+    let (mut server, caller) = server(&state, &headers)?;
+    let name = canonical(&server, name);
+    caller.need(&name, ProjectRight::EditProject)?;
+    server.exists(&name)?;
+    server.change_folders(|f| f.place(&name, &req.folder))
 }
 
 async fn create(State(state): State<AppState>, headers: HeaderMap, Json(body): Json<serde_json::Value>) -> Result<(StatusCode, Json<Opened>)> {
@@ -586,6 +662,13 @@ async fn copy(State(state): State<AppState>, headers: HeaderMap, Path(name): Pat
     let from = CopySource { name: name.clone(), revision: entry.revision };
     let project = copy_of(&entry.project, req.info, req.records);
     let opened = server.create(&mut caller, &headers, &req.name, &user, project, Some(from))?;
+    // The copy lies beside its original.
+    let folder = server.store.folders().of(&name).to_string();
+    if !folder.is_empty() {
+        if let Err(e) = server.change_folders(|f| f.place(&req.name, &folder)) {
+            log::warn!("the copy {} stays at the top level: {}", req.name, e.message);
+        }
+    }
     log::info!("{user} copied {name} to {}", req.name);
     Ok((StatusCode::CREATED, Json(opened)))
 }

@@ -125,8 +125,8 @@ fn set_title(set: &str) -> String {
     }
 }
 
-/// The symbols the search finds: first a node per user library (its symbols have no item
-/// number yet), then the built-in symbols as the tree of their numbers (trade, area, category),
+/// The symbols the search finds: first a node per user library (its symbols with the item
+/// numbers they keep, found by them too), then the built-in symbols as the tree of their numbers (trade, area, category),
 /// below a node per symbol set when more than one set has symbols to show. A search finds a
 /// symbol by its texts, the titles of the nodes it lies in (trade, area, category, symbol set),
 /// the title of its symbol category (with the standard it names) and its number (`1.10.20`).
@@ -137,14 +137,18 @@ pub fn symbol_tree(prj: &Project, db: &PartsDb, center: &InsertCenter) -> Vec<Ca
     let searching = !center.query.trim().is_empty();
     let mut out = Vec::new();
     let user = listed_user_symbols(prj, db);
+    // The item numbers the project's symbols keep.
+    let numbers: std::collections::HashMap<&str, ItemNumber> = prj.symbols.iter().filter(|u| !u.number.is_empty()).filter_map(|u| Some((u.key.as_str(), openecraft_core::item_numbers::parse_stored("symbol", &u.number).ok()?))).collect();
     let mut libraries: Vec<&str> = user.iter().map(|d| d.library).collect();
     libraries.dedup();
     for lib in libraries {
         let title = format!("{}: {lib}", Category::User.title());
         let items: Vec<(Option<ItemNumber>, Entry)> = user
             .iter()
-            .filter(|d| d.library == lib && (!searching || center.matches(&[d.name, tr(d.name), d.letter, &title])))
-            .map(|d| (None, Entry::Symbol(d.key.to_string())))
+            .filter(|d| d.library == lib)
+            .map(|d| (d, numbers.get(d.key).cloned()))
+            .filter(|(d, number)| !searching || center.matches_entry(&[d.name, tr(d.name), d.letter, &title], number.as_ref()))
+            .map(|(d, number)| (number, Entry::Symbol(d.key.to_string())))
             .collect();
         if !items.is_empty() {
             let initially_open = items.len() <= item_schemes::LARGE_NODE;

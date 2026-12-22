@@ -46,13 +46,29 @@ pub fn csv_escape(s: &str) -> String {
     }
 }
 
+/// A list of part numbers in one cell: separated by commas, by ` | ` when a number has a comma
+/// (`PXC.UT2,5-BU`; one such number alone is followed by ` |`).
+fn numbers_to_text(numbers: &[String]) -> String {
+    match numbers {
+        [one] if one.contains(',') => format!("{one} |"),
+        _ if numbers.iter().any(|n| n.contains(',')) => numbers.join(" | "),
+        _ => numbers.join(","),
+    }
+}
+
+/// The part numbers of a cell [`numbers_to_text`] wrote.
+fn numbers_from_text(text: &str) -> Vec<String> {
+    let separator = if text.contains('|') { '|' } else { ',' };
+    text.split(separator).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
+}
+
 pub fn to_csv(parts: &[Part]) -> String {
     let mut out = CSV_FIELDS.join(";");
     for key in crate::MOUNTING_KEYS {
         out.push(';');
         out.push_str(key);
     }
-    out.push_str(";Components;Accessory;Accessory mounting;Fits;Links");
+    out.push_str(";Components;Accessory;Accessory mounting;Fits;Links;Required accessories;Variant of;Variant");
     out.push('\n');
     for p in parts {
         let functions = p
@@ -96,14 +112,14 @@ pub fn to_csv(parts: &[Part]) -> String {
             p.weight.to_string(),
             p.mounting.clone(),
             functions,
-            p.accessories.join(","),
+            numbers_to_text(&p.accessories),
             points_to_text(&p.connection_points),
             p.catalog.clone(),
             format!("{:?}", p.lifecycle),
             p.successor.clone(),
         ];
         let typed = crate::MOUNTING_KEYS.iter().map(|k| p.mounting_data.get(k).unwrap_or_default());
-        let components = [crate::components_to_text(&p.components), if p.accessory { "yes".into() } else { String::new() }, if p.accessory_mount.is_auto() { String::new() } else { p.accessory_mount.key().into() }, p.fits.join(","), crate::links_to_text(&p.links, " | ")];
+        let components = [crate::components_to_text(&p.components), if p.accessory { "yes".into() } else { String::new() }, if p.accessory_mount.is_auto() { String::new() } else { p.accessory_mount.key().into() }, numbers_to_text(&p.fits), crate::links_to_text(&p.links, " | "), numbers_to_text(&p.required_accessories), p.variant_of.clone(), p.variant.clone()];
         out.push_str(&row.into_iter().chain(typed).chain(components).map(|c| csv_escape(&c)).collect::<Vec<_>>().join(";"));
         out.push('\n');
     }
@@ -164,6 +180,7 @@ pub fn from_csv(text: &str) -> Result<Vec<Part>, String> {
     let components_col = col("Components");
     let accessory_cols = [col("Accessory"), col("Accessory mounting"), col("Fits")];
     let links_col = col("Links");
+    let variant_cols = [col("Required accessories"), col("Variant of"), col("Variant")];
     let mut parts = Vec::new();
     for r in data {
         let get = |i: usize| idx[i].and_then(|c| r.get(c)).map(|s| s.trim().to_string()).unwrap_or_default();
@@ -216,7 +233,7 @@ pub fn from_csv(text: &str) -> Result<Vec<Part>, String> {
             weight: num(25),
             mounting: get(26),
             functions,
-            accessories: get(28).split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
+            accessories: numbers_from_text(&get(28)),
             // 2D / 3D models are only exchanged as JSON.
             model_2d: None,
             model_3d: None,
@@ -239,7 +256,21 @@ pub fn from_csv(text: &str) -> Result<Vec<Part>, String> {
                     part.add_link(l);
                 }
             }
-            part.fits = fits.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+            part.fits = numbers_from_text(fits);
+            let [required, base, variant] = variant_cols.map(|c| c.and_then(|c| r.get(c)).map(|s| s.trim()).unwrap_or_default());
+            part.variant_of = base.to_string();
+            part.variant = if base.is_empty() { String::new() } else { variant.to_string() };
+            // A required accessory is an accessory too; a variant with no accessories of its own
+            // takes them from its base, which has to list them.
+            let inherits = part.inherits() && part.accessories.is_empty();
+            for n in numbers_from_text(required) {
+                if !inherits && !part.accessories.contains(&n) {
+                    part.accessories.push(n.clone());
+                }
+                if !part.required_accessories.contains(&n) {
+                    part.required_accessories.push(n);
+                }
+            }
             for (key, c) in &typed {
                 let v = r.get(*c).map(|s| s.trim()).unwrap_or_default();
                 if !v.is_empty() && !part.mounting_data.set(key, v) {

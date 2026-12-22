@@ -165,7 +165,6 @@ Edit catalogs	カタログの編集
 Edit directory {}	ディレクトリ {} を編集
 Edit group {}	グループ {} を編集
 Edit part {}	部品 {} を編集
-Edit parts	部品の編集
 Edit user {}	ユーザー {} の編集
 Electrical engineering - special items	電気工学 - 特殊品
 Electrically-operated mechanical devices	電気操作式機械装置
@@ -200,7 +199,6 @@ Field distribution device	フィールド分配器
 Files and history ({} files)	ファイルと履歴 ({} 個のファイル)
 Files larger than {} MB are not stored: {}	{} MB を超えるファイルは保存されません: {}
 Filter fan	フィルターファン
-Filter projects…	プロジェクトをフィルター…
 Filter sessions…	セッションをフィルター…
 Filters	フィルター
 Fixed displacement pumps	定容量ポンプ
@@ -313,7 +311,6 @@ No grants: the roles of the users apply	付与なし: ユーザーのロール�
 No grants: users have the rights of their role	付与なし: ユーザーにはそのロールの権限があります
 No groups	グループがありません
 No open sessions	開いているセッションはありません
-No projects found	プロジェクトが見つかりません
 No settings file for the level {}	レベル {} の設定ファイルがありません
 No users	ユーザーがいません
 Nobody works on a project	プロジェクトで作業しているユーザーはいません
@@ -433,6 +430,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	パスワードの再入力
 Replace the roles and grants with those of the file?	ロールと付与をファイルの内容で置き換えますか?
 Replaced by {}	{} に置き換え済み
+Required accessories: {}	必須付属品: {}
 Resistors	抵抗器
 Restore from a file	ファイルから復元
 Return flushing filters, all-autom.	全自動逆洗フィルター
@@ -669,7 +667,6 @@ you	あなた
 {} has no checksum in SHA256SUMS	SHA256SUMS に {} のチェックサムがありません
 {} parts in {} catalogs, revision {}	部品 {} 個 (カタログ {} 個)、リビジョン {}
 {} parts, {} catalogs, {}	部品 {} 個、カタログ {} 個、{}
-{} projects	{} 件のプロジェクト
 {} – save to upload it	{} – 保存するとアップロードされます
 {}: a logo has at most 512 kB	{}：ロゴは 512 kB までです
 {}: the catalog is no longer open	{}：カタログはもう開かれていません

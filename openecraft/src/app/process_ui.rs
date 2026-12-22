@@ -53,7 +53,7 @@ impl App {
             ui.add(egui::DragValue::new(&mut l).speed(0.05).range(0.0..=1000.0).clamp_existing_to_range(false).suffix(" m"));
             ui.end_row();
             ui.label(tr("Part"));
-            ui.add(egui::TextEdit::singleline(&mut cfg.part).desired_width(110.0)).on_hover_text(tr("Hose / tube / pipe, sold by the metre"));
+            ui.add(openecraft_ui::ui_kit::text_field(ui, &mut cfg.part, 110.0)).on_hover_text(tr("Hose / tube / pipe, sold by the metre"));
             ui.end_row();
             ui.label(tr("Fitting at the start"));
             ui.add(egui::TextEdit::singleline(&mut cfg.fitting_a).hint_text("QS-1/8-8").desired_width(110.0));

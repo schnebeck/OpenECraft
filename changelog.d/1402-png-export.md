@@ -1,0 +1,1 @@
+- **Pages as pictures:** *File › Export* and the command line write a page as a PNG file (`png`) or the chosen pages as a ZIP archive with a file per page named after it (`png_zip`), 100 to 10000 pixels wide, in colour, grey or black and white.

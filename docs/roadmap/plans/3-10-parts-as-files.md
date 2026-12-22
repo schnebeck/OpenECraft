@@ -67,8 +67,8 @@ the files beside the part (5), the licence (7), the two severities (8), imports 
 
 1. The part rows of a device stay inside the device record and name parts by number. The part data is in the part
    files of this plan: a folder with one file per part.
-2. A part variant is stored as `variant_of` plus the fields that differ, in its own part file, and resolved on read
-   (2.22 PR 5 adds the field). A part file therefore holds the part as stored, never resolved.
+2. The variants of a part are in the part file of the part, each with only the fields that differ, and whole parts in
+   memory (2.22, decision 8). First built as `variant_of` in a part file of its own, which is still read.
 
 3. **One part file shape everywhere.** A part file is the library file of a part as a project folder writes it
    (`library/general/part/<prefix>/<rest>.json`: the envelope of `kind` `part` with the `Part` as its `item`, written
@@ -97,7 +97,9 @@ the files beside the part (5), the licence (7), the two severities (8), imports 
    `catalogs/<id>/` and writes the `include_str!` table into `OUT_DIR`. `bundled::load`, `ids` and `all` keep their
    signatures. No new dependency; the web build embeds the same text as today.
 7. **The licence of a catalog** is set once in `catalog.json` and given to every part on load, as `catalog` is today.
-   A part file may state its own.
+   A part file may state its own. Only the shared parts of OpenECraft need one (owner, 2026-12-21): the bundled
+   catalogs and what is offered to them, that is the CI test, a parts server with the setting `shared_parts` and
+   `check_parts --shared true`. A server of one's own, an import, a user's folder and the editor need none.
 8. **The gate is one function over a parts folder.** `openecraft_core::store::parts_folder::check(fs, dir)` reads
    every file and reports, per file:
    - errors (a part is refused where the route can refuse): the file does not read as a part (`read`), its name is
@@ -138,11 +140,12 @@ the files beside the part (5), the licence (7), the two severities (8), imports 
     - The search index (today in memory, #754) is built from the part files and can always be rebuilt from them.
     - The SQLite and JSON backends no longer hold parts and catalogs. They keep what is no part data: accounts and
       roles, history, favorites, libraries, submissions, notes and the revision counter.
-    - A part's attachments are files beside it (decision 5). The file store keeps the files of older versions that
-      the history refers to, and no longer the current ones.
+    - A part's attachments are files beside it (decision 5). The database keeps the current ones too, besides those
+      of older versions that the history refers to (owner, 2026-12-21), and serves them by their id: a file removed
+      beside its part is not lost, one replaced there becomes the current version and the old one stays in the history.
     - A change writes the part file first (temporary file, then rename) and its history entry after. A part file
-      changed outside the server (an edit, a `git pull`) is found when the index is refreshed and gets a history
-      entry naming no user.
+      changed outside the server (an edit, a `git pull`) is found at start and by a look at an interval set by
+      `parts_check_interval` (owner, 2026-12-21; 0: only at start), and gets a history entry naming no user.
     - Export and import are a zip of the parts folders, or a folder through the server's command line.
     - An existing server's database is migrated once, on start: its parts and catalogs are written out as parts
       folders, then removed from the database, which keeps the rest.
@@ -159,6 +162,7 @@ the files beside the part (5), the licence (7), the two severities (8), imports 
 | 6 | **Parts server on parts folders.** Decision 12 for a new server: parts and catalogs in parts folders, the index built from them, the backends keeping the rest, attachments beside the part, changes outside the server found on refresh, export and import of parts folders, the gate's file checks on approval and import. | A new server installs the bundled catalogs as folders; a search returns the hits of today's search; deleting the index rebuilds it; a part file edited on disk gets a history entry; a suggestion with a missing file is refused |
 | 7 | **Migration of an existing server.** Decision 12: on start, a database of SQLite or JSON with parts writes them and their catalogs and current attachments out as parts folders and removes them from it; the history keeps its files. | A database of today's tests migrates with every part, catalog, attachment and history entry; a second start does nothing; a failed write leaves the database unchanged |
 | 8 | **#756.** Drop the Siemens-only series guess (`portal::series`) and list the pseudo attributes of the portal filters in F13.12's row, to be redone as properties. | Series of the remaining rules |
+| 9 | **Changes outside the server on a timer; a licence only for the shared parts.** Decisions 7 and 12 as the owner decided on 2026-12-21. | A part changed, added and removed while the server runs; a file replaced beside a part; a file cut short; the server's own writes are no change; a server with and without `shared_parts` |
 
 Each PR has its texts in the four languages and, where possible, the 16 further ones, a changelog fragment and the
 documentation it changes (storage.md, `docs/features/parts.md` and its translations, `docs/command-line.md`).

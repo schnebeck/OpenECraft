@@ -50,7 +50,7 @@ fn machine() -> Kit {
     }
     let sub = |name: &str, devices: &[&str], operations: f32| Subsystem {
         name: name.into(),
-        devices: devices.iter().map(|d| d.to_string()).collect(),
+        devices: devices.iter().map(|d| (*d).into()).collect(),
         channel2: Vec::new(),
         category: Category::Three,
         dc: 90.0,

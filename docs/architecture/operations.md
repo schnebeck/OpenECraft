@@ -96,6 +96,13 @@ runs on the history instead:
   session log), other properties can.
 - **A takeover** changes nothing: the new host reads the same history and journal.
 
+Built so far (3.15 PR 3a): the stack and the check, read by replaying the history and the journal on opening a folder
+(`journal_history::past`, `Engine::resume`). An undo line marks no group: it takes back the newest groups of its
+client up to its number of ops, as the session did. The stack keeps the undo limit of the session; only the history of
+the newest days is read, back to the day by which the client has twice that many lines, and the check reads those lines
+into `Writers` instead of the index of the open cache. The lines of a session that runs now (another window of the same
+computer) count as another client's. Merge barriers follow in PR 3b.
+
 ## Allocation
 
 Resolves [AG-13](coverage.md#ag-13-numbering-and-allocation).

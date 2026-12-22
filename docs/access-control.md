@@ -308,6 +308,38 @@ right of the whole server.
 Server-wide rights (`administer`, and `read` on the parts server) only come from
 grants on `*`. The server token (`--token`) keeps full access.
 
+## Rights per operation
+
+The editor, the command line and MCP check every change against the rights of the user on the open project, not only
+the server's routes: a change of a page needs *Edit pages*, a change of the project data *Edit project data*. Five
+rights per function guard the commands of their area: *Edit the library* (`edit_library`: symbols, macros, schemes,
+title blocks), *Edit parts* (`edit_parts`), *Generate* (`generate`: report definitions, generated pages), *Release*
+(`release`: protection, revision marking, page locks, approval workflow) and *Export* (`export`). Viewers and reviewers have *Export*, editors all but
+*Release*, project managers and administrators all. A refused change leaves the project as it was and says which right
+is missing (error kind `refused`). A project opened from a file keeps every right; the command line and MCP take the
+rights of a role with `--as-role viewer` (it never adds rights).
+
+Everything that leaves the project needs *Export*: exports, prints, previews, reports written to a file, share links,
+copies and templates of the project, files put into the vault and libraries published on the parts server, in the
+editor, on the command line and in MCP alike. The editor greys out the commands whose right is missing and names the
+right in their tooltip.
+
+The command line and MCP open a shared project with the rights the project server grants on it:
+
+```bash
+openecraft-cli --project-server http://127.0.0.1:8091 --project-token <token> --project "Plant 1" list_pages
+```
+
+`OPENECRAFT_PROJECT_SERVER` and `OPENECRAFT_PROJECT_TOKEN` name the server and the token too, also for the MCP tool
+`open_shared_project`. `--as-role` only takes away from what the server grants. Changes are not sent back to the server:
+a command that changes the shared project fails, and `save_project` with a path writes a copy.
+
+These checks tell the user early; the project server is what refuses. It checks the rights on the project (view, review,
+edit pages, edit project data) with every request, whatever the client does. It does not know the rights per function:
+they follow from the rights on the project (who manages its access has all, who edits its pages or data those of an
+editor, everybody else *Export*). Nor can it prevent what somebody makes of a project they may view: an export, a print
+or a copy comes from the copy on their computer.
+
 ## The settings file
 
 `access.json` in the project server's data directory, `<data>.access.json` next to the

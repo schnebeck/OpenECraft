@@ -144,3 +144,90 @@ fn names_that_differ_in_blanks_have_their_own_numbers() {
     assert_ne!(macro_number("Motors", "Motor"), macro_number("Motors", "Motor "));
     assert_eq!(macro_number("Motors", "Motor ").unwrap().segments(), ["Motors", "Motor "]);
 }
+
+/// A project with a symbol of two connection points and a definition placed on it.
+fn numbered_project() -> Project {
+    use crate::model::functions::FunctionDef;
+    use crate::symlib::{UserPin, UserSymbol};
+    let mut prj = Project::default();
+    prj.symbols.push(UserSymbol { key: "user:relay".into(), name: "Relay".into(), pins: vec![UserPin::default(); 2], ..Default::default() });
+    prj.symbols.push(UserSymbol { key: "user:lamp".into(), name: "Lamp".into(), pins: vec![UserPin::default(); 2], ..Default::default() });
+    prj.property_db.functions.push(FunctionDef { key: "fn.own".into(), name: "Own".into(), symbol: "user:relay".into(), ..Default::default() });
+    prj
+}
+
+#[test]
+fn stored_numbers_are_read_with_the_points_of_their_items() {
+    let mut prj = numbered_project();
+    assert!(stored(&prj).is_empty(), "no item keeps a number");
+    prj.symbols[0].number = "1.10.10.10.2.10.1.A".into();
+    prj.property_db.functions[0].number = "1.10.10.10.2.990".into();
+    let found = stored(&prj);
+    assert_eq!(found.iter().map(|s| (s.kind, s.key.as_str(), s.points)).collect::<Vec<_>>(), [("symbol", "user:relay", Some(2)), ("function_definition", "fn.own", Some(2))]);
+    assert!(problems(&found).is_empty(), "{:?}", problems(&found));
+    // Designations of its own count instead of those of its symbol.
+    prj.property_db.functions[0].pins = "A1 A2 13 14".into();
+    assert_eq!(item(&prj, "function_definition", "fn.own").unwrap().points, Some(4));
+    assert!(item(&prj, "symbol", "user:none").is_none() && item(&prj, "part", "user:relay").is_none());
+}
+
+#[test]
+fn a_number_is_parsed_by_the_scheme_of_its_kind() {
+    assert_eq!(parse_stored("symbol", " 1. 10.10.10.2.10.1.A").unwrap().to_string(), "1.10.10.10.2.10.1.A");
+    assert!(parse_stored("symbol", "1.10..10").is_err());
+    let short = parse_stored("function_definition", "1.10.10").unwrap_err();
+    assert!(short.contains("3 segments") && short.contains("has 6"), "{short}");
+    assert!(parse_stored("rocket", "1").is_err());
+}
+
+#[test]
+fn problems_name_misfits_twins_built_in_numbers_and_points() {
+    let mut prj = numbered_project();
+    prj.symbols[0].number = "1.10.10.10.3.10.1.A".into();
+    prj.symbols[1].number = "1.10.10.10.3.10.1.A".into();
+    prj.property_db.functions[0].number = "1.10.20.10.2.0".into();
+    let mut messages: Vec<String> = problems(&stored(&prj)).iter().map(|i| i.message()).collect();
+    messages.sort();
+    assert_eq!(
+        messages,
+        [
+            "Function definition fn.own has the item number 1.10.20.10.2.0 of the built-in definition fn.no",
+            "Item number 1.10.10.10.3.10.1.A of symbol user:lamp names 3 connection points, the symbol has 2",
+            "Item number 1.10.10.10.3.10.1.A of symbol user:relay names 3 connection points, the symbol has 2",
+            "Symbols user:relay and user:lamp have the same item number 1.10.10.10.3.10.1.A",
+        ]
+    );
+    // A number edited by hand to fewer segments, and `n` for any number of points.
+    prj.symbols[0].number = "1.10".into();
+    prj.symbols[1].number = "1.10.10.10.n.10.1.A".into();
+    prj.property_db.functions[0].number = "1.10.10.10.2.990".into();
+    let messages: Vec<String> = problems(&stored(&prj)).iter().map(|i| i.message()).collect();
+    assert_eq!(messages, ["Item number 1.10 of symbol user:relay does not fit the numbering scheme of symbols"]);
+}
+
+/// 0.1.7 would drop the numbers on a save, so it must refuse a project that holds one; a
+/// project without one stays readable for it and is written as before.
+#[test]
+fn a_stored_number_raises_the_file_format_and_survives_a_save() {
+    use crate::model::NEWEST_FORMAT;
+    let plain = numbered_project();
+    assert!(plain.file_format() < NEWEST_FORMAT);
+    assert!(!serde_json::to_string(&plain.symbols).unwrap().contains("\"number\""));
+    let mut symbol = numbered_project();
+    symbol.symbols[0].number = "1.10.10.10.2.10.1.A".into();
+    let mut definition = numbered_project();
+    definition.property_db.functions[0].number = "1.10.10.10.2.990".into();
+    for prj in [symbol, definition] {
+        assert_eq!(prj.file_format(), NEWEST_FORMAT);
+        let read = Project::from_json(&prj.to_json()).unwrap();
+        assert_eq!(stored(&read), stored(&prj));
+        assert_eq!(read.file_format(), NEWEST_FORMAT);
+    }
+}
+
+#[test]
+fn a_derived_definition_leaves_the_number_to_its_base() {
+    let mut prj = numbered_project();
+    prj.property_db.functions[0].number = "1.10.10.10.2.990".into();
+    assert_eq!(functions::derive(&prj, &prj.property_db.functions[0]).number, "");
+}

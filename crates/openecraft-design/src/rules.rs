@@ -315,9 +315,14 @@ pub struct CheckResult {
 
 /// Verifies the project against the active rule sets.
 pub fn verify(prj: &Project, conns: &[Connection]) -> Vec<CheckResult> {
+    verify_sets(prj, conns, &active(prj))
+}
+
+/// Verifies the project against `sets`, whether active or not.
+pub fn verify_sets(prj: &Project, conns: &[Connection], sets: &[RuleSet]) -> Vec<CheckResult> {
     let mut cache: BTreeMap<u8, Vec<Item>> = BTreeMap::new();
     let mut out = Vec::new();
-    for set in active(prj) {
+    for set in sets {
         for check in &set.checks {
             let items = cache.entry(check.scope as u8).or_insert_with(|| items(prj, conns, check.scope));
             let applies: Vec<&Item> = items.iter().filter(|it| check.when.iter().all(|c| c.holds(it))).collect();
@@ -356,7 +361,14 @@ fn cross_section_problems(prj: &Project, nl: &Netlist, conns: &[Connection], l: 
 /// Check messages of the rule sets.
 pub fn problems(prj: &Project, nl: &Netlist, conns: &[Connection]) -> Vec<Issue> {
     let mut out = cross_section_problems(prj, nl, conns, &limits(prj));
-    for r in verify(prj, conns) {
+    out.extend(issues(&verify(prj, conns)));
+    out
+}
+
+/// A message for every item that fails a check.
+pub fn issues(results: &[CheckResult]) -> Vec<Issue> {
+    let mut out = Vec::new();
+    for r in results {
         for it in &r.failed {
             out.push(crate::issue!(r.check.level.severity(), it.target.filter(|t| t.1 != 0), "{}: {} ({})", it.label, r.check.message, r.set));
         }

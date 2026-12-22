@@ -280,7 +280,7 @@ fn a_part_changed_on_disk_before_it_is_used_is_read_as_it_is_now() {
     let (_, fs, dir) = indexed();
     let db = open(&fs, &dir);
     let changed = [Part { description: "Changed elsewhere".into(), ..part("ACME.K03") }];
-    parts_folder::update(&*fs, &dir, &changed, &changed, &[]).unwrap();
+    parts_folder::update(&*fs, &dir, &changed, &changed, &[], &|_| String::new()).unwrap();
     assert_eq!(db.summaries()[3].description, "Contactor", "the summary of the opening");
     assert_eq!(db.get("ACME.K03").unwrap().description, "Changed elsewhere");
     assert_eq!(open(&fs, &dir).summaries()[3].description, "Changed elsewhere", "opened again, the index has it too");
@@ -299,7 +299,7 @@ fn a_save_reads_and_writes_only_the_parts_that_changed() {
     db.get_mut("ACME.K07").unwrap().description = "Changed".into();
     db.retain(|p| p.number != "ACME.K08");
     parts.writer(&db).unwrap().run(&db).unwrap();
-    assert_eq!(memory.reads() - reads, 2, "the part file of K07, read for the edit and to compare on writing");
+    assert_eq!(memory.reads() - reads, 4, "the part files of K07 and K08, read for the edit, for the variants they may hold and to compare on writing");
     assert!(!fs.exists(&dir.join("parts/ACME/K08.json")));
     let written: Vec<&str> = db.numbers().filter(|n| stamp(&n[5..]) != before[*n]).collect();
     assert_eq!(written, ["ACME.K07"]);
@@ -376,4 +376,38 @@ fn opening_a_large_parts_folder() {
         let used = db.get(&number).map(|p| p.functions.len());
         println!("{run} open ({}): {} parts in {opened} ms; one part used in {} us ({used:?})", if whole { "whole" } else { "on demand" }, db.len(), start.elapsed().as_micros());
     }
+}
+
+#[test]
+fn a_variant_edited_or_following_its_base_is_kept_in_the_file_of_the_base() {
+    let fs: Fs = MemoryFs::shared();
+    let dir = PathBuf::from("/parts/v");
+    fs.create_dir_all(&dir.join("parts")).unwrap();
+    let base = Part { weight: 2.0, ..part("ACME.K1") };
+    let variant = Part { number: "OTHER.9".into(), variant_of: "ACME.K1".into(), variant: "2".into(), voltage: "230 V".into(), weight: 0.0, ..base.clone() };
+    let mut db = migrate(&fs, &dir, &PartsDb::new(vec![base, variant])).unwrap();
+    let write = |db: &PartsDb, base: &PartsDb| Write { fs: fs.clone(), dir: dir.clone(), base: base.clone(), told: Told::default() }.run(db).unwrap();
+    let saved = db.clone();
+    db.change("ACME.K1", |p| {
+        p.price = 9.0;
+        p.weight = 3.0;
+    });
+    assert_eq!((db.get("OTHER.9").unwrap().price, db.get("OTHER.9").unwrap().weight), (9.0, 0.0));
+    write(&db, &saved);
+    let back = open(&fs, &dir);
+    assert_eq!(back, db);
+    // The variant gets another number: the entry of the old one goes from the file.
+    let saved = db.clone();
+    db.get_mut("OTHER.9").unwrap().number = "OTHER.10".into();
+    db.sort();
+    write(&db, &saved);
+    assert_eq!(open(&fs, &dir).iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["ACME.K1", "OTHER.10"]);
+    assert!(!fs.exists(&dir.join("parts/OTHER")) || fs.list(&dir.join("parts/OTHER")).unwrap().is_empty());
+    // The base gets another number: its variants go with it.
+    let saved = db.clone();
+    db.change("ACME.K1", |p| p.number = "ACME.K2".into());
+    write(&db, &saved);
+    let back = open(&fs, &dir);
+    assert_eq!(back.get("OTHER.10").map(|p| (p.variant_of.as_str(), p.price)), Some(("ACME.K2", 9.0)));
+    assert!(!fs.exists(&dir.join("parts/ACME/K1.json")));
 }

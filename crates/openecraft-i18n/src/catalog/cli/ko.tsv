@@ -152,6 +152,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	가져오기 도구의 이름 (기본값: 확장자로 선택)
 Name of the knowledge vault (default Vault)	지식 Vault 이름(기본값 Vault)
 Name of the pane	창 이름
+Name of the project on the project server	프로젝트 서버의 프로젝트 이름
 Name of the scheme to choose; none = the letters of the symbols, unchecked	선택할 체계의 이름. none = 심볼의 문자, 검사하지 않음
 Name of the template (default: its template name, otherwise the project name)	템플릿 이름(기본값: 템플릿 이름, 없으면 프로젝트 이름)
 Name of the workspace	작업 공간 이름
@@ -162,6 +163,7 @@ No grant of {} found	{}에 대한 권한 부여를 찾을 수 없습니다
 No importer named {} (importers: {})	이름이 {}인 가져오기 도구가 없습니다 (가져오기 도구: {})
 No importer reads {} (importers: {})	{}을(를) 읽는 가져오기 도구가 없습니다 (가져오기 도구: {})
 No profile named {}	이름이 {}인 프로필이 없습니다
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	프로젝트 서버가 선택되지 않았습니다: --project-server 또는 OPENECRAFT_PROJECT_SERVER로 지정하세요
 No role {} defined	역할 {}이(가) 정의되지 않았습니다
 No simulation is running: simulation_step starts one	실행 중인 시뮬레이션이 없습니다: simulation_step으로 시작합니다
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	템플릿 폴더가 없습니다: --templates <폴더>를 지정하거나 OPENECRAFT_TEMPLATES를 설정하세요
@@ -182,6 +184,7 @@ Open it with upgrade and save it, or convert it with convert_project	upgrade로 
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	템플릿 자체를 열어 변경합니다: 자리 표시자, 매개 변수 및 페이지 조건이 유지됩니다(save_project_template로 저장)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	프로젝트 파일 또는 아카이브를 엽니다(이전 파일 형식은 upgrade를 지정한 경우에만 저장)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Vault에서 프로젝트 파일 또는 아카이브를 엽니다. 대상 없이 vault_upload를 실행하면 해당 파일의 새 버전을 체크 인합니다
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	프로젝트 서버의 프로젝트 (--project-server, OPENECRAFT_PROJECT_SERVER)를 서버가 부여한 권한으로 엽니다. 변경 내용은 다시 보내지 않으며, save_project에 경로를 지정하면 복사본을 씁니다
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Elektroplanung (.epr) 등 다른 프로그램의 프로젝트 파일을 새 프로젝트로 엽니다. save_project가 경로를 받을 때까지 파일이 없습니다
 Order: Number, Manufacturer, Description, Price or Modified	정렬: Number, Manufacturer, Description, Price 또는 Modified
 Output file	출력 파일
@@ -289,6 +292,7 @@ The part number must not be empty	부품 번호는 비워 둘 수 없습니다
 The parts server has no form library yet	부품 서버에 아직 양식 라이브러리가 없습니다
 The project has no file yet: pass a path	프로젝트에 아직 파일이 없습니다. 경로를 지정하세요
 The project has no title blocks, report schemes or plot frames of its own	프로젝트에 자체 표제란, 보고서 체계, 플롯 프레임이 없습니다
+The project server has no project {} for this user	프로젝트 서버에 이 사용자의 프로젝트 {}이(가) 없습니다
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	실행 중인 시뮬레이션의 상태: 장치(전압, 전류, 전력), 전위 및 지금까지의 상태 변화
 The table a pane of a plugin shows of the open project (the panes: plugins)	플러그인의 창이 열린 프로젝트에 대해 보여 주는 표(창: plugins)
 The value; empty removes the value of the level	값. 비워 두면 수준의 값을 제거합니다
@@ -301,6 +305,7 @@ Unknown format {}: give oec, oecp or oecz	알 수 없는 형식 {}: oec, oecp �
 Unknown letter code scheme: {}	알 수 없는 문자 코드 스키마: {}
 Unknown pane: {}	알 수 없는 창: {}
 Unknown plugin: {}	알 수 없는 플러그인: {}
+Unknown role: {}	알 수 없는 역할: {}
 Unknown structure template: {}	알 수 없는 구조 템플릿: {}
 Unknown template {}: give a built-in one ({}) or a project file	알 수 없는 템플릿 {}: 기본 제공 템플릿({}) 또는 프로젝트 파일을 지정하십시오
 Unknown {}: {} (possible: {})	알 수 없는 {}: {}(가능한 값: {})
@@ -341,6 +346,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user 또는 group
 user, workstation or company	user, workstation 또는 company
 wire {} on page {}	페이지 {1}의 전선 {0}
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{}은(는) 공유 프로젝트입니다: 명령줄은 변경 내용을 프로젝트 서버로 보내지 않으며, 아무것도 변경되지 않았습니다. 편집기에서 변경하세요
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{}은(는) 아카이브이므로 변경되지 않습니다: 프로젝트를 프로젝트 파일로 저장(save_project --path <file>.oec)하거나 아카이브를 변환(convert_project)하십시오
 {} is an archive: pass a path to save the project as a project file	{}은(는) 아카이브입니다: 프로젝트를 프로젝트 파일로 저장하려면 경로를 지정하십시오
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{}은(는) 이전 파일 형식 {}이므로 쓰지 않습니다: 먼저 convert_project로 형식 {}(으)로 변환하세요(원본은 옆에 유지됩니다)

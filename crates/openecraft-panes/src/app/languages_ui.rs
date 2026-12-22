@@ -139,7 +139,7 @@ pub fn languages_pane(session: &mut Session, st: &mut LanguagesUi, translators: 
             });
             ui.horizontal_wrapped(|ui| {
                 ui.label(tr("Filter"));
-                ui.add(egui::TextEdit::singleline(&mut st.filter).desired_width(200.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.filter, 200.0));
                 let shown = st.untranslated.as_deref().map(language_name).unwrap_or_else(|| tr("all lines").to_string());
                 egui::ComboBox::from_id_salt("untranslated").selected_text(shown).show_ui(ui, |ui| {
                     ui.selectable_value(&mut st.untranslated, None, tr("all lines"));
@@ -154,50 +154,7 @@ pub fn languages_pane(session: &mut Session, st: &mut LanguagesUi, translators: 
         } else if langs.dictionary.is_empty() {
             ui.weak(tr("The dictionary is empty: collect the texts from the project."));
         }
-        let filter = st.filter.to_lowercase();
-        let targets = langs.targets.clone();
-        let width = ((ui.available_width() - 40.0) / (targets.len() + 1) as f32).max(120.0);
-        egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
-            egui::Grid::new("dictionary").striped(true).num_columns(targets.len() + 1).show(ui, |ui| {
-                ui.label(RichText::new(language_name(&langs.source)).strong());
-                for l in &targets {
-                    ui.label(RichText::new(language_name(l)).strong());
-                }
-                ui.end_row();
-                for (line, tr_map) in langs.dictionary.iter_mut() {
-                    if !filter.is_empty() && !line.to_lowercase().contains(&filter) && !tr_map.values().any(|t| t.to_lowercase().contains(&filter)) {
-                        continue;
-                    }
-                    if let Some(l) = &st.untranslated {
-                        if tr_map.get(l).is_some_and(|t| !t.trim().is_empty()) {
-                            continue;
-                        }
-                    }
-                    ui.add_sized([width, 18.0], egui::Label::new(line.as_str()).truncate());
-                    for l in &targets {
-                        let mut value = tr_map.get(l).cloned().unwrap_or_default();
-                        let machine = langs.machine.get(line).is_some_and(|m| m.contains(l));
-                        let mut edit = egui::TextEdit::singleline(&mut value).desired_width(width);
-                        if machine {
-                            edit = edit.text_color(crate::style::warning());
-                        }
-                        let resp = ui.add(edit);
-                        let resp = if machine { resp.on_hover_text(tr("Machine translation: editing it marks it reviewed")) } else { resp };
-                        if resp.changed() {
-                            if machine {
-                                translation::unmark(&mut langs.machine, line, l);
-                            }
-                            if value.is_empty() {
-                                tr_map.remove(l);
-                            } else {
-                                tr_map.insert(l.clone(), value);
-                            }
-                        }
-                    }
-                    ui.end_row();
-                }
-            });
-        });
+        dictionary_grid(ui, st, &mut langs);
     });
     let mut out = LanguagesOut { import_csv, pdf, ..Default::default() };
     if let Err(error) = open_languages(session, langs) {
@@ -230,6 +187,55 @@ pub fn languages_pane(session: &mut Session, st: &mut LanguagesUi, translators: 
         out.csv = Some(translation::to_csv(&session.prj));
     }
     out
+}
+
+/// The dictionary as a grid: a column per language, the lines the filter and the untranslated choice keep; an edit of
+/// a machine translation marks it reviewed.
+fn dictionary_grid(ui: &mut egui::Ui, st: &LanguagesUi, langs: &mut openecraft_core::translation::Languages) {
+    let filter = st.filter.to_lowercase();
+    let targets = langs.targets.clone();
+    let width = ((ui.available_width() - 40.0) / (targets.len() + 1) as f32).max(120.0);
+    egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
+        egui::Grid::new("dictionary").striped(true).num_columns(targets.len() + 1).show(ui, |ui| {
+            ui.label(RichText::new(language_name(&langs.source)).strong());
+            for l in &targets {
+                ui.label(RichText::new(language_name(l)).strong());
+            }
+            ui.end_row();
+            for (line, tr_map) in langs.dictionary.iter_mut() {
+                if !filter.is_empty() && !line.to_lowercase().contains(&filter) && !tr_map.values().any(|t| t.to_lowercase().contains(&filter)) {
+                    continue;
+                }
+                if let Some(l) = &st.untranslated {
+                    if tr_map.get(l).is_some_and(|t| !t.trim().is_empty()) {
+                        continue;
+                    }
+                }
+                ui.add_sized([width, 18.0], egui::Label::new(line.as_str()).truncate());
+                for l in &targets {
+                    let mut value = tr_map.get(l).cloned().unwrap_or_default();
+                    let machine = langs.machine.get(line).is_some_and(|m| m.contains(l));
+                    let mut edit = egui::TextEdit::singleline(&mut value).desired_width(width);
+                    if machine {
+                        edit = edit.text_color(crate::style::warning());
+                    }
+                    let resp = ui.add(edit);
+                    let resp = if machine { resp.on_hover_text(tr("Machine translation: editing it marks it reviewed")) } else { resp };
+                    if resp.changed() {
+                        if machine {
+                            translation::unmark(&mut langs.machine, line, l);
+                        }
+                        if value.is_empty() {
+                            tr_map.remove(l);
+                        } else {
+                            tr_map.insert(l.clone(), value);
+                        }
+                    }
+                }
+                ui.end_row();
+            }
+        });
+    });
 }
 
 /// The languages `after` instead of the project's, as an edit that stays open while the user types: one undo step at
@@ -325,3 +331,75 @@ pub fn languages_step(session: &mut Session, st: &mut LanguagesUi, step: Step) -
         }
     }
 }
+
+/// The text with its last line put in place of `line`, the indent kept: what a chosen suggestion makes of a field.
+pub fn with_last_line(text: &str, line: &str) -> String {
+    let (head, last) = text.rsplit_once('\n').map_or(("", text), |(h, l)| (h, l));
+    let indent = &last[..last.len() - last.trim_start().len()];
+    if text.contains('\n') { format!("{head}\n{indent}{line}") } else { format!("{indent}{line}") }
+}
+
+/// The lines of the dictionaries that match the last line of a translatable text field, in a popup under it while
+/// the field has the keyboard (or the pointer is on the popup), at least two letters typed. Gives the text of the
+/// field and the suggestion clicked. Only the dictionaries are read: nothing leaves the computer while typing.
+pub fn suggestion_popup(field: &egui::Response, prj: &crate::session::Prj, text: &str) -> Option<(String, translation::Suggestion)> {
+    let id = egui::Popup::default_response_id(field);
+    let on_popup = field.ctx.read_response(id).is_some_and(|r| r.contains_pointer());
+    let typed = text.rsplit('\n').next().unwrap_or_default().trim();
+    if !(field.has_focus() || on_popup) || typed.chars().count() < 2 {
+        return None;
+    }
+    let sizes = (prj.languages.dictionary.len(), translation::with_system(|d| d.len()));
+    let cache = id.with("found");
+    let before: Option<Found> = field.ctx.data(|d| d.get_temp(cache));
+    let found = match before {
+        Some(b) if b.typed == typed && b.generation == prj.generation() && b.sizes == sizes => b.found,
+        before => {
+            let found = found_now(prj, typed, sizes, before);
+            field.ctx.data_mut(|d| d.insert_temp(cache, found.clone()));
+            found.found
+        }
+    };
+    // A line typed in full whose translations the project has all already offers nothing.
+    let found: Vec<translation::Suggestion> = found
+        .iter()
+        .filter(|&s| s.text != typed || s.translations.keys().any(|l| prj.languages.lookup(&s.text, l).is_none()))
+        .cloned()
+        .collect();
+    if found.is_empty() {
+        return None;
+    }
+    let mut chosen = None;
+    egui::Popup::from_response(field).id(id).open(true).close_behavior(egui::PopupCloseBehavior::IgnoreClicks).width(field.rect.width()).show(|ui| {
+        for s in found {
+            ui.horizontal(|ui| {
+                if ui.selectable_label(false, &s.text).clicked() {
+                    chosen = Some((with_last_line(text, &s.text), s.clone()));
+                }
+                ui.weak(s.translations.iter().map(|(l, t)| format!("{l}: {t}")).collect::<Vec<_>>().join(", "));
+            });
+        }
+    });
+    chosen
+}
+
+/// The suggestions of a field for its typed text, kept between frames: worked out again when the text or the project
+/// changed, and for a longer text only among the lines the shorter one matched while the dictionaries kept their size.
+#[derive(Clone)]
+struct Found {
+    typed: String,
+    generation: u64,
+    sizes: (usize, usize),
+    lines: std::sync::Arc<Vec<String>>,
+    found: std::sync::Arc<Vec<translation::Suggestion>>,
+}
+
+/// The [`Found`] of `typed`, narrowed from `before` where it can.
+fn found_now(prj: &crate::session::Prj, typed: &str, sizes: (usize, usize), before: Option<Found>) -> Found {
+    let within = before.filter(|b| b.sizes == sizes && typed.to_lowercase().contains(&b.typed.to_lowercase()));
+    let (found, lines) = translation::suggestions_within(prj, typed, 8, within.as_ref().map(|b| b.lines.as_slice()));
+    Found { typed: typed.to_string(), generation: prj.generation(), sizes, lines: std::sync::Arc::new(lines), found: std::sync::Arc::new(found) }
+}
+
+#[cfg(test)]
+mod tests;

@@ -232,3 +232,53 @@ fn a_view_of_the_numbering_units_is_built_once_per_analysis() {
     s.view(&plugins, "connections", &params).unwrap();
     assert_eq!(s.views_evaluated(), units + now);
 }
+
+#[test]
+fn a_view_of_the_messages_is_made_again_only_when_they_or_the_project_changed() {
+    let plugins = Plugins::new(Vec::<String>::new());
+    let mut s = Session::new(demo_project(), None);
+    s.wait_opened(&plugins);
+    let found = |text: &str| {
+        let mut i = Issue::plain(openecraft_core::issue::Severity::Warning, text, None);
+        i.check = "devices".into();
+        i
+    };
+    s.analysis.issues = vec![found("one"), found("two")];
+    let params = ViewParams::default();
+    let messages = |s: &mut Session| s.view(&plugins, "messages", &params).unwrap().1.rows.iter().map(|r| r.issue().unwrap().issue.message()).collect::<Vec<_>>();
+    assert_eq!(messages(&mut s), ["one", "two"]);
+    let made = s.views_evaluated();
+    // Asked again with a filter typed: no row made.
+    let typed = ViewParams { inputs: [("text".to_string(), "two".to_string())].into(), ..Default::default() };
+    assert_eq!(s.view(&plugins, "messages", &typed).unwrap().0.count, 1);
+    assert_eq!(s.views_evaluated(), made);
+    // A check run of a part changes the messages of the same analysis.
+    s.analysis.issues.push(found("three"));
+    assert_eq!(messages(&mut s), ["one", "two", "three"]);
+    assert_eq!(s.views_evaluated(), made + 3);
+    // An edit of the project: the page names of the rows are read again.
+    let page = s.prj.pages.iter().position(|p| !p.symbols.is_empty()).unwrap();
+    s.edit(Origin::default(), "move", |p| p.pages[page].symbols[0].pos.x += 8.0);
+    messages(&mut s);
+    assert_eq!(s.views_evaluated(), made + 6);
+}
+
+#[test]
+fn a_view_of_the_comments_follows_an_added_comment_and_undo() {
+    let plugins = Plugins::new(Vec::<String>::new());
+    let mut s = Session::new(demo_project(), None);
+    s.wait_opened(&plugins);
+    let params = ViewParams::default();
+    let count = |s: &mut Session| s.view(&plugins, "comments", &params).unwrap().1.rows.len();
+    assert_eq!(count(&mut s), 0);
+    let page = s.prj.pages[0].id;
+    s.edit(Origin::default(), "comment", |p| {
+        openecraft_core::review::add_comment(p, page, openecraft_core::geom::p(1.0, 1.0), "ann", "2026-12-21", "Check");
+    });
+    assert_eq!(count(&mut s), 1);
+    let made = s.views_evaluated();
+    assert_eq!(count(&mut s), 1);
+    assert_eq!(s.views_evaluated(), made, "an idle ask makes no row");
+    s.undo();
+    assert_eq!(count(&mut s), 0);
+}

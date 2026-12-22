@@ -254,7 +254,7 @@ pub fn problems(prj: &Project) -> Vec<Issue> {
     for (bi, b) in prj.layout.buildings.iter().enumerate() {
         let rect = walls(prj, &poses, bi);
         for e in &b.electrodes {
-            if !e.busbar.is_empty() && !prj.devices.contains_key(&e.busbar) {
+            if !e.busbar.is_empty() && !prj.devices.contains_key(e.busbar.as_str()) {
                 out.push(crate::issue!(Severity::Warning, None, "{}: the busbar {} of earth electrode {} does not exist", b.name, e.busbar, e.name));
             }
             match (e.kind, rect) {

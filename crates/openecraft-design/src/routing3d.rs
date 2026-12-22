@@ -801,8 +801,8 @@ pub fn cable_end_tags(prj: &Project, c: &Cable, cores: &[&Connection]) -> Option
     }
     let bus = || {
         let link = crate::plc_hw::cable_links(prj, &c.tag).into_iter().next()?;
-        let tag = |s: &str| prj.plc.station(s).map(|s| s.tag.clone()).filter(|t| !t.is_empty());
-        Some((tag(&link.a.station)?, tag(&link.b.station)?))
+        let tag = |s: u64| prj.plc.station_by_id(s).map(|s| s.tag.to_string()).filter(|t| !t.is_empty());
+        Some((tag(link.a.station)?, tag(link.b.station)?))
     };
     cable_ends(prj, &c.core_list(), cores).or_else(bus)
 }
@@ -1164,7 +1164,7 @@ pub fn jobs(prj: &Project, wiring: &[RoutedWire], conns: &[Connection], open: &N
     // Flush-mounted or on the surface in rooms: as set for it, otherwise as the rules say.
     // A route from a swing frame to the cabinet gets a loop at the hinge of the frame.
     for j in &mut jobs {
-        j.laying = prj.layout.laying.get(&j.key).copied().unwrap_or(prj.layout.routing.laying);
+        j.laying = prj.layout.laying.get(j.key.as_str()).copied().unwrap_or(prj.layout.routing.laying);
         if j.fixed.is_none() && swing_crossing(prj, &pos, &j.ends).is_some() {
             j.extra += panel::planes::SWING_LOOP;
         }
@@ -1227,7 +1227,7 @@ pub fn rerouted(prj: &Project, wiring: &mut [RoutedWire], conns: &[Connection], 
     let last = cache.last.as_deref().filter(|l| l.lang == openecraft_i18n::lang() && l.wiring.len() == wiring.len())?;
     let points = |controls: &[RouteControl], key: &str| controls.iter().find(|c| c.key == key).map(|c| c.points.clone());
     let (now, then) = (&prj.layout.controls, &last.prj.layout.controls);
-    let mut changed: Vec<String> = now.iter().chain(then).map(|c| c.key.clone()).filter(|k| points(now, k) != points(then, k)).collect();
+    let mut changed: Vec<String> = now.iter().chain(then).map(|c| c.key.to_string()).filter(|k| points(now, k) != points(then, k)).collect();
     changed.sort();
     changed.dedup();
     if changed.is_empty() {
@@ -1798,8 +1798,8 @@ fn route_reaching(prj: &Project, wiring: &mut [RoutedWire], jobs: Vec<Job>, mut 
     for f in &prj.layout.frozen {
         let after = items.iter().find(|i| i.key == f.key && i.routed()).map(|i| i.length);
         if after.is_none_or(|a| (a - f.length).abs() > 1.0) {
-            let label = items.iter().find(|i| i.key == f.key).map(|i| i.label.clone()).unwrap_or_else(|| f.key.clone());
-            changes.push(Change { key: f.key.clone(), label, before: f.length, after });
+            let label = items.iter().find(|i| i.key == f.key).map(|i| i.label.clone()).unwrap_or_else(|| f.key.to_string());
+            changes.push(Change { key: f.key.to_string(), label, before: f.length, after });
         }
     }
     grid::release_search();
@@ -1928,10 +1928,10 @@ pub fn freeze(prj: &mut Project, routing: &Routing, keys: &[String]) -> usize {
         let encs = &prj.layout.enclosures;
         let relative = |k: usize, pts: &[V3]| pts.iter().map(|q| sub(*q, pos[k])).collect::<Vec<V3>>();
         let f = if it.legs.is_empty() {
-            FrozenRoute { key: it.key.clone(), kind: it.kind, enclosure: encs[k].id, points: relative(k, &it.points), length: it.length, legs: Vec::new() }
+            FrozenRoute { key: it.key.as_str().into(), kind: it.kind, enclosure: encs[k].id, points: relative(k, &it.points), length: it.length, legs: Vec::new() }
         } else {
             let legs = it.legs.iter().map(|l| FrozenLeg { enclosure: encs[l.enclosure].id, points: relative(l.enclosure, &l.points) }).collect();
-            FrozenRoute { key: it.key.clone(), kind: it.kind, enclosure: encs[k].id, points: Vec::new(), length: it.length, legs }
+            FrozenRoute { key: it.key.as_str().into(), kind: it.kind, enclosure: encs[k].id, points: Vec::new(), length: it.length, legs }
         };
         prj.layout.frozen.retain(|x| x.key != it.key);
         prj.layout.frozen.push(f);
@@ -1955,7 +1955,7 @@ fn thaw(prj: &Project, pos: &[V3], f: &FrozenRoute) -> Option<Vec<Vec<V3>>> {
 /// Releases frozen routes (all without keys). Returns how many.
 pub fn release(prj: &mut Project, keys: &[String]) -> usize {
     let before = prj.layout.frozen.len();
-    prj.layout.frozen.retain(|f| !keys.is_empty() && !keys.contains(&f.key));
+    prj.layout.frozen.retain(|f| !keys.is_empty() && !keys.iter().any(|k| *k == f.key));
     before - prj.layout.frozen.len()
 }
 

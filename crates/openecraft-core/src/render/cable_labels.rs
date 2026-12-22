@@ -46,8 +46,8 @@ fn blocked(page: &Page, r: R, occupied: &[R]) -> bool {
         || page.cable_defs.iter().any(|d| r.expand(SYMBOL_W * 0.5).crosses(d.a, d.b))
 }
 
-fn base(page: &Page, w: &Wire, tagged: bool, which: CoreText) -> Option<CoreLabel> {
-    let text = match which { CoreText::Core => w.core.clone(), CoreText::Cable if tagged => structure::relative(page, &w.cable), _ => String::new() };
+fn base(prj: &Project, page: &Page, w: &Wire, tagged: bool, which: CoreText) -> Option<CoreLabel> {
+    let text = match which { CoreText::Core => w.core.clone(), CoreText::Cable if tagged => prj.structures.notation.show(&structure::relative(page, &w.cable)), _ => String::new() };
     if w.cable.is_empty() || w.hide_labels || text.is_empty() { return None; }
     let (pos, anchor, v) = wire_text_place(w, crate::cabledef::core_position(page, w), which == CoreText::Core);
     Some(CoreLabel { wire: w.id, which, bounds: bounds(&text, pos, anchor, v), text, pos, anchor, v, offset: P::default(), conflict: false })
@@ -115,7 +115,7 @@ fn layout(prj: &Project, pi: usize, mut occupied: Vec<R>) -> Vec<CoreLabel> {
     let mut automatic = Vec::new();
     for (w, tagged) in cabled_wires(page) {
         for which in [CoreText::Cable, CoreText::Core] {
-            let Some(label) = base(page, w, tagged, which) else { continue };
+            let Some(label) = base(prj, page, w, tagged, which) else { continue };
             if let Some(offset) = which.offset(w) {
                 let mut label = shifted(label, offset);
                 label.conflict = blocked(page, label.bounds, &occupied);
@@ -161,7 +161,7 @@ pub fn preview_core_labels(prj: &Project, pi: usize, id: u64, before: bool, gap:
         let mut result = Vec::new();
         for wid in &ids {
             let Some(w) = page.wires.iter().find(|w| w.id == *wid && w.cable == def.cable) else { continue };
-            let Some(label) = base(page, w, false, CoreText::Core) else { continue };
+            let Some(label) = base(prj, page, w, false, CoreText::Core) else { continue };
             let label = actual_bounds(place(page, w, column_bounds(label, width), Some(def), before, gap + step as f32 * 2., &occupied, false, 1));
             occupied.push(label.bounds);
             result.push(label);

@@ -65,3 +65,26 @@ fn the_postcode_names_the_city_operator_else_the_one_of_the_region() {
         }
     }
 }
+
+#[test]
+fn the_checks_of_the_profiles_in_effect_run_national_first() {
+    use crate::rules::{Check, Level, Op, Scope};
+    let check = |msg: &str| Check::new(Scope::Enclosure, &[], ("part", Op::NotEmpty, ""), Level::Error, msg);
+    let mut prj = Project::default();
+    prj.layout.enclosures.push(Enclosure { name: "=MC".into(), ..Default::default() });
+    prj.grid.country = "DE".into();
+    let mut national = bundled().iter().find(|p| p.id == "de").unwrap().clone();
+    national.checks.push(check("A part is named"));
+    let local = Profile { id: "de-local".into(), name: "Local grid".into(), country: "DE".into(), checks: vec![check("A cabinet part is named")], ..Default::default() };
+    assert!(prj.file_format() < crate::model::NEWEST_FORMAT);
+    add_profiles(&mut prj, vec![national, local]);
+    // The builds of 0.1.7 would drop the checks of the profiles: the project needs the newest format.
+    assert_eq!(prj.file_format(), crate::model::NEWEST_FORMAT);
+    let texts = |prj: &Project| problems(prj).iter().filter(|i| i.severity == Severity::Error).map(|i| i.message()).collect::<Vec<_>>();
+    let name = bundled().iter().find(|p| p.id == "de").unwrap().name.clone();
+    assert_eq!(texts(&prj), [format!("=MC: A part is named ({name})")]);
+    prj.grid.operator = "de-local".into();
+    assert_eq!(texts(&prj), [format!("=MC: A part is named ({name})"), "=MC: A cabinet part is named (Local grid)".to_string()]);
+    // The profile file keeps its checks.
+    assert_eq!(import(&export(&prj.grid.profiles)).unwrap(), prj.grid.profiles);
+}

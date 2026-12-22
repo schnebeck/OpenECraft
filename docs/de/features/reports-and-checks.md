@@ -221,9 +221,10 @@ Definition – die Betriebsmittel (weitere Arten von Objekten folgen), die ein F
 gruppiert: nach der Struktur (`structure`), ein Betriebsmittel auch unter seinen weiteren Kennzeichen, nach dem Typ
 (`type`) oder nach dem Wert eines Formats wie `{"format": "device.location"}`. Ohne Ebenen ist die Ansicht eine
 Liste. `leaf` gibt den Titel eines Objekts an, `sorts` die Reihenfolge und `columns` weitere Texte, alle als
-Formate; jede der `inputs` ist ein Text, der die Objekte behält, die ihn enthalten. Vier Ansichten sind
+Formate; jede der `inputs` ist ein Text, der die Objekte behält, die ihn enthalten. Sechs Ansichten sind
 eingebaut, `devices_by_structure`, `devices_by_type`, `connections` (die Nummerierungseinheiten der Verbindungen,
-Wurzel `wire_unit`, aus der Analyse) und `cables`, und Plugins können weitere mitbringen. `define_view`
+Wurzel `wire_unit`, aus der Analyse), `cables`, `messages` (die Meldungen der Prüfung, Wurzel `issue`) und
+`comments` (die Kommentare des Reviews, Wurzel `comment`), und Plugins können weitere mitbringen. `define_view`
 speichert eine Ansicht im Projekt (eine gleichen Namens wird ersetzt, der Name einer eingebauten Ansicht wird
 abgelehnt), und `delete_view` löscht eine; der Projektordner hält jede in einer eigenen Datei. `list_views` listet
 alle Ansichten auf, und `run_view` zeigt eine Gruppe einer Ansicht, auch einer als JSON angegebenen, ohne sie zu
@@ -231,7 +232,8 @@ speichern: die Gruppen darunter mit der Anzahl ihrer Objekte und die Objekte dir
 als `group` angegeben, zeigt diese Gruppe; `inputs` und `work_area` schränken die Ansicht ein. Der Reiter *Seiten*
 zeichnet die eingebauten Ansichten `pages` und `pages_by_structure`, die die Seiten nach `section`,
 `page_tree` und `panel_layout` gruppieren; die Bereiche Verbindungen und Kabel zeichnen die Ansichten
-`connections` und `cables`.
+`connections` und `cables`, der Bereich Meldungen und die Liste des Bereichs Kommentare die Ansichten `messages` und
+`comments`.
 **Grafische Formulare**: Ein Berichtsformular des Klemmen-, Kabel- oder Steckerplans oder
 der SPS-Zuordnung
 kann auf seine grafische Form umschalten – die Leiste, gezeichnet mit einem Kasten je Klemme (Etagen markiert), Endhaltern
@@ -295,9 +297,11 @@ der es kam (`company` oder eine Norm), und ein Bibliotheksabgleich ordnet es üb
 `offline` (bei einem Prüflauf, der Standard), `online`, `module`, `none` (die Stufe aus) oder `prevent`:
 eine Bearbeitung, die eine neue Meldung einer auf Verhindern gesetzten Art erzeugt, wird abgelehnt,
 mit Seite, Gerät und Position (Fehlercode `conflict`); schon vorhandene Meldungen blockieren keine
-andere Bearbeitung. Befehle:
+andere Bearbeitung. Ein Schema kann nur die Prüfungen einiger Gewerke behalten
+(`electrical`, `fluid`, `process`, `installation`, `mechanical`): die Prüfungen der anderen laufen darunter nicht, die
+ohne Gewerk immer. Befehle:
 `list_checks`, `check_settings`, `set_check`, `set_message_level`, `set_message_type`, `accept_message`,
-`reopen_changed_messages`, `list_check_schemes`, `define_check_scheme`, `use_check_scheme`, `delete_check_scheme`;
+`reopen_changed_messages`, `list_check_schemes`, `define_check_scheme`, `use_check_scheme`, `set_check_scheme_trades`, `delete_check_scheme`;
 Werkzeuge `export_check_scheme`, `import_check_scheme`; `check` zeigt Codes und
 Fingerabdrücke.
 

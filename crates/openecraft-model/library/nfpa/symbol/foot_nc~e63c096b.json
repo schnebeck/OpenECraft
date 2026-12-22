@@ -1,0 +1,94 @@
+{
+  "id": "fd64973ac288831ad88fcef17672457d",
+  "name": "Foot switch NC (NFPA)",
+  "format": 1,
+  "kind": "symbol",
+  "standard": "nfpa",
+  "key": "foot_nc",
+  "item": {
+    "name": "Foot switch NC (NFPA)",
+    "key": "foot_nc",
+    "library": "",
+    "letter": "S",
+    "class": "manual_switch",
+    "func": {
+      "Main": {
+        "mirror": false
+      }
+    },
+    "domain": "Electrical",
+    "default_label": "",
+    "auto_number": false,
+    "show_tag": true,
+    "show_pin_labels": true,
+    "prims": [
+      {
+        "Line": {
+          "a": {"x": 0, "y": -4},
+          "b": {"x": 0, "y": -3.1},
+          "dashed": false
+        }
+      },
+      {
+        "Circle": {
+          "c": {"x": 0, "y": -2.5},
+          "r": 0.6,
+          "fill": false
+        }
+      },
+      {
+        "Circle": {
+          "c": {"x": 0, "y": 2.5},
+          "r": 0.6,
+          "fill": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": 0, "y": 3.1},
+          "b": {"x": 0, "y": 4},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": 0.5, "y": 2},
+          "b": {"x": 1, "y": -3.2},
+          "dashed": false
+        }
+      },
+      {
+        "Line": {
+          "a": {"x": 0.73, "y": -0.4},
+          "b": {"x": -4, "y": -0.4},
+          "dashed": false
+        }
+      },
+      {
+        "Poly": {
+          "pts": [
+            {"x": -4, "y": -0.4},
+            {"x": -5.5, "y": -1.6},
+            {"x": -6, "y": 0.6},
+            {"x": -4.5, "y": 0.8}
+          ],
+          "closed": true,
+          "fill": false
+        }
+      }
+    ],
+    "pins": [
+      {
+        "pos": {"x": 0, "y": -4},
+        "label": "11"
+      },
+      {
+        "pos": {"x": 0, "y": 4},
+        "label": "12"
+      }
+    ],
+    "bridges": [],
+    "category": "nfpa",
+    "function_kind": "SwitchNc"
+  }
+}

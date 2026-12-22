@@ -127,7 +127,7 @@ impl App {
             }
             ui.horizontal_wrapped(|ui| {
                 ui.label(tr("Search"));
-                ui.add(egui::TextEdit::singleline(&mut st.query).desired_width(240.0))
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.query, 240.0))
                     .on_hover_text(tr("Terms separated by ';': key=value (equal), key~text (contains) or text found anywhere"));
                 if ui.button(tr("Select all")).clicked() {
                     st.selected = st.db.search(&st.query).iter().map(|e| e.path.clone()).collect();
@@ -234,22 +234,22 @@ impl App {
                         ui.selectable_value(&mut st.key, k.clone(), k);
                     }
                 });
-                ui.add(egui::TextEdit::singleline(&mut st.key).desired_width(140.0)).on_hover_text(tr("Field (name, description, company, creator, date, revision) or project property"));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.key, 140.0)).on_hover_text(tr("Field (name, description, company, creator, date, revision) or project property"));
                 match st.op {
                     BatchOp::Set => {
                         ui.label(tr("Value"));
-                        ui.add(egui::TextEdit::singleline(&mut st.value).desired_width(160.0));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.value, 160.0));
                     }
                     BatchOp::Remove => {}
                     BatchOp::Replace => {
                         ui.label(tr("Find"));
-                        ui.add(egui::TextEdit::singleline(&mut st.value).desired_width(110.0));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.value, 110.0));
                         ui.label(tr("Replace with"));
-                        ui.add(egui::TextEdit::singleline(&mut st.with).desired_width(110.0));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.with, 110.0));
                     }
                     BatchOp::Rename => {
                         ui.label(tr("New name"));
-                        ui.add(egui::TextEdit::singleline(&mut st.value).desired_width(140.0));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.value, 140.0));
                     }
                 }
                 if ui.add_enabled(!selected.is_empty() && !st.key.trim().is_empty(), egui::Button::new(tr_fmt!("Apply to {} projects", selected.len()))).clicked() {
@@ -416,6 +416,9 @@ impl App {
     }
 
     fn extract_subproject(&mut self, ctx: &egui::Context) {
+        if !self.may_export(ctx) {
+            return;
+        }
         let st = &self.projects_ui;
         let pages: Vec<u64> = self.session.prj.pages.iter().filter(|p| st.sub_pages.contains(&p.id)).map(|p| p.id).collect();
         let date = fs::today();
@@ -486,7 +489,7 @@ impl App {
                             step = Some(Step::SetActive(o.name.clone(), active));
                         }
                         ui.label(&o.name);
-                        why(ui.add_enabled(on, egui::TextEdit::singleline(&mut fields.description).desired_width(180.0)));
+                        why(ui.add_enabled(on, openecraft_ui::ui_kit::text_field(ui, &mut fields.description, 180.0)));
                         ui.horizontal(|ui| {
                             let r = why(ui.add_enabled(on, egui::TextEdit::singleline(&mut fields.condition).hint_text(tr("HEATER=yes")).desired_width(140.0)));
                             if !fields.condition.trim().is_empty() {

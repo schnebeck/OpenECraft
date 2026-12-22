@@ -1,7 +1,8 @@
 //! The views OpenECraft ships: the devices by structure and by type, the pages by section and by
-//! the page tree, the connections (numbering units) and the cables.
+//! the page tree, the connections (numbering units), the cables, the messages of the check by
+//! category and the comments of the review.
 
-use openecraft_core::forms::{LevelKey, ReportRoot, ViewDef, ViewInput, ViewLevel};
+use openecraft_core::forms::{LevelKey, ReportColumn, ReportRoot, ViewDef, ViewInput, ViewLevel};
 use openecraft_core::structure::FURTHER_DESIGNATIONS;
 use openecraft_i18n::tr_const;
 
@@ -35,5 +36,26 @@ pub fn shipped() -> Vec<ViewDef> {
             ..Default::default()
         },
         ViewDef { name: "cables".into(), title: tr_const!("Cables").into(), root: ReportRoot::Cable, ..Default::default() },
+        ViewDef {
+            name: "messages".into(),
+            title: tr_const!("Messages").into(),
+            root: ReportRoot::Issue,
+            levels: vec![ViewLevel { by: LevelKey::Format("issue.category".into()) }],
+            columns: vec![column(tr_const!("Check"), "issue.check"), column(tr_const!("Message"), "issue.message"), column(tr_const!("Page"), "issue.page"), column(tr_const!("Object"), "issue.object")],
+            inputs: vec![ViewInput { name: "text".into(), label: tr_const!("Filter").into(), of: ["issue.message", "issue.code", "issue.page", "issue.object", "issue.check"].map(String::from).to_vec() }],
+            ..Default::default()
+        },
+        ViewDef {
+            name: "comments".into(),
+            title: tr_const!("Comments").into(),
+            root: ReportRoot::Comment,
+            columns: vec![column(tr_const!("Number"), "comment.number"), column(tr_const!("Status"), "comment.status"), column(tr_const!("Page"), "comment.page"), column(tr_const!("Author"), "comment.author"), column(tr_const!("Text"), "comment.text")],
+            ..Default::default()
+        },
     ]
+}
+
+/// A column of a shipped view.
+fn column(header: &'static str, format: &str) -> ReportColumn {
+    ReportColumn { header: header.into(), format: format.into(), ..Default::default() }
 }

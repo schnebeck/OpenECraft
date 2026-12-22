@@ -163,6 +163,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	Имя импортёра (по умолчанию: выбирается по расширению)
 Name of the knowledge vault (default Vault)	Имя хранилища (по умолчанию Vault)
 Name of the pane	Имя панели
+Name of the project on the project server	Имя проекта на сервере проектов
 Name of the scheme to choose; none = the letters of the symbols, unchecked	Имя выбираемой системы; none = буквы символов, без проверки
 Name of the template (default: its template name, otherwise the project name)	Имя шаблона (по умолчанию: его имя шаблона, иначе имя проекта)
 Name of the workspace	Имя рабочего пространства
@@ -173,6 +174,7 @@ No grant of {} found	Назначение для {} не найдено
 No importer named {} (importers: {})	Нет импортёра с именем {} (импортёры: {})
 No importer reads {} (importers: {})	Ни один импортёр не читает {} (импортёры: {})
 No profile named {}	Нет профиля с именем {}
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	Сервер проектов не выбран: укажите его в --project-server или OPENECRAFT_PROJECT_SERVER
 No role {} defined	Роль {} не определена
 No simulation is running: simulation_step starts one	Симуляция не запущена: simulation_step запускает её
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	Нет папки шаблонов: укажите --templates <папка> или задайте OPENECRAFT_TEMPLATES
@@ -194,6 +196,7 @@ Open it with upgrade and save it, or convert it with convert_project	Откро�
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	Открыть сам шаблон, чтобы изменить его: заполнители, параметры и условия листов сохраняются (save_project_template сохраняет его)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	Открывает файл проекта или архив (файл устаревшего формата сохраняется только с upgrade)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Открывает файл проекта или архив из хранилища; vault_upload без цели возвращает его новую версию
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	Открывает проект с сервера проектов (--project-server, OPENECRAFT_PROJECT_SERVER) с правами, которые даёт на него сервер; изменения не отправляются обратно, save_project с путём записывает копию
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Открывает файл проекта другой программы, например Elektroplanung (.epr), как новый проект; у него нет файла, пока save_project не получит путь
 Order: Number, Manufacturer, Description, Price or Modified	Порядок: Number, Manufacturer, Description, Price или Modified
 Output file	Выходной файл
@@ -302,10 +305,12 @@ Text to search for	Искомый текст
 The catalog needs a name	Для каталога требуется имя
 The open project has unsaved changes: save it first or pass discard	В открытом проекте есть несохранённые изменения: сначала сохраните его или укажите discard
 The part number must not be empty	Номер изделия не может быть пустым
+The parts are meant for the shared parts of OpenECraft: each needs its licence	Изделия предназначены для общих изделий OpenECraft: каждому нужна лицензия
 The parts server has no form library yet	На сервере изделий ещё нет библиотеки форм
 The project has no file yet: pass a path	У проекта ещё нет файла: укажите путь
 The project has no title blocks, report schemes or plot frames of its own	У проекта нет собственных основных надписей, схем отчётов или рамок
 The project is not a project folder or split project	Проект не является ни папкой проекта, ни разделённым проектом
+The project server has no project {} for this user	На сервере проектов нет проекта {} для этого пользователя
 The repository is shallow, so the objects that were pushed cannot be told: fetch its history first (git fetch --unshallow)	Репозиторий неглубокий, поэтому отправленные объекты не распознать: сначала загрузите историю (git fetch --unshallow)
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	Состояние запущенной симуляции: устройства с напряжением, током и мощностью, потенциалы и произошедшие изменения состояния
 The table a pane of a plugin shows of the open project (the panes: plugins)	Таблица, которую панель плагина показывает по открытому проекту (панели: plugins)
@@ -320,6 +325,7 @@ Unknown format {}: give oec, oecp or oecz	Неизвестный формат {}
 Unknown letter code scheme: {}	Неизвестная система буквенных кодов: {}
 Unknown pane: {}	Неизвестная панель: {}
 Unknown plugin: {}	Неизвестный плагин: {}
+Unknown role: {}	Неизвестная роль: {}
 Unknown structure template: {}	Неизвестный шаблон структуры: {}
 Unknown template {}: give a built-in one ({}) or a project file	Неизвестный шаблон {}: укажите встроенный ({}) или файл проекта
 Unknown {}: {} (possible: {})	Неизвестное значение {}: {} (допустимо: {})
@@ -362,6 +368,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user или group
 user, workstation or company	user, workstation или company
 wire {} on page {}	провод {} на листе {}
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} – общий проект: командная строка не отправляет изменения на сервер проектов, ничего не изменено. Измените его в редакторе
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} — это архив, он не изменяется: сохраните проект как файл проекта (save_project --path <file>.oec) или преобразуйте архив (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} — это архив: укажите путь, чтобы сохранить проект как файл проекта
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{} имеет устаревший формат файла {} и не записывается: сначала преобразуйте его в формат {} с помощью convert_project (оригинал сохраняется рядом)

@@ -22,6 +22,7 @@
 //! rights and the directories (`web`).
 
 mod cloudflare;
+mod folders;
 mod history;
 mod routes;
 mod sessions;

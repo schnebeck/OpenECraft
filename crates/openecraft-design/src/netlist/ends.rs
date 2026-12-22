@@ -88,7 +88,7 @@ pub fn exchange(prj: &mut Project, a: &str, b: &str) -> Result<[String; 2], Stri
     let wanted = [target, source];
     if !ends(prj).contains(&wanted) {
         let [source, target] = wanted.clone();
-        prj.layout.connection_sources.push(ConnectionSource { source, target });
+        prj.layout.connection_sources.push(ConnectionSource { source: source.into(), target: target.into() });
     }
     turn_route(&mut prj.layout, &before, &after);
     Ok(wanted)
@@ -122,17 +122,17 @@ pub fn align_routes(prj: &mut Project) {
 /// the other way round: frozen route, control points and laying.
 fn turn_route(layout: &mut crate::model::Layout, before: &str, after: &str) {
     for f in layout.frozen.iter_mut().filter(|f| f.key == before) {
-        f.key = after.to_string();
+        f.key = after.into();
         f.points.reverse();
         f.legs.reverse();
         f.legs.iter_mut().for_each(|l| l.points.reverse());
     }
     for c in layout.controls.iter_mut().filter(|c| c.key == before) {
-        c.key = after.to_string();
+        c.key = after.into();
         c.points.reverse();
     }
     if let Some(l) = layout.laying.remove(before) {
-        layout.laying.insert(after.to_string(), l);
+        layout.laying.insert(after.into(), l);
     }
 }
 

@@ -314,3 +314,88 @@ fn every_page_draws_the_same_twice() {
     }
     assert!(failed.is_empty(), "{failed:#?}");
 }
+
+/// The page alone on its paper, drawn by the painter or recorded into the retained scene and
+/// drawn from it (plan step 2: its texts and pictures still go to the painter).
+fn page_picture(s: &Shown, page: usize, view: View, scene: bool) -> Picture {
+    use crate::editor::{EguiDraw, Palette};
+    use crate::scene2d::{SceneBuilder, View as SceneView};
+    use openecraft_core::render::{draw_page_with_core_labels, Opts};
+    let Shown { prj, idx, an } = s;
+    let opts = Opts { screen: true, ..Default::default() };
+    let recorded = scene.then(|| {
+        let mut b = SceneBuilder::default();
+        draw_page_with_core_labels(&mut b, prj, idx, an, page, &opts, &[]);
+        b.finish(None)
+    });
+    let ctx = egui::Context::default();
+    openecraft_ui::fonts::install(&ctx, &[]);
+    let pal = Palette::with_sheet(view.dark, view.dark);
+    let mut textures = Textures::default();
+    let size = SCREEN * view.ppp;
+    let mut pic = Picture::new(size.x.round() as usize, size.y.round() as usize, [0, 0, 0, 255]);
+    for frame in 0..2 {
+        let viewports = std::iter::once((ViewportId::ROOT, ViewportInfo { native_pixels_per_point: Some(view.ppp), ..Default::default() })).collect();
+        let input = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)), viewports, time: Some(frame as f64), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| {
+            let painter = ui.painter();
+            painter.rect_filled(Rect::from_min_size(Pos2::ZERO, SCREEN), 0.0, pal.paper);
+            let origin = Pos2::ZERO + view.origin;
+            match &recorded {
+                Some(scene) => scene.paint(painter, &SceneView { origin, zoom: view.zoom, ppp: view.ppp, pal: &pal }, None),
+                None => {
+                    let mut d = EguiDraw { painter, origin, zoom: view.zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
+                    draw_page_with_core_labels(&mut d, prj, idx, an, page, &opts, &[]);
+                }
+            }
+        });
+        textures.set(&out.textures_delta);
+        let prims = ctx.tessellate(out.shapes, out.pixels_per_point);
+        if frame == 1 {
+            pic.paint(&prims, &textures, out.pixels_per_point);
+        }
+        textures.free(&mut out.textures_delta);
+    }
+    pic
+}
+
+/// The painter's picture of a page and the scene's within the tolerance.
+fn scene_as_painter(name: &str, s: &Shown, page: usize, view: View) -> Result<(), String> {
+    compare_in(&pictures_dir(), &format!("scene-{name}"), &page_picture(s, page, view, false), &page_picture(s, page, view, true))
+}
+
+#[test]
+fn the_scene_draws_the_fixture_as_the_painter() {
+    let shown = Shown::new(fixture());
+    for view in [View { zoom: 2.0, ppp: 1.25, origin: vec2(20.3, 10.6), dark: true }, View { zoom: 0.5, ppp: 1.0, origin: vec2(20.0, 10.0), dark: false }] {
+        scene_as_painter("fixture", &shown, 0, view).unwrap();
+    }
+}
+
+/// The sweep of the scene: the fixture at every scale, pixels per point, origin and theme of the
+/// plan, and every page of the demo and the example projects; slow as the painter's sweep.
+#[test]
+#[ignore = "slow: cargo test -p openecraft-canvas --release -- --ignored"]
+fn the_scene_draws_every_page_as_the_painter() {
+    let mut failed = Vec::new();
+    let fx = Shown::new(fixture());
+    for zoom in [0.5, 2.0, 8.0] {
+        for ppp in [1.0, 1.25, 1.5, 2.0] {
+            for origin in [vec2(20.0, 10.0), vec2(20.3, 10.6)] {
+                for dark in [false, true] {
+                    let name = format!("fixture-{zoom}-{ppp}-{}-{}", origin.x, if dark { "dark" } else { "light" });
+                    failed.extend(scene_as_painter(&name, &fx, 0, View { zoom, ppp, origin, dark }).err());
+                }
+            }
+        }
+    }
+    let projects = std::iter::once(("demo".to_string(), demo_project())).chain(EXAMPLES.iter().map(|e| (e.key.to_string(), (e.build)())));
+    for (key, prj) in projects {
+        let prj = Shown::new(prj);
+        for page in 0..prj.prj.pages.len() {
+            let view = View { zoom: 2.0, ppp: 1.0, origin: vec2(40.0, 20.0), dark: true };
+            failed.extend(scene_as_painter(&format!("{key}-{page}"), &prj, page, view).err());
+        }
+    }
+    assert!(failed.is_empty(), "{failed:#?}");
+}

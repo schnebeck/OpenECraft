@@ -136,7 +136,7 @@ impl Section {
             Section::WireNumbering => a.wire_numbering == b.wire_numbering,
             Section::Wires => wires(a) == wires(b),
             Section::Layout => layout_settings(a) == layout_settings(b),
-            // The IDs of the bus systems are each project's own: compared by name.
+            // The IDs of the bus systems and stations are each project's own: compared by name.
             Section::PlcHardware => a.plc.by_name() == b.plc.by_name(),
             Section::Symbols => a.symbols == b.symbols,
             Section::Forms => a.forms == b.forms,
@@ -180,9 +180,11 @@ impl Section {
                 let enclosures = std::mem::take(&mut to.layout.enclosures);
                 to.layout = layout_settings(from);
                 to.layout.enclosures = enclosures;
+                // Its lists name devices by the tags: the ids of `from` name others here.
+                to.bind_devices_of("layout");
             }
             Section::PlcHardware => {
-                // The IDs belong to `to`: a bus system it has keeps its ID, a new one gets its own (`from` may be another project).
+                // The IDs belong to `to`: a bus system or station it has keeps its ID, a new one gets its own (`from` may be another project).
                 let mut hw = from.plc.by_name();
                 for n in &mut hw.networks {
                     n.id = match to.plc.bus_id(&n.name) {
@@ -190,16 +192,35 @@ impl Section {
                         id => id,
                     };
                 }
+                for s in &mut hw.stations {
+                    s.id = match to.plc.station_id(&s.name) {
+                        0 => to.new_id(),
+                        id => id,
+                    };
+                }
                 hw.resolve_own_names();
+                // The cards of `to` stay on the stations of their names.
+                to.plc_cards = to.plc.cards_named(&to.plc_cards);
+                hw.resolve_cards(&mut to.plc_cards);
                 to.plc = hw;
+                // Racks come without IDs, the cards name them by number.
+                to.settle_racks();
+                // The cables of the bus connections by their tags too.
+                to.bind_devices_of("plc");
             }
             Section::Symbols => to.symbols = from.symbols.clone(),
             Section::Forms => to.forms = from.forms.clone(),
             Section::ReportBlocks => to.report_blocks = from.report_blocks.clone(),
             Section::Configuration => to.configuration = from.configuration.clone(),
             Section::Marking => to.marking = from.marking.clone(),
-            Section::Fluid => to.fluid = from.fluid.clone(),
-            Section::Process => to.pct_loops = from.pct_loops.clone(),
+            Section::Fluid => {
+                to.fluid = from.fluid.clone();
+                to.bind_devices_of("fluid");
+            }
+            Section::Process => {
+                to.pct_loops = from.pct_loops.clone();
+                to.bind_devices_of("pct_loops");
+            }
             Section::Languages => to.languages = from.languages.clone(),
             Section::Structures => {
                 // The ids belong to `to`: an identifier it has keeps its id, a new one gets its own (`from` may be another project),
@@ -382,7 +403,7 @@ pub fn diff(current: &Project, other: &Project) -> Vec<Difference> {
     }
     mapped(&current.strips, &other.strips, Item::Strip, &mut out);
     mapped(&current.plugs, &other.plugs, Item::Plug, &mut out);
-    mapped(&current.plc_cards, &other.plc_cards, Item::PlcCard, &mut out);
+    mapped(&current.plc.cards_named(&current.plc_cards), &other.plc.cards_named(&other.plc_cards), Item::PlcCard, &mut out);
     for s in Section::ALL {
         if !s.same(current, other) {
             out.push(Difference { item: Item::Section(s), kind: ChangeKind::Modified, name: s.title().into(), details: Vec::new() });
@@ -436,12 +457,19 @@ struct Links {
     strips: Vec<String>,
     /// The cables taken (ids), whose cores name the symbols by their ids in the other project.
     cables: Vec<u64>,
+    /// Whether a page was taken: its symbols, wires, connection and cable definitions name devices and cables
+    /// by the ids of the other project.
+    pages: bool,
 }
 
 impl Links {
     /// Points the placements to their functions once all pages are taken; one whose function did not
     /// come along keeps its data as a function of its own.
     fn finish(self, to: &mut Project, from: &Project) {
+        // The devices and cables of the pages taken by their tags, once for all of them.
+        if self.pages {
+            to.bind_devices_of("pages");
+        }
         for tag in &self.strips {
             if let Some(data) = to.strips.get_mut(tag.as_str()) {
                 data.links = crate::model::jumper_links::remapped(&data.links, |id| Some(self.symbols.get(&id).copied().unwrap_or(id)));
@@ -546,6 +574,7 @@ fn take_item(to: &mut Project, from: &Project, item: &Item, links: &mut Links) {
                         keep.extend(page_ids(&to.pages[i]));
                     }
                     renumber_page(to, &mut page, &mut keep, links);
+                    links.pages = true;
                     match at {
                         Some(i) => to.pages[i] = page,
                         None => {
@@ -595,14 +624,26 @@ fn take_item(to: &mut Project, from: &Project, item: &Item, links: &mut Links) {
             to.move_values_to_rows();
             links.cables.push(*id);
         }
-        Item::Harness(id) => take_keyed(&mut to.harnesses, &from.harnesses, |h| h.id == *id),
-        Item::Enclosure(id) => take_keyed(&mut to.layout.enclosures, &from.layout.enclosures, |e| e.id == *id),
+        // Their devices by the tags: the ids of `from` name others here.
+        Item::Harness(id) => {
+            take_keyed(&mut to.harnesses, &from.harnesses, |h| h.id == *id);
+            to.bind_devices_of("harnesses");
+        }
+        Item::Enclosure(id) => {
+            take_keyed(&mut to.layout.enclosures, &from.layout.enclosures, |e| e.id == *id);
+            to.bind_devices_of("layout");
+        }
         Item::Strip(k) => {
             take_mapped(&mut to.strips, &from.strips, k);
             links.strips.push(k.clone());
         }
         Item::Plug(k) => take_mapped(&mut to.plugs, &from.plugs, k),
-        Item::PlcCard(k) => take_mapped(&mut to.plc_cards, &from.plc_cards, k),
+        Item::PlcCard(k) => {
+            // The station by name: its ID in `from` means nothing in `to`.
+            take_mapped(&mut to.plc_cards, &from.plc.cards_named(&from.plc_cards), k);
+            to.plc.resolve_cards(&mut to.plc_cards);
+            to.settle_racks();
+        }
         Item::Section(s) => s.take(to, from),
     }
 }

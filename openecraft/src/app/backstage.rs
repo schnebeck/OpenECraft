@@ -1,6 +1,7 @@
 use super::*;
 use crate::commands;
 use crate::ribbon::{Entry, Page, BACKSTAGE};
+use openecraft_core::collab::{FunctionRight, Right};
 pub(crate) use openecraft_panes::app::backstage::*;
 
 impl App {
@@ -30,7 +31,8 @@ impl App {
                         let title = self.save_title(c);
                         let r = ui.add_enabled_ui(enabled, |ui| backstage_entry(ui, commands::def(c).icon, &title, Some(key), false, highlighted)).inner;
                         let tip = self.cmd_tip(c);
-                        if tip.is_empty() { r } else { r.on_hover_text(tip) }
+                        let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
+                        self.refusal_tip(r, c)
                     }
                     Entry::Separator => continue,
                 };
@@ -179,7 +181,7 @@ impl App {
         ui.add_enabled_ui(enabled, |ui| {
             ui.horizontal(|ui| {
                 let r = icons::text_button(ui, d.icon, &self.save_title(c));
-                let tip = self.cmd_tip(c);
+                let tip = self.cmd_refusal(c).unwrap_or_else(|| self.cmd_tip(c));
                 if !tip.is_empty() {
                     ui.weak(tip);
                 }
@@ -278,7 +280,7 @@ impl App {
                 for &c in Page::Open.commands().iter().filter(|c| **c != Cmd::ProjectServer) {
                     let d = commands::def(c);
                     let r = ui.add_enabled_ui(self.cmd_enabled(c), |ui| backstage_entry(ui, d.icon, tr(d.title), None, false, false)).inner;
-                    if r.on_hover_text(tr(d.tip)).clicked() {
+                    if self.refusal_tip(r.on_hover_text(tr(d.tip)), c).clicked() {
                         self.run(&ctx, c);
                     }
                 }
@@ -371,6 +373,10 @@ impl App {
 
     fn backstage_export(&mut self, ui: &mut egui::Ui) {
         let exporters: Vec<openecraft_api::Exporter> = self.plugins.exporters().cloned().collect();
+        if !self.plugins.rights().may_function(FunctionRight::Export) {
+            ui.label(openecraft_core::collab::needs(FunctionRight::Export.title()));
+            ui.disable();
+        }
         ui.horizontal_wrapped(|ui| {
             for e in exporters {
                 if export_entry(ui, export_icon(&e), &format!("{}…", text(&e.title)), &e.extension).clicked() {

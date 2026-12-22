@@ -182,23 +182,58 @@ fn hidden_attributes_are_on_a_layer_that_is_off() {
 
 #[test]
 fn texts_start_where_their_alignment_puts_them() {
-    let start = |h, v, angle| {
+    // The start of the baseline and the aligned point, from the anchor.
+    let points = |h, v, angle| {
         let st = TextStyle { angle, ..TextStyle::plain(2.0, h, v) };
         let dxf = drawing_dxf(100.0, |d| d.styled_text(P { x: 50.0, y: 40.0 }, "A2", &st, Ink::Text));
         let p = pairs(&dxf);
         let text = p.iter().position(|x| *x == (0, "TEXT")).unwrap();
         let value = |code| p[text..].iter().find(|x| x.0 == code).unwrap().1.parse::<f32>().unwrap();
-        assert_eq!((value(11), value(21)), (50.0, 60.0), "the aligned point stays");
-        (value(10) - 50.0, value(20) - 60.0)
+        assert_eq!(value(73), 0.0, "every text stands on its baseline");
+        ((value(10) - 50.0, value(20) - 60.0), (value(11) - 50.0, value(21) - 60.0))
     };
     let near = |a: (f32, f32), b: (f32, f32)| assert!((a.0 - b.0).abs() < 0.002 && (a.1 - b.1).abs() < 0.002, "{a:?} {b:?}");
     let width = crate::text::drawn_width("A2", 2.0, false);
     let below = |v| 2.0 * crate::render::baseline(v);
-    near(start(Anchor::Left, VAnchor::Middle, 0.0), (0.0, -below(VAnchor::Middle)));
-    near(start(Anchor::Center, VAnchor::Top, 0.0), (-width / 2.0, -below(VAnchor::Top)));
-    near(start(Anchor::Right, VAnchor::Bottom, 0.0), (-width, -below(VAnchor::Bottom)));
+    let (start, aligned) = points(Anchor::Left, VAnchor::Middle, 0.0);
+    near(start, (0.0, -below(VAnchor::Middle)));
+    near(aligned, start);
+    let (start, aligned) = points(Anchor::Center, VAnchor::Top, 0.0);
+    near(start, (-width / 2.0, -below(VAnchor::Top)));
+    near(aligned, (0.0, -below(VAnchor::Top)));
+    let (start, aligned) = points(Anchor::Right, VAnchor::Bottom, 0.0);
+    near(start, (-width, -below(VAnchor::Bottom)));
+    near(aligned, (0.0, -below(VAnchor::Bottom)));
     // Upwards: the text ends at the point, its capitals are to the left of the baseline.
-    near(start(Anchor::Right, VAnchor::Middle, 90.0), (below(VAnchor::Middle), -width));
+    let (start, aligned) = points(Anchor::Right, VAnchor::Middle, 90.0);
+    near(start, (below(VAnchor::Middle), -width));
+    near(aligned, (below(VAnchor::Middle), 0.0));
+}
+
+/// #1023: nanoCAD ignores the vertical alignment of attributes, and drew the designation A2
+/// below the coil of -K1 by its top as if it stood on its baseline, into the coil. Every text
+/// stands on its baseline now, the aligned point on the baseline below the anchor.
+#[test]
+fn every_text_stands_on_its_baseline() {
+    let prj = demo_project();
+    let page = prj.pages.iter().position(|p| p.symbols.iter().any(|s| s.tag == "-K1" && &*s.sym == "coil")).unwrap();
+    let dxf = pages_dxf_with(&prj, &Analysis::build(&prj), &[page], true);
+    let p = pairs(&dxf);
+    let mut a2 = 0;
+    for entity in p.chunk_by(|_, b| b.0 != 0) {
+        let kind = entity[0].1;
+        if !["TEXT", "ATTDEF", "ATTRIB"].contains(&kind) {
+            continue;
+        }
+        let value = |code| entity.iter().find(|x| x.0 == code).map(|x| x.1);
+        assert_eq!(value(if kind == "TEXT" { 73 } else { 74 }), Some("0"), "{entity:?}");
+        if value(50).is_none() {
+            let y = |code| value(code).unwrap().parse::<f32>().unwrap();
+            assert!((y(20) - y(21)).abs() < 0.002, "the aligned point is on the baseline: {entity:?}");
+        }
+        a2 += (kind == "ATTRIB" && value(1) == Some("A2")) as usize;
+    }
+    assert!(a2 > 0, "the designation A2 is an attribute");
 }
 
 #[test]
@@ -421,4 +456,81 @@ fn black_wires_take_the_line_colour_of_the_background() {
     let wires: Vec<&str> = dxf.split("\n0\n").filter(|e| e.starts_with("LINE\n") && e.contains("\n62\n")).collect();
     assert_eq!(wires.len(), 1, "{dxf}");
     assert!(wires[0].contains("\n62\n7\n") && !wires[0].contains("\n420\n"), "{}", wires[0]);
+}
+
+/// Wires left, right and down from (100, 60), and a connection symbol at (40, 40) on no
+/// wire, drawn as a dot or as the diagonal of a T, with the ring of a symbol that fits no wires.
+fn junction_page(style: crate::model::TeeStyle, dot: bool) -> crate::model::Project {
+    use crate::model::{Junction, TeeDir, Wire};
+    let mut prj = crate::model::Project::default();
+    prj.wire_settings.tee = style;
+    let page = &mut prj.pages[0];
+    for (id, b) in [(1, P { x: 60.0, y: 60.0 }), (2, P { x: 140.0, y: 60.0 }), (3, P { x: 100.0, y: 86.0 })] {
+        page.wires.push(Wire { id, a: P { x: 100.0, y: 60.0 }, b, ..Default::default() });
+    }
+    page.junctions.push(Junction { id: 4, pos: P { x: 40.0, y: 40.0 }, dir: TeeDir::Down, variant: 3, dot, ..Default::default() });
+    prj
+}
+
+/// Centre and radius of a circle.
+type Round = (P, f32);
+
+/// The circles and the filled circles (donuts: a closed polyline of two half circles with a
+/// width) of the first page's DXF, as centre and outer radius.
+fn rounds(prj: &crate::model::Project) -> (Vec<Round>, Vec<Round>) {
+    use crate::dxf_geometry::{num, point};
+    let dxf = pages_dxf_with(prj, &Analysis::build(prj), &[0], false);
+    let ents = crate::dxf_geometry::parse(&dxf).unwrap().entities;
+    let (mut circles, mut donuts) = (Vec::new(), Vec::new());
+    for (k, e) in ents.iter().enumerate() {
+        match e[0].1.as_str() {
+            "CIRCLE" => circles.push((point(e, 10), num(e, 40, 0.0))),
+            "POLYLINE" if num(e, 40, 0.0) > 0.0 => {
+                let v: Vec<_> = ents[k + 1..].iter().take_while(|v| v[0].1 == "VERTEX").collect();
+                assert_eq!(v.len(), 2, "two half circles");
+                assert!(num(e, 70, 0.0) as i32 & 1 == 1 && num(e, 41, 0.0) == num(e, 40, 0.0), "closed and as wide all round");
+                assert!(v.iter().all(|v| num(v, 42, 0.0) == 1.0), "half circles");
+                let (a, b) = (point(v[0], 10), point(v[1], 10));
+                donuts.push(((a + b) * 0.5, a.dist(b) / 2.0 + num(e, 40, 0.0) / 2.0));
+            }
+            _ => {}
+        }
+    }
+    (circles, donuts)
+}
+
+#[test]
+fn junction_dots_are_filled_and_rings_stay_open() {
+    use crate::model::TeeStyle;
+    let (frame_circles, frame_donuts) = rounds(&crate::model::Project::default());
+    let found = |style, dot| {
+        let (c, d) = rounds(&junction_page(style, dot));
+        // Every filled circle lies on the circle of its outline (for readers without widths).
+        for x in &d {
+            assert!(c.iter().any(|y| y.0.same(x.0) && (y.1 - x.1).abs() < 1e-3), "{x:?} in {c:?}");
+        }
+        (c.len() - frame_circles.len(), d.len() - frame_donuts.len(), d.iter().map(|x| x.1).fold(0.0, f32::max))
+    };
+    let counts = |style, dot| {
+        let (c, d, _) = found(style, dot);
+        (c, d)
+    };
+    let ring = crate::render::JUNCTION_R * 0.7;
+    // The T of the wires gets a filled dot; the symbol on no wire its ring, open.
+    let (circles, filled, r) = found(TeeStyle::Dot, false);
+    assert_eq!((circles, filled), (2, 1));
+    assert!(r < ring, "the dot, not the ring");
+    // A large dot is filled as large.
+    let (_, filled, large) = found(TeeStyle::LargeDot, false);
+    assert_eq!(filled, 1);
+    assert!(large > r, "{large} > {r}");
+    // A plain T has no dot; a connection symbol drawn as a dot is filled inside its open ring.
+    assert_eq!(counts(TeeStyle::None, false), (1, 0));
+    assert_eq!(counts(TeeStyle::None, true), (2, 1));
+    // The reader takes a filled dot as the circle it fills.
+    let prj = junction_page(TeeStyle::Dot, false);
+    let dxf = pages_dxf_with(&prj, &Analysis::build(&prj), &[0], false);
+    let geo = crate::dxf_geometry::geometry(&dxf).unwrap().0;
+    let circles = geo.iter().filter(|g| matches!(g.1, crate::dxf_geometry::Geo::Circle(..))).count();
+    assert_eq!(circles, frame_circles.len() + frame_donuts.len() + 2 + 1);
 }

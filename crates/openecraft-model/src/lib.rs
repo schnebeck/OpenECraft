@@ -41,4 +41,5 @@ pub mod symlib;
 pub mod text;
 pub mod text_sizes;
 pub mod translation;
+pub mod us;
 pub mod working_copy;

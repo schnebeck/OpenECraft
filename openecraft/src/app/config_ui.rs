@@ -40,13 +40,13 @@ impl App {
                             }
                             ui.end_row();
                             for (i, o) in cfg.options.iter_mut().enumerate() {
-                                ui.add(egui::TextEdit::singleline(&mut o.name).desired_width(110.0));
+                                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut o.name, 110.0));
                                 let mut choices = o.choices.join(", ");
-                                if ui.add(egui::TextEdit::singleline(&mut choices).desired_width(220.0)).changed() {
+                                if ui.add(openecraft_ui::ui_kit::text_field(ui, &mut choices, 220.0)).changed() {
                                     o.choices = choices.split(',').map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).collect();
                                 }
                                 if o.choices.is_empty() {
-                                    ui.add(egui::TextEdit::singleline(&mut o.value).desired_width(120.0));
+                                    ui.add(openecraft_ui::ui_kit::text_field(ui, &mut o.value, 120.0));
                                 } else {
                                     egui::ComboBox::from_id_salt(("cfgval", i)).selected_text(o.value.clone()).show_ui(ui, |ui| {
                                         for c in &o.choices {

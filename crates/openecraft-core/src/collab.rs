@@ -35,6 +35,11 @@
 //! | GET | `/api/v1/projects/{name}/inspection?lang=de` | [`InspectionSheet`] (the inspection and test report as saved, without opening the project) |
 //! | PUT | `/api/v1/projects/{name}/inspection?lang=de` | [`InspectionUpdate`] → [`InspectionSheet`] (results of one circuit or source or the data of the report, without a lock; [`ProjectRight::Review`] or an editing right) |
 //! | GET | `/api/v1/projects/{name}/inspection.xlsx?lang=de` | the report as an Excel workbook |
+//! | PUT | `/api/v1/projects/{name}/folder` | [`ProjectMove`] → [`FolderList`] (moves the project to a folder; [`ProjectRight::EditProject`]) |
+//! | GET | `/api/v1/folders` | [`FolderList`] (the folders of the server, [`folders`]) |
+//! | POST | `/api/v1/folders` | [`FolderRequest`] → [`FolderList`] (creates a folder; [`ProjectRight::Create`] on the server) |
+//! | POST | `/api/v1/folders/rename` | [`FolderRename`] → [`FolderList`] (renames or moves a folder with what it holds) |
+//! | POST | `/api/v1/folders/delete` | [`FolderRequest`] → [`FolderList`] (deletes a folder without projects) |
 //! | POST | `/api/v1/login` | [`LoginRequest`] → [`LoginResponse`] |
 //! | GET | `/api/v1/session` | [`CurrentAccount`] (signed-in user sessions only) |
 //! | POST | `/api/v1/logout` | ends the session of the bearer token |
@@ -59,7 +64,9 @@ use openecraft_parts::api::encode_component;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
+pub mod folders;
 mod kept;
+pub use folders::{folder_path, folders_path, valid_folder, valid_folder_name, FolderList, FolderRename, FolderRequest, ProjectMove};
 pub use kept::{keep, kept_from_json, kept_to_json, restore, Kept, KeptReason, MAX_KEPT};
 
 pub const API_PREFIX: &str = "/api/v1";
@@ -134,6 +141,9 @@ pub struct ProjectSummary {
     /// The project it was copied from.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub copied_from: Option<CopySource>,
+    /// The folder the project lies in ([`folders`]); empty at the top level and from older servers.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub folder: String,
 }
 
 /// Who created a shared project and who changed it last, as the server saw it: the
@@ -591,6 +601,182 @@ impl ProjectRole {
             ProjectRole::Admin => ProjectRight::ALL,
         }
     }
+}
+
+impl ProjectRole {
+    /// The rights per function of the role (roadmap 4.11).
+    pub fn function_rights(self) -> &'static [FunctionRight] {
+        use FunctionRight::*;
+        match self {
+            ProjectRole::Viewer | ProjectRole::Reviewer => &[Export],
+            ProjectRole::Editor => &[EditLibrary, EditParts, Generate, Export],
+            ProjectRole::Manager | ProjectRole::Admin => FunctionRight::ALL,
+        }
+    }
+}
+
+/// What a user may do in a project beyond changing its pages and data (roadmap 4.11): rights per function, given by
+/// the same roles and grants as [`ProjectRight`]; a command names the one it needs (`openecraft_api::builtin::right`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FunctionRight {
+    /// Symbols, macros, schemes and other library items of the project.
+    EditLibrary,
+    /// Parts and the parts of devices.
+    EditParts,
+    /// Reports, generated pages and generated devices.
+    Generate,
+    /// Revisions, their marking and the protection of what is released.
+    Release,
+    /// Exports and printing.
+    Export,
+}
+
+impl Right for FunctionRight {
+    const ALL: &'static [FunctionRight] = &[FunctionRight::EditLibrary, FunctionRight::EditParts, FunctionRight::Generate, FunctionRight::Release, FunctionRight::Export];
+    const ROLES: &'static [&'static str] = ProjectRight::ROLES;
+
+    fn role(name: &str) -> Option<&'static [FunctionRight]> {
+        ProjectRole::ALL.into_iter().find(|r| r.name().eq_ignore_ascii_case(name.trim())).map(ProjectRole::function_rights)
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            FunctionRight::EditLibrary => "edit_library",
+            FunctionRight::EditParts => "edit_parts",
+            FunctionRight::Generate => "generate",
+            FunctionRight::Release => "release",
+            FunctionRight::Export => "export",
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            FunctionRight::EditLibrary => tr_const!("Edit the library"),
+            FunctionRight::EditParts => tr_const!("Edit parts"),
+            FunctionRight::Generate => tr_const!("Generate"),
+            FunctionRight::Release => tr_const!("Release"),
+            FunctionRight::Export => tr_const!("Export"),
+        }
+    }
+
+    fn server_wide(self) -> bool {
+        false
+    }
+}
+
+/// The rights of the user on the open project (roadmap 4.11), checked per operation by the plugin host. `None`: no
+/// limit, as for a project opened from a file.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Rights {
+    pub project: Option<BTreeSet<ProjectRight>>,
+    pub functions: Option<BTreeSet<FunctionRight>>,
+}
+
+impl Rights {
+    /// The rights of a built-in role.
+    pub fn of_role(role: ProjectRole) -> Rights {
+        Rights { project: Some(role.rights().iter().copied().collect()), functions: Some(role.function_rights().iter().copied().collect()) }
+    }
+
+    /// The rights `access` gives on the project `scope`.
+    pub fn of_access(project: &Access<ProjectRight>, functions: &Access<FunctionRight>, scope: &str) -> Rights {
+        Rights {
+            project: Some(ProjectRight::ALL.iter().copied().filter(|r| project.allows(scope, *r)).collect()),
+            functions: Some(FunctionRight::ALL.iter().copied().filter(|r| functions.allows(scope, *r)).collect()),
+        }
+    }
+
+    pub fn may(&self, right: ProjectRight) -> bool {
+        self.project.as_ref().is_none_or(|set| set.contains(&right))
+    }
+
+    pub fn may_function(&self, right: FunctionRight) -> bool {
+        self.functions.as_ref().is_none_or(|set| set.contains(&right))
+    }
+
+    /// [`Rights::may_function`] with the refusal of a missing right.
+    pub fn function(&self, right: FunctionRight) -> Result<(), String> {
+        if self.may_function(right) { Ok(()) } else { Err(refusal(right.title())) }
+    }
+
+    /// The rights on a shared project from what its server grants (`role`: of a server too old to tell the rights;
+    /// neither: no limit). The server knows no rights per function: they follow from the project rights, as the
+    /// built-in role with those has them.
+    pub fn of_server(granted: &[ProjectRight], role: Option<ProjectRole>) -> Rights {
+        let granted = match role {
+            _ if !granted.is_empty() => granted,
+            Some(role) => role.rights(),
+            None => return Rights::default(),
+        };
+        let like = if granted.contains(&ProjectRight::ManageAccess) {
+            ProjectRole::Manager
+        } else if granted.contains(&ProjectRight::EditPages) || granted.contains(&ProjectRight::EditProject) {
+            ProjectRole::Editor
+        } else {
+            ProjectRole::Viewer
+        };
+        Rights { project: Some(granted.iter().copied().collect()), functions: Some(like.function_rights().iter().copied().collect()) }
+    }
+
+    /// What both `self` and `other` allow.
+    pub fn and(&self, other: &Rights) -> Rights {
+        fn both<R: Copy + Ord>(a: &Option<BTreeSet<R>>, b: &Option<BTreeSet<R>>) -> Option<BTreeSet<R>> {
+            match (a, b) {
+                (Some(a), Some(b)) => Some(a & b),
+                (a, b) => a.clone().or_else(|| b.clone()),
+            }
+        }
+        Rights { project: both(&self.project, &other.project), functions: both(&self.functions, &other.functions) }
+    }
+
+    /// Whether something of the project may be changed: its pages, its data or its review records.
+    pub fn may_change(&self) -> bool {
+        [ProjectRight::Review, ProjectRight::EditPages, ProjectRight::EditProject].iter().any(|r| self.may(*r))
+    }
+
+    /// Why the change from `before` to `after` is not allowed: a page needs [`ProjectRight::EditPages`], everything
+    /// else [`ProjectRight::EditProject`]; review records and inspection results need one of them or
+    /// [`ProjectRight::Review`], as on the project server. A revision started, released, renamed or removed, the
+    /// revision marking (style, since, marker), the approval workflow and the protection need
+    /// [`FunctionRight::Release`], whatever did it (an open gesture too); a checkpoint is none. Coded as
+    /// [`ErrorKind::Refused`].
+    pub fn refused(&self, before: &Project, after: &Project) -> Option<String> {
+        use crate::model::revision::State;
+        fn revisions(p: &Project) -> impl Iterator<Item = (&str, bool)> {
+            p.revisions.iter().filter(|r| r.state != State::Checkpoint).map(|r| (r.name.as_str(), r.state == State::Released))
+        }
+        let marking = |a: &Project, b: &Project| {
+            let (a, b) = (&a.revision_marking, &b.revision_marking);
+            a.style != b.style || a.since != b.since || a.marker != b.marker
+        };
+        let released = || !revisions(before).eq(revisions(after)) || marking(before, after) || before.workflow != after.workflow || before.protection != after.protection;
+        if !self.may_function(FunctionRight::Release) && released() {
+            return Some(refusal(FunctionRight::Release.title()));
+        }
+        self.project.as_ref()?;
+        if !self.may_change() && (before.review != after.review || before.inspection != after.inspection) {
+            return Some(refusal(ProjectRight::Review.title()));
+        }
+        changes(before, after)
+            .into_iter()
+            .map(|t| match t {
+                Target::Project => ProjectRight::EditProject,
+                Target::Page(_) => ProjectRight::EditPages,
+            })
+            .find(|r| !self.may(*r))
+            .map(|r| refusal(r.title()))
+    }
+}
+
+/// The refusal of an operation for a missing right (its English title).
+pub fn refusal(title: &'static str) -> String {
+    crate::error_kind::coded(crate::error_kind::ErrorKind::Refused, needs(title))
+}
+
+/// Which right is missing (its English title), as shown at a command that is greyed out for it.
+pub fn needs(title: &'static str) -> String {
+    openecraft_i18n::tr_fmt!("Needs the right {}", openecraft_i18n::tr(title))
 }
 
 /// A user of the project server (without credentials).

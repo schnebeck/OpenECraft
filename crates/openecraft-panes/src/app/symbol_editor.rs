@@ -130,7 +130,7 @@ impl Default for ShipForm {
 
 impl ShipForm {
     /// The standards a symbol is saved to.
-    pub const STANDARDS: [&'static str; 3] = ["iec", "nfpa", "general"];
+    pub const STANDARDS: [&'static str; 4] = ["iec", "nfpa", "ch", "general"];
 }
 
 /// *Export as shipped symbol…* of the symbol `key`: the standard, the key, the category and the function kind of the file; whether *Export…*
@@ -419,6 +419,7 @@ pub fn run_step(session: &mut crate::session::Session, step: Step) -> Result<(Op
             copy.name = symlib::unique_name(&prj.symbols, &copy.library, &format!("{} (copy)", copy.name));
             copy.key = symlib::new_key(&prj.symbols, &copy.name);
             copy.sort_key.clear();
+            copy.number.clear();
             shown = Some(copy.key.clone());
             prj.symbols.push(copy);
             Ok(())
@@ -600,7 +601,7 @@ pub fn symbol_properties(ui: &mut egui::Ui, prj: &Project, u: &mut UserSymbol) {
         }
         ui.end_row();
         ui.label(tr("Library"));
-        ui.add(egui::TextEdit::singleline(&mut u.library).desired_width(180.0)).on_hover_text(tr("Group in the symbol list, e.g. your company"));
+        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut u.library, 180.0)).on_hover_text(tr("Group in the symbol list, e.g. your company"));
         ui.end_row();
         ui.label(tr("Function"));
         egui::ComboBox::from_id_salt("symfunc").selected_text(u.func.title()).width(180.0).show_ui(ui, |ui| {
@@ -798,7 +799,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             ui.label(RichText::new(tr_fmt!("Connection point {}", i + 1)).strong());
             egui::Grid::new("pinprops").num_columns(2).show(ui, |ui| {
                 ui.label(tr("Designation"));
-                ui.add(egui::TextEdit::singleline(&mut u.pins[i].label).desired_width(120.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut u.pins[i].label, 120.0));
                 ui.end_row();
                 point_edit(ui, tr("Position"), &mut u.pins[i].pos, GRID);
             });
@@ -880,7 +881,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 }
                 Prim::Text { pos, text, size, anchor, .. } => {
                     ui.label(tr("Text"));
-                    ui.add(egui::TextEdit::singleline(text).desired_width(160.0));
+                    ui.add(openecraft_ui::ui_kit::text_field(ui, text, 160.0));
                     ui.end_row();
                     point_edit(ui, tr("Position"), pos, 0.1);
                     ui.label(tr("Size"));
@@ -1192,9 +1193,8 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, size
             let mut host = SymbolTexts { inst: symbol_preview(u), u };
             se.texts.update(&host);
             let out = se.texts.input(ui, &resp, rect, &screen, &mut host, resp.hovered() || resp.has_focus());
-            if let Some(click) = out.leave {
+            if out.leave {
                 se.set_tool(SymTool::Select);
-                se.hit = click.and_then(|q| symlib::hit(u, q, 6.0 / se.zoom));
             }
         }
         (SymTool::Pin, Some(q)) if clicked => {

@@ -174,6 +174,8 @@ pub struct ShellState {
     pub xref_page: openecraft_core::model::XrefPage,
     /// Extend the schematic placement crosshair to the edges of the canvas.
     pub full_crosshair: bool,
+    /// The dark theme draws the sheets white, as on paper (`openecraft_canvas::env::dark_sheets`).
+    pub white_sheets: bool,
     /// Cross-select mode: the schematic and the panel layout select the same.
     pub cross_select: bool,
     /// The functions of the selected device are drawn highlighted on every page (View ›
@@ -247,6 +249,7 @@ impl Default for ShellState {
             frame_stats: false,
             xref_page: openecraft_core::model::XrefPage::Full,
             full_crosshair: false,
+            white_sheets: true,
             cross_select: false,
             highlight_device: true,
             double_click_other: false,

@@ -26,7 +26,8 @@ ghcr.io/nilres/openecraft-parts-server` (siehe [Installation](installation.md)).
 - Konfigurationsdatei (`--config <file>` oder `OPENECRAFT_PARTS_SERVER_CONFIG`): eine
   TOML-Datei mit den Einstellungen der Kommandozeilenoptionen unter ihren Namen (`bind`,
   `storage`, `data`, `token`, `admin_user`, `install_catalogs`, `access`, `parts`,
-  `registration`, `dashboard`, `history_keep`, `history_max_age_days`; siehe
+  `parts_check_interval`, `shared_parts`, `registration`, `dashboard`, `history_keep`,
+  `history_max_age_days`; siehe
   [`parts-server/parts-server.example.toml`](../../parts-server/parts-server.example.toml)).
   Optionen auf der Kommandozeile oder in der Umgebung haben Vorrang; relative Pfade
   beziehen sich auf die Datei; unbekannte Schlüssel beenden den Server mit einem Fehler.
@@ -40,19 +41,33 @@ ghcr.io/nilres/openecraft-parts-server` (siehe [Installation](installation.md)).
 - Artikelordner (`--parts <Ordner>`, standardmäßig `<data>.parts` neben der Datenbank):
   Artikel und Kataloge liegen wie überall sonst in einem Artikelordner je Katalog
   (`<Ordner>/abb/`, `<Ordner>/_/` für Artikel ohne Katalog) mit seiner `catalog.json` und
-  einer JSON-Datei je Artikel unter `parts/`, Bild und 3D-Modell daneben. Der Server
-  indiziert sie nur: Suche, Listen und Dashboard antworten aus einem Index in
-  `.cache/parts-server-index.json` jedes Ordners, der nach dem Löschen aus den
-  Artikeldateien neu aufgebaut wird. Die Datenbank behält Benutzer, Verlauf, angehängte
-  Dateien, Favoriten, Bibliotheken und Einreichungen. Eine außerhalb des Servers
-  geänderte Artikeldatei (eine Bearbeitung, ein `git pull`) wird beim nächsten Start neu
-  gelesen und erhält einen Verlaufseintrag ohne Benutzer; eine Artikeldatei, die gelöscht
-  wurde, während der Server stand, erhält einen Eintrag *Gelöscht* (solange der Index ihres
-  Ordners erhalten ist), und ein 3D-Modell neben einer unveränderten Artikeldatei wird im
-  Dashboard gezählt. Beim ersten Start dieser
-  Version werden die Artikel einer vorhandenen Datenbank in die Ordner kopiert, jeder
-  Artikel zurückgelesen und verglichen; die Datenbank behält ihre Artikel, und eine
-  fehlgeschlagene Kopie lässt den Server auf der Datenbank (das Protokoll nennt den Grund).
+  einer JSON-Datei je Artikel unter `parts/`, Bild und 3D-Modell daneben, angehängte
+  Dateien in `files/<Präfix>/<Rest>/` (die Datenbank behält sie ebenfalls und liefert sie
+  über ihre ID). Der Server indiziert sie nur: Suche, Listen und Dashboard antworten aus
+  einem Index in `.cache/parts-server-index.json` jedes Ordners, der nach dem Löschen aus
+  den Artikeldateien neu aufgebaut wird. Die Datenbank behält Benutzer, Verlauf,
+  angehängte Dateien, Favoriten, Bibliotheken und Einreichungen. Eine Artikeldatei, die
+  geändert, hinzugefügt oder gelöscht wurde, während der Server stand, wird beim nächsten
+  Start bemerkt (eine gelöschte, solange der Index ihres Ordners erhalten ist), und ein
+  3D-Modell neben einer unveränderten Artikeldatei wird im Dashboard gezählt. Beim ersten
+  Start dieser Version werden die Artikel einer vorhandenen Datenbank in die Ordner
+  kopiert, jeder Artikel zurückgelesen und verglichen; die Datenbank behält ihre Artikel,
+  und eine fehlgeschlagene Kopie lässt den Server auf der Datenbank (das Protokoll nennt
+  den Grund).
+- Änderungen außerhalb des Servers (eine Bearbeitung, ein `git pull`, eine im Ordner
+  abgelegte Datei): Der Server sucht sie bei jedem Start und im Betrieb alle 60 Sekunden
+  (`--parts-check-interval <Sekunden>`, `OPENECRAFT_PARTS_CHECK_INTERVAL`,
+  `parts_check_interval`; `0` sucht nur beim Start). Dabei listet er Zeiten und Größen der
+  Dateien auf und liest nur die geänderten, sobald sie zweieinhalb Sekunden gleich
+  geblieben sind; Anfragen laufen währenddessen weiter. Ein geänderter, hinzugefügter oder
+  gelöschter Artikel erhält einen Verlaufseintrag (*Geändert*, *Erstellt*, *Gelöscht*)
+  ohne Benutzer. Ein Bild, 3D-Modell oder eine andere Datei, die neben einem Artikel
+  abgelegt oder dort ersetzt wurde, ist von da an die aktuelle, die ersetzte bleibt im
+  Verlauf; eine neben ihrem Artikel gelöschte Datei bleibt angehängt, da die Datenbank sie
+  hat. Eine Artikeldatei, die keinen Artikel enthält (abgeschnitten, ein Merge-Konflikt),
+  ändert nichts, bis sie neu geschrieben wird, und von zwei Dateien mit demselben Artikel
+  gilt die erste; das Protokoll nennt beide. Wird ein Artikel auf dem Server gespeichert,
+  bevor die Bearbeitung seiner Datei gefunden ist, bleibt der gespeicherte.
 - Kataloge als ZIP-Archive: `GET /catalogs/{id}/parts.zip` liefert einen Katalog als
   ZIP-Archiv seines Artikelordners (`catalog.json`, die Artikeldateien, ihre Bilder und
   3D-Modelle, die angehängten Dateien unter `files/`), `POST /catalogs/{id}/parts.zip`
@@ -201,15 +216,14 @@ ghcr.io/nilres/openecraft-parts-server` (siehe [Installation](installation.md)).
   `export.<name>` in ihrer Tabelle `meta`, die auf der Webseite exportierten Kataloge
   und Zugriffseinstellungen haben ein Objekt `export` und die Benutzer-CSV dieselbe
   erste Zeile. Die Antworten tragen außerdem den Header `X-OpenECraft-Server-Version`.
-- Artikel werden geprüft, bevor sie gespeichert werden: Artikelnummern haben höchstens
-  128 Zeichen, die anderen Felder höchstens 256 (Beschreibung, Hinweis, technische
-  Daten, Zertifikate und Datenblatt 20000), der Katalog, den ein Artikel nennt, muss
-  existieren, und ein Import lehnt eine Datei ab, die eine Artikelnummer doppelt
-  enthält. Die Dateiprüfungen der Qualitätsprüfung laufen bei jedem Import: ein Artikel,
-  dessen Bild kein Base64 ist oder dessen Datei den Namen eines 3D-Modells hätte, wird
-  ausgelassen und in der Antwort aufgelistet (`failed`), die anderen werden importiert.
-  Ein vorgeschlagener Artikel wird bei der Freigabe erneut geprüft, mit der Lizenz seines
-  Katalogs, wenn er keine nennt, und mit den Dateiprüfungen.
+- Artikel werden geprüft, bevor sie gespeichert werden: Artikelnummern haben höchstens 128
+  Zeichen, die anderen Felder höchstens 256 (Beschreibung, Hinweis, technische Daten,
+  Zertifikate und Datenblatt 20000), der Katalog, den ein Artikel nennt, muss existieren,
+  und ein Import lehnt eine Datei ab, die eine Artikelnummer doppelt enthält. Die
+  Dateiprüfungen der Qualitätsprüfung laufen bei jedem Import: ein Artikel, dessen Bild
+  kein Base64 ist oder dessen Datei den Namen eines 3D-Modells hätte, wird ausgelassen und
+  in der Antwort aufgelistet (`failed`), die anderen werden importiert. Ein
+  vorgeschlagener Artikel wird bei der Freigabe erneut geprüft, mit den Dateiprüfungen.
 - Jede Änderung ist eine neue Revision; jeder Artikel behält seine Revision, den
   Zeitpunkt der Änderung und die letzten 20 Fassungen (Verlauf; `--history-keep <n>`
   oder `OPENECRAFT_HISTORY_KEEP`, und `--history-max-age-days <Tage>` oder
@@ -258,23 +272,28 @@ ghcr.io/nilres/openecraft-parts-server` (siehe [Installation](installation.md)).
   technischen, kaufmännischen und Montagedaten, bietet die Kataloge an, denen der
   Benutzer Artikel hinzufügen darf, und ersetzt nie einen vorhandenen Artikel
   (`PUT /parts/{number}` mit `If-None-Match: *` antwortet `409`).
-- Vorschläge auf der Webseite: jeder angemeldete Benutzer schlägt neue Artikel mit
-  *Neuen Artikel vorschlagen* über der Liste vor und verlangt die Entfernung eines
-  Artikels mit *Entfernen anfragen* am Artikel oder im Vorschlagsformular (`#submit`,
-  `#remove=<Nummer>`). Ein neuer Artikel nennt die Lizenz oder Quelle seiner Daten, die
-  beim Artikel bleibt und auf seiner Seite steht, mit der Bestätigung, dass die Daten darunter
-  weitergegeben werden dürfen. Der Server führt seine Prüfungen beim Einreichen und noch einmal
-  vor der Freigabe aus: Beschreibung, Hersteller und Lizenz sind ausgefüllt, Maße, Gewicht und
-  Preis sind plausibel, Spannung, Strom und Leistung nennen ihre Einheit, der Hersteller ist
-  geschrieben wie bei den anderen Artikeln, das Datenblatt ist eine Webadresse. Eine Entfernung braucht den Artikel
-  und einen Grund. Ein Administrator gibt die Vorschläge in *Verwaltung › Vorschläge*,
-  wo alle Daten eines vorgeschlagenen Artikels stehen, frei oder lehnt sie ab: Die Freigabe fügt den Artikel als den Benutzer hinzu, der ihn
-  vorgeschlagen hat (sein Verlauf nennt diesen Benutzer), die Freigabe einer
-  Entfernungsanfrage entfernt den Artikel mit seinen älteren Versionen und Dateien: Der Server
-  behält, wer ihn wann und warum entfernt hat, und beantwortet seinen Verlauf mit `410`. Wie
-  Beiträge von Inhalten geregelt sind, steht in der Entscheidung
-  [0.10 der Roadmap](../roadmap/decisions.md#d-0-10). Der Server speichert, wer einen Artikel
-  vorgeschlagen oder seine Entfernung verlangt hat. (`POST /submissions`,
+- Vorschläge auf der Webseite: jeder angemeldete Benutzer schlägt neue Artikel mit *Neuen
+  Artikel vorschlagen* über der Liste vor und verlangt die Entfernung eines Artikels mit
+  *Entfernen anfragen* am Artikel oder im Vorschlagsformular (`#submit`,
+  `#remove=<Nummer>`). Ein neuer Artikel kann die Lizenz oder Quelle seiner Daten nennen,
+  die beim Artikel bleibt und auf seiner Seite steht. Nur ein Server der gemeinsamen
+  Artikel von OpenECraft (`--shared-parts true`, `OPENECRAFT_SHARED_PARTS`,
+  `shared_parts`; standardmäßig aus) verlangt sie, mit der Bestätigung, dass die Daten
+  darunter weitergegeben werden dürfen, bei Vorschlägen und bei den Artikeln eines
+  ZIP-Archivs; ein Artikel, der keine nennt, hat die Lizenz seines Katalogs. Ein eigener
+  Server braucht keine Lizenzen. Der Server führt seine Prüfungen beim Einreichen und noch
+  einmal vor der Freigabe aus: Beschreibung und Hersteller sind ausgefüllt, Maße, Gewicht
+  und Preis sind plausibel, Spannung, Strom und Leistung nennen ihre Einheit, der
+  Hersteller ist geschrieben wie bei den anderen Artikeln, das Datenblatt ist eine
+  Webadresse. Eine Entfernung braucht den Artikel und einen Grund. Ein Administrator gibt
+  die Vorschläge in *Verwaltung › Vorschläge*, wo alle Daten eines vorgeschlagenen
+  Artikels stehen, frei oder lehnt sie ab: Die Freigabe fügt den Artikel als den Benutzer
+  hinzu, der ihn vorgeschlagen hat (sein Verlauf nennt diesen Benutzer), die Freigabe
+  einer Entfernungsanfrage entfernt den Artikel mit seinen älteren Versionen und Dateien:
+  Der Server behält, wer ihn wann und warum entfernt hat, und beantwortet seinen Verlauf
+  mit `410`. Wie Beiträge von Inhalten geregelt sind, steht in der Entscheidung
+  [0.10 der Roadmap](../roadmap/decisions.md#d-0-10). Der Server speichert, wer einen
+  Artikel vorgeschlagen oder seine Entfernung verlangt hat. (`POST /submissions`,
   `GET /submissions`, `POST /submissions/{id}/approval`, `DELETE /submissions/{id}`.)
 - Verwaltung auf der Webseite (*Verwaltung*, Administratoren und Benutzern gezeigt, die
   Kataloge oder Artikel ändern dürfen; Anmeldung mit einem Benutzer oder, auf einem

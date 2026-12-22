@@ -120,3 +120,34 @@ fn the_backstage_leaves_its_keys_to_a_dialog_in_front_and_to_disabled_entries() 
     assert_eq!(press(&mut app, vec![alt, egui::Event::Text("o".into())]), 0);
     assert_eq!(app.backstage, Some(Page::Open));
 }
+
+#[test]
+fn a_wire_machine_profile_gives_the_same_file_in_the_editor_and_on_the_command_line() {
+    use openecraft_core::model::integration::ExportProfile;
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let mut prj = sample::demo_project();
+    prj.info.id = "0190a8b4-7c1e-7d2a-9f00-123456789abc".into();
+    let charset = openecraft_core::charset::Charset { extra: "-".into(), replacement: '-', ..openecraft_core::plc::identifier() };
+    for exporter in ["wire_komax", "wire_schleuniger", "wire_rittal"] {
+        let p = ExportProfile { name: exporter.into(), exporter: exporter.into(), options: [("harness".to_string(), "-WH1".to_string())].into(), charset: Some(charset.clone()), ..Default::default() };
+        openecraft_core::interchange::put_profile(&mut prj, p).unwrap();
+    }
+    app.replace_project(prj.clone(), None);
+    app.session.refresh(&app.plugins, false);
+    while app.session.opening().is_some() {
+        app.session.opening_shown();
+        app.session.refresh(&app.plugins, false);
+    }
+    for exporter in ["wire_komax", "wire_schleuniger", "wire_rittal"] {
+        let p = prj.integration.export_profiles.iter().find(|p| p.name == exporter).unwrap();
+        let e = app.plugins.exporter(exporter).cloned().unwrap();
+        let (lang, args) = profile_run(p, &e).unwrap();
+        let (_, editor) = app.exporter_output(&e, lang, args).unwrap();
+        let cli = serde_json::json!({ "profile": exporter });
+        let cli = openecraft_api::output::export_content(&app.plugins, None, &prj, &Args(cli.as_object().unwrap()), None).unwrap();
+        let cli = cli.text().unwrap();
+        assert!(cli.lines().count() > 2, "{cli}");
+        assert_eq!(String::from_utf8(editor).unwrap(), cli, "{exporter}");
+    }
+}

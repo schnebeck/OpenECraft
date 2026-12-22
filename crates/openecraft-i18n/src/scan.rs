@@ -1,6 +1,6 @@
 //! Source scan of the workspace: the English texts passed to `tr` / `tr_fmt!` /
-//! `tr_const!` / `issue!` and the names of the built-in symbols, each with the catalog
-//! area of the crate it appears in. Shared by the catalog tests and the tidy tool
+//! `tr_const!` / `issue!` and the names of the shipped symbols (the library files of a
+//! crate's `library/` folder), each with the catalog area of the crate it appears in. Shared by the catalog tests and the tidy tool
 //! (`examples/tidy.rs`), which sorts the catalog files and moves every text to the file
 //! of its area.
 //!
@@ -82,9 +82,51 @@ pub fn source_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Whether the file defines built-in symbols (`symbols.rs` and the files of `symbols/`).
-pub fn is_symbol_file(path: &Path) -> bool {
-    path.file_name().is_some_and(|n| n == "symbols.rs") || path.parent().and_then(Path::file_name).is_some_and(|n| n == "symbols")
+/// The JSON files below `dir` (the shipped library files of a crate).
+fn json_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            json_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "json") {
+            out.push(path);
+        }
+    }
+}
+
+/// The values of every `"name"` property of a JSON text: the names of the shipped symbols
+/// and of the aliases, which the program translates where it shows them.
+pub fn names_in_json(src: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Some(i) = src[at..].find("\"name\"") {
+        at += i + "\"name\"".len();
+        let rest = src[at..].trim_start();
+        let Some(rest) = rest.strip_prefix(':') else { continue };
+        let rest = rest.trim_start();
+        let Some(body) = rest.strip_prefix('"') else { continue };
+        let mut text = String::new();
+        let mut chars = body.chars();
+        while let Some(c) = chars.next() {
+            match c {
+                '"' => break,
+                '\\' => match chars.next() {
+                    Some('n') => text.push('\n'),
+                    Some('t') => text.push('\t'),
+                    Some('u') => {
+                        let hex: String = chars.by_ref().take(4).collect();
+                        text.extend(u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32));
+                    }
+                    Some(other) => text.push(other),
+                    None => {}
+                },
+                c => text.push(c),
+            }
+        }
+        out.push(text);
+    }
+    out
 }
 
 /// Resolves the escapes of a Rust string literal body (`\n`, `\t`, `\"`, `\\`).
@@ -122,10 +164,9 @@ fn literal_after(src: &str, from: usize) -> Option<(&str, usize)> {
     Some((&rest[start + 1..end], from + end + 1))
 }
 
-/// All texts passed to `tr("…")`, `tr_fmt!("…"`, `tr_const!("…")`, the templates of
-/// `issue!(severity, target, "…")` and, in a symbol file, the names of the built-in
-/// symbols.
-pub fn texts_in_source(src: &str, is_symbols: bool) -> Vec<String> {
+/// All texts passed to `tr("…")`, `tr_fmt!("…"`, `tr_const!("…")` and the templates of
+/// `issue!(severity, target, "…")`.
+pub fn texts_in_source(src: &str) -> Vec<String> {
     let mut out = Vec::new();
     // the template of an issue follows the severity and the target
     let mut at = 0;
@@ -153,21 +194,6 @@ pub fn texts_in_source(src: &str, is_symbols: bool) -> Vec<String> {
             }
         }
     }
-    if is_symbols {
-        // def("key", "Name", …) and the potential table ("pot_x", "Name", "label")
-        for marker in ["def(\"", "(\"pot"] {
-            let mut at = 0;
-            while let Some(i) = src[at..].find(marker) {
-                let pos = at + i + marker.find('"').unwrap();
-                at = pos + 1;
-                if let Some((_, after_key)) = literal_after(src, pos) {
-                    if let Some((name, _)) = literal_after(src, after_key) {
-                        out.push(unescape(name));
-                    }
-                }
-            }
-        }
-    }
     out
 }
 
@@ -185,13 +211,15 @@ pub fn used_texts(root: &Path) -> BTreeMap<String, Use> {
         let area = area_of_member(&member);
         let mut files = Vec::new();
         source_files(&root.join(&member).join("src"), &mut files);
+        json_files(&root.join(&member).join("library"), &mut files);
         for file in files {
             // this module names the markers it looks for
             if area == "common" && file.ends_with("scan.rs") {
                 continue;
             }
             let src = std::fs::read_to_string(&file).unwrap();
-            for text in texts_in_source(&src, is_symbol_file(&file)) {
+            let texts = if file.extension().is_some_and(|e| e == "json") { names_in_json(&src) } else { texts_in_source(&src) };
+            for text in texts {
                 let entry = out.entry(text).or_default();
                 if entry.areas.insert(area) {
                     entry.files.push(file.clone());

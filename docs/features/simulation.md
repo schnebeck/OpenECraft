@@ -138,6 +138,35 @@ END_IF;
 - Without a program the outputs are what is set by hand.
 - The project check reports a program that cannot be read, with its line.
 
+## An external PLC
+
+Instead of the program of the project the simulation can run with a PLC outside it:
+TwinCAT 3 on this computer or another one, PLCSIM Advanced, a soft PLC. A plugin links
+it through a **PLC gateway** ([PLC gateways](../plugins.md#plc-gateways)); the example
+plugin `examples/plugins/plc_gateway_twincat` links TwinCAT 3 over ADS.
+
+- *Simulation control › PLC* chooses the PLC: *Built-in program* or a gateway of a
+  plugin, with its settings (such as the AMS Net ID). The choice is kept with the
+  computer, not with the project.
+- *In step* runs one cycle of the PLC per cycle of the simulation, so a scenario gives
+  the same result as with the built-in program. *On its own clock* lets the PLC run by
+  itself: the simulation follows the clock of the computer in real time, and *Simulation
+  speed* stays at real time.
+- Before a gateway starts its program for the first time the editor asks, and asks
+  again when the program changes.
+- The editor waits for the PLC beside its window, which stays responsive while the PLC
+  connects, answers slowly or not at all. A line under the PLC says what it does: the
+  cycles and the time each takes, how long it has been waiting, the names it does not
+  know, the error that stopped it. The pane *PLC program* says that its program is not
+  the one running.
+- *Play* plays a scenario with the PLC beside the window, with its progress and
+  *Cancel*.
+- On the command line `simulate` takes `plc`, `plc_args` and `all_scenarios` and plays
+  every scenario of the project with the PLC; `list_plc_backends` lists the PLCs and
+  their settings. The MCP server starts a gateway only with `mcp --allow-plc <names>`.
+  The project check plays the scenarios with the built-in program, so it gives the same
+  result on every computer.
+
 ## Protective devices and faults
 
 A circuit breaker, a fuse or a motor protection switch with a part trips as its

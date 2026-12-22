@@ -259,7 +259,7 @@ impl ManagerApp {
             ui.label(RichText::new(tr("OpenECraft parts manager")).strong());
             ui.separator();
             ui.label(tr("Server"));
-            let url = ui.add(egui::TextEdit::singleline(&mut self.client.url).desired_width(220.0));
+            let url = ui.add(openecraft_ui::ui_kit::text_field(ui, &mut self.client.url, 220.0));
             ui.label(tr("Access token"));
             let token = ui.add(
                 egui::TextEdit::singleline(&mut self.client.token).password(true).desired_width(210.0).hint_text(tr("needed for changes")),
@@ -285,7 +285,7 @@ impl ManagerApp {
                             }
                         }
                         None if info.writable => {
-                            ui.add(egui::TextEdit::singleline(&mut self.user_name).desired_width(120.0).hint_text(tr("User name")));
+                            ui.add(openecraft_ui::ui_kit::text_field(ui, &mut self.user_name, 120.0).hint_text(tr("User name")));
                             let pw = ui.add(egui::TextEdit::singleline(&mut self.password).password(true).desired_width(120.0).hint_text(tr("Password")));
                             let enter = pw.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
                             openecraft_ui::portal::remember_sign_in(ui, &mut self.client);
@@ -558,12 +558,12 @@ impl ManagerApp {
             if d.original.is_some() {
                 ui.monospace(&d.catalog.id);
             } else {
-                ui.add(egui::TextEdit::singleline(&mut d.catalog.id).desired_width(240.0).hint_text(tr("from the name")).font(egui::TextStyle::Monospace));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut d.catalog.id, 240.0).hint_text(tr("from the name")).font(egui::TextStyle::Monospace));
             }
             ui.end_row();
             for (label, value) in [(tr("Name"), &mut d.catalog.name), (tr("Manufacturer"), &mut d.catalog.manufacturer), (tr("Version"), &mut d.catalog.version)] {
                 ui.label(label);
-                ui.add(egui::TextEdit::singleline(value).desired_width(320.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, value, 320.0));
                 ui.end_row();
             }
             ui.label(tr("Description"));
@@ -672,7 +672,7 @@ impl ManagerApp {
         egui::Grid::new("user").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
             ui.label(tr("User name"));
             if d.new {
-                ui.add(egui::TextEdit::singleline(&mut d.name).desired_width(200.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut d.name, 200.0));
             } else {
                 ui.strong(&d.name);
             }
@@ -686,7 +686,7 @@ impl ManagerApp {
             ui.end_row();
             if d.update.role == Role::Manufacturer {
                 ui.label(tr("Manufacturer"));
-                ui.add(egui::TextEdit::singleline(&mut d.update.manufacturer).desired_width(200.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut d.update.manufacturer, 200.0));
                 ui.end_row();
             }
             if d.provider.is_empty() {
@@ -694,7 +694,7 @@ impl ManagerApp {
                 ui.add(egui::TextEdit::singleline(&mut d.update.password).password(true).desired_width(200.0).hint_text(if d.new { "" } else { tr("unchanged if empty") }));
                 ui.end_row();
                 ui.label(tr("Groups"));
-                ui.add(egui::TextEdit::singleline(&mut d.groups).desired_width(200.0).hint_text(tr("separated by commas")))
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut d.groups, 200.0).hint_text(tr("separated by commas")))
                     .on_hover_text(tr("Grants of the server's access settings can refer to them"));
                 ui.end_row();
             } else {

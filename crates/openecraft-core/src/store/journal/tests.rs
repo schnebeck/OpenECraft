@@ -237,6 +237,18 @@ fn a_transaction_without_a_time_gets_the_time_of_the_clock() {
 }
 
 #[test]
+fn lines_name_the_author_set_from_then_on() {
+    let disk = Disk::new();
+    let mut journal = Journal::start(disk.clone(), 1, "s", 0, Timing::default());
+    journal.record(&txn("before")).unwrap();
+    journal.set_author("Ann");
+    journal.record(&txn("after")).unwrap();
+    journal.flush().unwrap();
+    let authors: Vec<String> = list(&*disk.fs, &disk.dir)[0].lines.iter().map(|l| l.author.clone()).collect();
+    assert_eq!(authors, ["", "Ann"]);
+}
+
+#[test]
 fn a_clock_set_back_keeps_the_day_of_the_segment() {
     let disk = Disk::new();
     let mut journal = Journal::inline(disk.clone(), 1, "s", 0);
@@ -706,7 +718,7 @@ fn lines_written_again_after_a_failed_flush_are_flushed_by_the_thread() {
 /// that loads the disk reads the same journal.
 #[test]
 fn the_journal_tests_pass_on_the_mirror_of_the_browser() {
-    let tests: [(&str, fn()); 30] = [
+    let tests: [(&str, fn()); 31] = [
         ("lines_go_to_the_segment_of_client_day_and_session", lines_go_to_the_segment_of_client_day_and_session),
         ("the_sequence_goes_on_after_a_reopen", the_sequence_goes_on_after_a_reopen),
         ("the_session_is_named_by_a_random_number", the_session_is_named_by_a_random_number),
@@ -715,6 +727,7 @@ fn the_journal_tests_pass_on_the_mirror_of_the_browser() {
         ("a_replacement_starts_a_new_segment_and_the_numbers_go_on", a_replacement_starts_a_new_segment_and_the_numbers_go_on),
         ("whole_objects_are_journaled_as_field_names", whole_objects_are_journaled_as_field_names),
         ("a_transaction_without_a_time_gets_the_time_of_the_clock", a_transaction_without_a_time_gets_the_time_of_the_clock),
+        ("lines_name_the_author_set_from_then_on", lines_name_the_author_set_from_then_on),
         ("a_clock_set_back_keeps_the_day_of_the_segment", a_clock_set_back_keeps_the_day_of_the_segment),
         ("the_caller_never_waits_for_a_slow_writer", the_caller_never_waits_for_a_slow_writer),
         ("lines_that_arrive_together_are_appended_and_flushed_together", lines_that_arrive_together_are_appended_and_flushed_together),

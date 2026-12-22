@@ -1,15 +1,18 @@
 //! The Messages pane (the messages of the project check as a sortable table with
 //! filters, accepting, levels) and the check settings (checks switched off, changed
 //! levels, accepted messages), the check scheme in use and the messages grouped by the category
-//! the scheme gives their check.
+//! the scheme gives their check. The messages come from the shipped view `messages` (roadmap 2.41
+//! PR 8, [`MessagesView`]).
 
 use openecraft_i18n::tr;
 use super::{edit_copy, plugins_ui};
 use crate::session::Session;
 use openecraft_api::Plugins;
 use openecraft_core::engine::{FieldValue, Op, TypedOp};
-use openecraft_core::issue::Issue;
+use openecraft_core::issue::{Issue, Severity};
 use openecraft_core::model::checks::{CheckSettings, Level};
+use openecraft_core::model::natural_cmp;
+use openecraft_view::{IssueRow, TreeNode, ViewParams};
 use serde_json::json;
 
 pub struct CheckUi {
@@ -24,12 +27,120 @@ pub struct CheckUi {
     pub sort: (usize, bool),
     /// The reason typed for accepting a message (its context menu).
     pub reason: String,
+    pub view: MessagesView,
 }
 
 impl Default for CheckUi {
     fn default() -> Self {
-        CheckUi { show_settings: false, errors: true, warnings: true, notes: true, accepted: false, current_page: false, filter: String::new(), sort: (0, false), reason: String::new() }
+        CheckUi { show_settings: false, errors: true, warnings: true, notes: true, accepted: false, current_page: false, filter: String::new(), sort: (0, false), reason: String::new(), view: MessagesView::default() }
     }
+}
+
+impl CheckUi {
+    /// Brings the messages up to date with the filter typed, if the pane was drawn since the last
+    /// call; before the panes are drawn, while the index is in the session.
+    pub fn update(&mut self, session: &mut Session, plugins: &Plugins) {
+        self.view.update(session, plugins, &self.filter);
+    }
+
+    /// Whether the messages were asked for with the project and the filter of the moment: if not,
+    /// the pane asks for another frame.
+    pub fn is_current(&self, session: &Session) -> bool {
+        self.view.asked.as_ref().is_some_and(|(generation, filter)| *generation == session.prj.generation() && *filter == self.filter)
+    }
+
+    /// The messages the switches of the pane keep, by category, each group sorted by the column
+    /// chosen; `page`: the page shown. Marks the pane drawn.
+    pub fn shown(&mut self, page: usize) -> Vec<(&str, Vec<&IssueRow>)> {
+        self.view.shown = true;
+        let kept = |i: &&IssueRow| {
+            let severity = match i.issue.severity {
+                Severity::Error => self.errors,
+                Severity::Warning => self.warnings,
+                Severity::Info => self.notes,
+            };
+            severity && (self.accepted || !i.issue.accepted) && (!self.current_page || i.issue.target.is_some_and(|t| t.0 == page))
+        };
+        let mut groups: Vec<(&str, Vec<&IssueRow>)> = self.view.groups.iter().map(|(c, rows)| (c.as_str(), rows.iter().filter(kept).collect())).filter(|g: &(&str, Vec<&IssueRow>)| !g.1.is_empty()).collect();
+        for (_, rows) in &mut groups {
+            sort_messages(rows, self.sort);
+        }
+        groups
+    }
+}
+
+/// The shipped view the Messages pane lists.
+pub const VIEW: &str = "messages";
+
+/// The messages of the shipped view `messages`, grouped by the category of their check and found
+/// by the text typed. The session makes its rows once per check run, change of the project or
+/// language ([`Session::view`]); the switches of the pane and the column sorted by are applied when
+/// it is drawn ([`CheckUi::shown`]).
+#[derive(Default)]
+pub struct MessagesView {
+    /// Drawn since the last [`MessagesView::update`]: a hidden pane asks for nothing.
+    shown: bool,
+    /// The generation of the project and the filter of the last update; none while hidden.
+    asked: Option<(u64, String)>,
+    /// The categories (empty: none) with their messages, in the order of the view.
+    groups: Vec<(String, Vec<IssueRow>)>,
+    pub error: Option<String>,
+}
+
+impl MessagesView {
+    fn update(&mut self, session: &mut Session, plugins: &Plugins, filter: &str) {
+        if !std::mem::take(&mut self.shown) {
+            self.asked = None;
+            return;
+        }
+        // Asked in every frame drawn: the session makes the rows again only when the messages, the
+        // project or the language changed, a check run of a part changes no generation.
+        self.asked = Some((session.prj.generation(), filter.to_string()));
+        let params = ViewParams { inputs: [("text".to_string(), filter.to_string())].into(), ..Default::default() };
+        match session.view(plugins, VIEW, &params) {
+            Ok((tree, rows)) => {
+                let messages = |node: &TreeNode| {
+                    let mut at = Vec::new();
+                    rows_of(node, &mut at);
+                    at.into_iter().filter_map(|i| rows.rows[i].issue().cloned()).collect::<Vec<_>>()
+                };
+                let mut groups = vec![(String::new(), tree.rows.iter().filter_map(|&i| rows.rows[i].issue().cloned()).collect::<Vec<_>>())];
+                groups.extend(tree.children.iter().map(|c| (c.id().to_string(), messages(c))));
+                groups.retain(|g| !g.1.is_empty());
+                self.groups = groups;
+                self.error = None;
+            }
+            Err(e) => {
+                self.groups.clear();
+                self.error = Some(e);
+            }
+        }
+    }
+}
+
+/// The rows of `node` and the groups below it, in their order.
+fn rows_of(node: &TreeNode, out: &mut Vec<usize>) {
+    out.extend(&node.rows);
+    node.children.iter().for_each(|c| rows_of(c, out));
+}
+
+/// Sorts the messages of a group by the column `sort.0` of the pane (0: severity, 1 or 5: check,
+/// 2: message, 3: page, 4: object), descending when `sort.1`; equal ones keep their order.
+pub fn sort_messages(rows: &mut [&IssueRow], sort: (usize, bool)) {
+    rows.sort_by(|a, b| {
+        let o = match sort.0 {
+            1 | 5 => a.check.cmp(&b.check).then_with(|| a.issue.code().cmp(&b.issue.code())),
+            2 => a.issue.message().cmp(&b.issue.message()),
+            3 => natural_cmp(&a.page, &b.page),
+            4 => natural_cmp(&a.object, &b.object),
+            _ => (a.issue.severity as u8).cmp(&(b.issue.severity as u8)),
+        };
+        if sort.1 {
+            o.reverse()
+        } else {
+            o
+        }
+    });
 }
 
 pub fn level_title(l: Level) -> &'static str {
@@ -75,22 +186,6 @@ pub enum Step {
     ReopenChanged(bool),
     /// Runs the quick fix of a message: the command of the plugins with its arguments.
     Fix(String, serde_json::Value),
-}
-
-/// The messages `rows` grouped by the category the check scheme in use gives their check (`check` of a row):
-/// the categories in natural order, the messages without one last under an empty name, each group in the order of
-/// `rows`. Without any category one group of all, which the pane shows without a heading.
-pub fn by_category<T>(settings: &CheckSettings, rows: Vec<T>, check: impl Fn(&T) -> &str) -> Vec<(String, Vec<T>)> {
-    let mut groups: Vec<(String, Vec<T>)> = Vec::new();
-    for row in rows {
-        let category = settings.category(check(&row)).to_string();
-        match groups.iter_mut().find(|(c, _)| *c == category) {
-            Some((_, list)) => list.push(row),
-            None => groups.push((category, vec![row])),
-        }
-    }
-    groups.sort_by(|a, b| a.0.is_empty().cmp(&b.0.is_empty()).then_with(|| openecraft_core::model::natural_cmp(&a.0, &b.0)));
-    groups
 }
 
 /// What the hover of a message tells about its acceptance: who accepted it when and why, or that it was accepted

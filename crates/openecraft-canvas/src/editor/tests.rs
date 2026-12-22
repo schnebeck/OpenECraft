@@ -1121,9 +1121,19 @@ fn black_is_black_on_paper_and_the_line_colour_on_a_dark_canvas() {
     let black = Ink::Color([20, 20, 20]);
     let light = Palette::new(false);
     assert_eq!(light.ink(black), Color32::from_rgb(20, 20, 20), "a black wire is not drawn blue");
-    let dark = Palette::new(true);
+    let dark = Palette::with_sheet(true, true);
     assert_eq!(dark.ink(black), dark.line, "visible on a dark canvas");
     assert_eq!(dark.ink(Ink::Color([200, 0, 0])), Color32::from_rgb(200, 0, 0), "other colours stay");
+}
+
+#[test]
+fn the_dark_theme_keeps_the_sheets_white_on_its_dark_canvas() {
+    let white = Palette::with_sheet(true, false);
+    assert_eq!((white.paper, white.line, white.dark), (Color32::WHITE, Color32::BLACK, false), "a white sheet as in the light theme");
+    assert_eq!(white.canvas, Palette::with_sheet(true, true).canvas, "the canvas around it stays dark");
+    assert_eq!(white.ink(Ink::Color([20, 20, 20])), Color32::from_rgb(20, 20, 20), "black stays black on white paper");
+    assert_eq!(Palette::with_sheet(false, false).canvas, Palette::new(false).canvas, "the light theme is unchanged");
+    assert!(!crate::env::dark_sheets(), "white sheets are the default");
 }
 
 #[test]
@@ -3190,7 +3200,7 @@ fn a_frame_in_text_mode_gives_the_fields_inside_a_handle() {
 }
 
 #[test]
-fn a_click_beside_the_fields_or_esc_ends_text_mode_a_click_on_another_field_moves_the_handle() {
+fn only_esc_ends_text_mode_a_click_beside_the_fields_shows_none_a_click_on_another_field_moves_the_handle() {
     let mut prj = texts_sample();
     let ctx = egui::Context::default();
     let mut ed = Editor { selection: BTreeSet::from([7, 9]), ..Default::default() };
@@ -3202,9 +3212,9 @@ fn a_click_beside_the_fields_or_esc_ends_text_mode_a_click_on_another_field_move
     assert!(ed.text_mode);
     assert_eq!(ed.text_active, vec![PropHandle(9, FieldKey::Label(0))]);
     click_with(&mut ed, &ctx, &mut prj, p(30.0, 180.0), Modifiers::default());
-    assert!(!ed.text_mode && ed.text_active.is_empty(), "a click on empty space ends it");
-    ed.set_text_mode(true);
     ready(&mut ed, &ctx, &mut prj);
+    assert!(ed.text_mode, "a click on empty space keeps it on");
+    assert!(ed.text_active.is_empty() && ed.selection.is_empty() && ed.text_fields.is_empty(), "and shows no fields");
     frame(&mut ed, &ctx, &mut prj, 0, vec![key(Key::Escape)]);
     assert!(!ed.text_mode, "Esc ends it");
 }
@@ -3345,16 +3355,24 @@ fn a_wire_label_dropped_beside_another_wire_of_its_connection_goes_over_to_it() 
 }
 
 #[test]
-fn text_mode_begins_only_with_a_selection_and_keeps_to_it() {
+fn text_mode_is_switched_on_with_or_without_a_selection_and_shows_the_object_clicked() {
     let mut prj = texts_sample();
     let ctx = egui::Context::default();
     let mut ed = Editor::default();
-    assert!(!ed.set_text_mode(true), "nothing selected: no text mode");
-    assert!(!ed.text_mode);
-    ed.selection.insert(9);
-    assert!(ed.set_text_mode(true));
+    ed.set_text_mode(true);
     ready(&mut ed, &ctx, &mut prj);
-    assert!(!ed.text_fields.is_empty() && ed.text_fields.iter().all(|f| f.owner == 9), "the fields of the wire alone");
+    assert!(ed.text_mode && ed.text_fields.is_empty(), "on without a selection, no fields yet");
+    // A click on the coil's graphic, not on one of its texts: its fields are shown.
+    let body = prj.pages[0].symbols[0].bounds(&prj.symbol("coil").unwrap()).center();
+    click_with(&mut ed, &ctx, &mut prj, body, Modifiers::default());
+    ready(&mut ed, &ctx, &mut prj);
+    assert_eq!(ed.selection, BTreeSet::from([7]));
+    assert!(!ed.text_fields.is_empty() && ed.text_fields.iter().all(|f| f.owner == 7), "the fields of the coil alone");
+    ed.set_text_mode(false);
+    ed.selection = BTreeSet::from([9]);
+    ed.set_text_mode(true);
+    ready(&mut ed, &ctx, &mut prj);
+    assert!(!ed.text_fields.is_empty() && ed.text_fields.iter().all(|f| f.owner == 9), "the fields of the selected wire alone");
 }
 
 #[test]
@@ -3417,7 +3435,7 @@ fn pause(ed: &mut Editor, ctx: &egui::Context, prj: &mut Project) {
 /// and a click on the others.
 fn three_by_ctrl_click(ed: &mut Editor, ctx: &egui::Context, prj: &mut Project) -> [PropHandle; 3] {
     ed.selection = BTreeSet::from([7, 9]);
-    assert!(ed.set_text_mode(true));
+    ed.set_text_mode(true);
     ready(ed, ctx, prj);
     let hs = [PropHandle(7, FieldKey::Tag), PropHandle(7, FieldKey::Prop(0)), PropHandle(9, FieldKey::Label(0))];
     // The description is empty: give it a text, so that a click does not open it for typing.

@@ -1,11 +1,9 @@
 use openecraft_i18n::{tr, tr_fmt};
 use super::App;
-use openecraft_core::model::natural_cmp;
-use openecraft_core::structure;
 use openecraft_ui::icons::{self, Icon};
 use openecraft_api::params::text;
 use openecraft_core::checks;
-use openecraft_core::issue::{Issue, Severity};
+use openecraft_core::issue::Severity;
 use openecraft_core::model::checks::Level;
 use egui::RichText;
 pub(crate) use openecraft_panes::app::check_ui::*;
@@ -119,52 +117,17 @@ impl App {
             self.export(ui.ctx(), "check.csv".into(), ("CSV", "csv"), csv);
         }
         let mut reason = std::mem::take(&mut self.check_ui.reason);
-        let st = &self.check_ui;
         let page = self.session.page;
-        let filter = st.filter.to_lowercase();
-        let titles: Vec<(String, String)> = self.plugins.checks().map(|c| (c.name.clone(), text(&c.title).to_string())).collect();
+        let sort = self.check_ui.sort;
+        if !self.check_ui.is_current(&self.session) {
+            // The messages follow in the next frame (`CheckUi::update`).
+            ui.ctx().request_repaint();
+        }
+        let groups = self.check_ui.shown(page);
         let prj = &self.session.prj;
-        // Row: issue, page name, object (tag of the symbol), check title.
-        let mut rows: Vec<(&Issue, String, String, String)> = issues
-            .iter()
-            .filter(|i| match i.severity {
-                Severity::Error => st.errors,
-                Severity::Warning => st.warnings,
-                Severity::Info => st.notes,
-            })
-            .filter(|i| st.accepted || !i.accepted)
-            .filter(|i| !st.current_page || i.target.is_some_and(|t| t.0 == page))
-            .map(|i| {
-                let (pg, obj) = match i.target {
-                    Some((p, id)) => {
-                        let name = prj.pages.get(p).map(structure::page_full_name).unwrap_or_default();
-                        let obj = prj.pages.get(p).and_then(|pg| pg.symbols.iter().find(|s| s.id == id)).map(|s| s.tag.clone()).unwrap_or_default();
-                        (name, obj)
-                    }
-                    None => (String::new(), String::new()),
-                };
-                // The title of the check that found it; its internal code is shown on hover.
-                let check = titles.iter().find(|t| t.0 == i.check).map_or(i.check.clone(), |t| t.1.clone());
-                let check = if check.is_empty() { i.code() } else { check };
-                (i, pg, obj, check)
-            })
-            .filter(|(i, pg, obj, check)| filter.is_empty() || [i.message().to_lowercase(), i.code(), pg.to_lowercase(), obj.to_lowercase(), check.to_lowercase()].iter().any(|t| t.contains(&filter)))
-            .collect();
-        let sort = st.sort;
-        rows.sort_by(|a, b| {
-            let o = match sort.0 {
-                1 | 5 => a.3.cmp(&b.3).then_with(|| a.0.code().cmp(&b.0.code())),
-                2 => a.0.message().cmp(&b.0.message()),
-                3 => natural_cmp(&a.1, &b.1),
-                4 => natural_cmp(&a.2, &b.2),
-                _ => (a.0.severity as u8).cmp(&(b.0.severity as u8)),
-            };
-            if sort.1 { o.reverse() } else { o }
-        });
         let on = commands_on(&self.plugins);
         let explanations: std::collections::HashMap<&str, &str> = self.plugins.checks().filter_map(|c| Some((c.name.as_str(), text(c.explanation.as_ref()?)))).collect();
         let fixes: std::collections::HashSet<&str> = issues.iter().filter_map(|i| i.fix.as_ref()).map(|f| f.command.as_str()).filter(|c| self.plugins.command(c).is_some()).collect();
-        let groups = by_category(&prj.check_settings, rows, |r| r.0.check.as_str());
         let headings = groups.len() > 1 || groups.first().is_some_and(|g| !g.0.is_empty());
         let mut action = None;
         let mut sort_by = None;
@@ -180,11 +143,12 @@ impl App {
                 for (category, rows) in &groups {
                     if headings {
                         ui.label(String::new());
-                        let title = if category.is_empty() { tr("No category").to_string() } else { category.clone() };
+                        let title = if category.is_empty() { tr("No category").to_string() } else { category.to_string() };
                         ui.label(RichText::new(tr_fmt!("{} ({})", title, rows.len())).strong());
                         ui.end_row();
                     }
-                    for (issue, pg, obj, check) in rows {
+                    for m in rows {
+                        let (issue, pg, obj, check) = (&m.issue, &m.page, &m.object, &m.check);
                         let (icon, color) = match issue.severity {
                             Severity::Error => (Icon::Error, colors.error),
                             Severity::Warning => (Icon::Warning, colors.warning),

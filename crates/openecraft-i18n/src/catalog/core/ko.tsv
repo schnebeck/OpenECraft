@@ -35,6 +35,7 @@ A let line is a variable, not an element	let 줄은 요소가 아니라 변수�
 A letter code has the letters A to Z only: {}	문자 코드에는 A부터 Z까지의 문자만 쓸 수 있습니다: {}
 A level, a sort and an input of a view need a format	보기의 수준, 정렬 및 입력에는 형식이 필요합니다
 A limit of the glare rating lies between 10 and 40; 0 takes that of the use	눈부심 등급 한계는 10~40 사이입니다. 0은 용도의 값을 따릅니다
+A list of devices outside the pages shows a tag other than the name of its device	페이지 밖의 장치 목록이 장치 이름과 다른 태그를 표시합니다
 A luminaire turns in steps of 90°	조명기구는 90° 단위로 회전합니다
 A name expected at the end of the program	프로그램 끝에 이름이 필요합니다
 A name expected instead of {}	{} 대신 이름이 필요합니다
@@ -69,7 +70,7 @@ A value expected instead of {}	{} 대신 값이 필요합니다
 A variable needs a name	변수에는 이름이 필요합니다
 A view cannot list this kind of object yet	보기는 아직 이 종류의 객체를 나열할 수 없습니다
 A whole number expected instead of {}	{} 대신 정수가 필요합니다
-A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	전선, 케이블 심볼, 연결 정의 또는 케이블 정의가 케이블 이름과 다른 태그를 표시합니다
+A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	전선, 케이블 심볼, 연결 정의, 케이블 정의, 버스 연결 또는 필드 케이블이 케이블 이름과 다른 태그를 표시합니다
 A0 landscape	A0 가로
 A1 landscape	A1 가로
 A2 landscape	A2 가로
@@ -486,6 +487,7 @@ Description of the page's location (structure management)	페이지 위치의 �
 Designer	설계자
 Desk	책상
 Device connection box	기기 연결 박스
+Device connection box three-phase	3상 기기 연결 박스
 Device connection diagram	장치 연결 다이어그램
 Device data of {} without symbol or panel item	심볼 또는 패널 항목이 없는 {}의 장치 데이터
 Device description file	장치 설명 파일
@@ -586,7 +588,9 @@ Earth electrode	접지극
 Earth rod	접지봉
 East-west on a flat roof	평지붕에 동서 방향
 Edit pages	페이지 편집
+Edit parts	부품 편집
 Edit project data	프로젝트 데이터 편집
+Edit the library	라이브러리 편집
 Efficiency	효율
 Efficiency class	효율 등급
 Electrical data	전기 데이터
@@ -978,6 +982,8 @@ JIS (JIS C 0617)	JIS(JIS C 0617)
 Joule	줄
 Jumpers	점퍼
 Junction box	정션 박스
+Junction box with terminals	단자가 있는 정션 박스
+Junction box with terminals three-phase	단자가 있는 3상 정션 박스
 Keep free	비워 두기
 Key switch NC	키 스위치 b접점
 Key switch NC, latching	키 스위치 b접점, 래칭
@@ -1026,6 +1032,7 @@ Line reactor	라인 리액터
 Linear motor 3-phase	3상 리니어 모터
 Lines of the type {} are drawn dashed.	{} 유형의 선은 파선으로 그려집니다.
 List of values	값 목록
+Lists of devices outside the pages bound to the device of their tag	페이지 밖의 장치 목록을 태그의 장치에 연결했습니다
 Literal braces	중괄호(리터럴)
 Litre per minute	분당 리터
 Litre per second	초당 리터
@@ -1229,6 +1236,7 @@ Names panel item {}, which the files do not have	파일에 없는 패널 항목 
 Names section {}, which the files do not have	파일에 없는 구역 {}을(를) 가리킵니다
 Names structure identifier row {}, which the files do not have	파일에 없는 구조 식별자 행 {}을(를) 가리킵니다
 Names {}, which the files do not have	파일에 없는 {}을(를) 가리킵니다
+Needs the right {}	권한 {} 필요
 Net {}	네트 {}
 Nets	네트
 Network (m)	네트워크(m)
@@ -2446,7 +2454,7 @@ Wire number {} is used for {} different potentials	전선 번호 {}이(가) 서�
 Wire refers to unknown connection class {}	연결이 알 수 없는 연결 클래스 {}을(를) 참조합니다
 Wire {} – {} changed after it was wired	전선 {} – {}이(가) 배선 후 변경되었습니다
 Wires at connection points	연결 지점의 전선
-Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag	전선, 케이블 심볼, 연결 정의, 케이블 정의를 태그의 케이블에 연결했습니다
+Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag	전선, 케이블 심볼, 연결 정의, 케이블 정의, 버스 연결, 필드 케이블을 태그의 케이블에 연결했습니다
 Wires, cables and tubes	전선, 케이블 및 튜브
 Wiring machine	전선 가공기
 Wiring machine job list (CSV)	전선 가공기 작업 목록(CSV)

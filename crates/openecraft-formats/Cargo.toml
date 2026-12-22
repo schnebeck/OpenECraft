@@ -14,11 +14,15 @@ openecraft-aml = { path = "../openecraft-aml" }
 openecraft-dwg = { path = "../openecraft-dwg" }
 openecraft-epr = { path = "../openecraft-epr" }
 openecraft-epj = { path = "../openecraft-epj" }
+openecraft-fonts = { path = "../openecraft-fonts" }
 openecraft-freecad = { path = "../openecraft-freecad" }
 openecraft-harness-formats = { path = "../openecraft-harness-formats" }
 openecraft-kicad = { path = "../openecraft-kicad" }
 openecraft-pdf = { path = "../openecraft-pdf" }
 serde_json = "1"
+resvg = { version = "0.45", default-features = false, features = ["text", "raster-images"] }
+epaint_default_fonts = { version = "0.37", features = ["monochrome_emoji_fonts"] }
+png = "0.18"
 
 [dev-dependencies]
 openecraft-pdf = { path = "../openecraft-pdf", features = ["test-support"] }

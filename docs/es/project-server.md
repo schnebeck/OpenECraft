@@ -228,6 +228,20 @@ Como contenedor: `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOK
   proyecto, un diálogo ofrece reintentar, iniciar sesión, elegir otro proyecto o seguir con
   la copia local; los cambios sin guardar de la copia se guardan o se descartan primero,
   nunca se sobrescriben en silencio.
+- **Carpetas**: los proyectos del servidor se ordenan en carpetas y subcarpetas que
+  comparten todos los usuarios y clientes (`folders.json` en el directorio de datos). En
+  el panel *Servidor de proyectos*, *Nueva carpeta…* crea una carpeta en el nivel
+  superior y el menú de una carpeta crea una dentro (*Nueva carpeta dentro…*), la
+  renombra (*Renombrar carpeta…*, que también la mueve con su contenido) o la elimina
+  (*Eliminar carpeta*, solo cuando no queda ningún proyecto en ella ni en sus
+  subcarpetas). Un proyecto se mueve arrastrándolo a una carpeta o a *Nivel superior*, o
+  con *Mover a* en su menú; una carpeta se arrastra igual. Las carpetas se abren y se
+  cierran con un clic, y el campo de búsqueda busca en todas las carpetas (también sus
+  nombres). La página de inicio y la página web también muestran las carpetas. Cambiar
+  las carpetas requiere el derecho de crear proyectos en todo el servidor, mover un
+  proyecto el derecho de editar sus datos de proyecto; los derechos de acceso de los
+  proyectos quedan como están, y una copia queda junto a su original. Los proyectos de
+  versiones anteriores están en el nivel superior.
 - API REST (`/api/v1`): `GET /info` (nombre, versión y número de proyectos que puede ver el
   llamante; se responde también sin token), `GET|POST /projects` (`POST` necesita el
   `project`), `GET|PUT|DELETE /projects/{name}`,
@@ -240,6 +254,10 @@ Como contenedor: `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOK
   `revision` que el origen debe tener todavía – `412` en caso contrario –, su `info` y
   `records`; necesita el derecho a ver el origen y a crear el nombre nuevo, responde como
   al abrir un proyecto),
+  `PUT /projects/{name}/folder` (`folder`: mueve el proyecto, vacío para el nivel
+  superior), `GET|POST /folders`, `POST /folders/rename` (`from`, `to`), `POST
+  /folders/delete` (`path`; `POST /folders` toma el `path` de la carpeta nueva, carpetas
+  separadas por `/`; todas responden con las `folders` del servidor, `FolderList`),
   `GET|PUT /projects/{name}/inspection?lang=de` (el informe de inspección y ensayo tal como
   está guardado: los datos del informe, la inspección visual, los circuitos con los datos
   del esquema, sus límites, resultados y veredictos, y el veredicto del informe,

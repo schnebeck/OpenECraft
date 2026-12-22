@@ -120,6 +120,8 @@ pub enum Item {
     /// The representations of the EPLAN macro and how many of them the schematic uses.
     Macro { representations: usize, schematic: usize },
     Accessories(usize),
+    /// Of the accessories, those the part does not work without.
+    RequiredAccessories(usize),
     Components(usize),
 }
 
@@ -145,6 +147,7 @@ impl Item {
             Item::NoModel => tr("No 3D model: a box of the mounting dimensions is drawn").into(),
             Item::Macro { representations, schematic } => tr_fmt!("EPLAN macro: {} representations, {} of them for the schematic", representations, schematic),
             Item::Accessories(n) => tr_fmt!("Accessories: {}", n),
+            Item::RequiredAccessories(n) => tr_fmt!("Required accessories: {}", n),
             Item::Components(n) => tr_fmt!("Components: {}", n),
         }
     }
@@ -220,6 +223,9 @@ impl PartFacts {
         });
         if !part.accessories.is_empty() {
             items.push(Item::Accessories(part.accessories.len()));
+        }
+        if !part.required_accessories.is_empty() {
+            items.push(Item::RequiredAccessories(part.required_accessories.len()));
         }
         if !part.components.is_empty() {
             items.push(Item::Components(part.components.len()));

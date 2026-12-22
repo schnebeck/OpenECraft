@@ -4,7 +4,9 @@
 //! the rows of the devices that changed: the tags the index names ([`IndexDb::changed_tags`]) and
 //! the rows of the device table the history names ([`ChangeSet::devices`]); any other view
 //! evaluates all its rows once after a change. A view of the analysis (the numbering units,
-//! [`openecraft_view::needs_analysis`]) is built once per analysis, whatever changed.
+//! [`openecraft_view::needs_analysis`]) is built once per analysis, whatever changed; a view of the
+//! messages again when the messages, the project or the language changed, since a check run of a
+//! part of the project changes the messages of the same analysis.
 //!
 //! [`Session::view`]: crate::session::Session::view
 //! [`IndexDb::changed_tags`]: openecraft_core::index::IndexDb::changed_tags
@@ -13,9 +15,10 @@ use openecraft_core::analysis::Analysis;
 use openecraft_core::changes::{ChangeSet, Input};
 use openecraft_core::forms::{ReportRoot, ViewDef};
 use openecraft_core::index::Index;
+use openecraft_core::issue::Issue;
 use openecraft_core::model::Project;
-use openecraft_view::{is_local, needs_analysis, rows_in, update_rows, ViewRows};
-use std::collections::{BTreeMap, BTreeSet};
+use openecraft_view::{is_local, needs_analysis, rows_with, update_rows, ViewRows};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// A view as last brought up to date.
 struct Kept {
@@ -29,6 +32,8 @@ struct Kept {
     open: ChangeSet,
     /// The id of the analysis of the update ([`Analysis::id`]).
     analysis: u64,
+    /// The messages of a view of messages and the language they were read in.
+    issues: Option<(Vec<Issue>, openecraft_i18n::Lang)>,
 }
 
 /// The views of a session by name.
@@ -52,11 +57,14 @@ impl Views {
 
     /// The rows of `def` for `prj`, its index `idx` and its analysis `an` at history revision `rev`.
     /// `since` gives the changes of the history after a revision, `open` those of the ops not
-    /// committed yet.
+    /// committed yet; `checks` the titles of the checks by name, asked for only when the rows of a
+    /// view of messages are made.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn rows(&mut self, prj: &Project, idx: &Index, an: &Analysis, def: ViewDef, rev: u64, since: impl FnOnce(u64) -> ChangeSet, open: ChangeSet) -> Result<&ViewRows, String> {
+    pub(crate) fn rows(&mut self, prj: &Project, idx: &Index, an: &Analysis, checks: impl FnOnce() -> HashMap<String, String>, def: ViewDef, rev: u64, since: impl FnOnce(u64) -> ChangeSet, open: ChangeSet) -> Result<&ViewRows, String> {
         let name = def.name.clone();
+        let read = (def.root == ReportRoot::Issue).then(openecraft_i18n::lang);
         let tags = match self.kept.get_mut(&name).filter(|k| k.def == def) {
+            Some(k) if def.root == ReportRoot::Issue => k.issues.as_ref().filter(|(issues, lang)| k.rev == rev && k.open == open && *issues == an.issues && Some(*lang) == read).map(|_| BTreeSet::new()),
             Some(k) if needs_analysis(&def) => (k.analysis == an.id).then(BTreeSet::new),
             Some(k) => {
                 let mut changed = since(k.rev);
@@ -79,16 +87,18 @@ impl Views {
                 self.evaluated += update_rows(prj, idx, &k.def, &mut k.rows, &tags);
             }
             None => {
-                let rows = rows_in(prj, idx, Some(an), &def).inspect_err(|_| {
+                let checks = if def.root == ReportRoot::Issue { checks() } else { HashMap::new() };
+                let rows = rows_with(prj, idx, Some(an), &checks, &def).inspect_err(|_| {
                     self.kept.remove(&name);
                 })?;
                 self.evaluated += match def.root {
                     ReportRoot::Page => prj.pages.len(),
                     ReportRoot::Cable => prj.cables.len(),
-                    ReportRoot::WireUnit => rows.rows.len(),
+                    ReportRoot::WireUnit | ReportRoot::Issue | ReportRoot::Comment => rows.rows.len(),
                     _ => idx.devices.len(),
                 };
-                self.kept.insert(name.clone(), Kept { def, rows, rev, stale: Some(BTreeSet::new()), open, analysis: an.id });
+                let issues = read.map(|lang| (an.issues.clone(), lang));
+                self.kept.insert(name.clone(), Kept { def, rows, rev, stale: Some(BTreeSet::new()), open, analysis: an.id, issues });
             }
         }
         Ok(&self.kept[&name].rows)

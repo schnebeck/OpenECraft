@@ -29,6 +29,18 @@ en ligne de commande et dans MCP. Un export peut marquer les modifications autre
 le projet : les exports PDF, SVG, HTML, DXF et DWG prennent un *Style de révision* et des *Marques
 depuis* qui leur sont propres (paramètres `style` et `since` ; par défaut *Comme dans le projet*).
 
+Les *Repères de révision* du même volet règlent l'aspect du triangle avec l'indice de révision :
+*Afficher* le masque partout (même là où le style de révision en place un), *Couleur propre* lui
+donne sa propre couleur au lieu de celle des marques du style et *Taille* sa hauteur (3,8 mm sauf
+modification, 1,5 à 20 mm) ; les pages, la vue d'ensemble et les exports suivent, et
+`set_revision_marking` prend la même chose avec `marker`, `marker_color` et `marker_size`. Chaque
+ligne de la liste des révisions a *Modifier la date, l'auteur et la description*, qui les corrige
+aussi pour une révision libérée (son indice et les pages qu'elle conserve restent), et *Supprimer
+la révision*, qui retire un brouillon comme une révision libérée après confirmation : les pages
+qu'une révision libérée conservait sont perdues, la révision du projet revient à la dernière
+libérée restante et les modifications sont marquées depuis celle-ci. Les commandes sont
+`edit_revision` et `delete_revision`.
+
 Une modification qui changerait des pages libérées (renommer un appareil ou un câble, un
 identifiant de la structure, une cellule d'un tableau, un symbole sur une page, les codes
 lettres) n'est pas simplement refusée : l'éditeur indique quelles pages sont libérées et

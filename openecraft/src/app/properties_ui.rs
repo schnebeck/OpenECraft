@@ -42,7 +42,7 @@ impl App {
                 Tab::Definitions => definitions_tab(ui, prj, st, &mut out, commands),
                 Tab::Functions => functions_tab(ui, prj, st, &mut out, commands),
                 Tab::Schemes => schemes_tab(ui, prj, st, &mut out, commands),
-                Tab::Values => values_tab(ui, prj, st, &mut out),
+                Tab::Values => values_tab(ui, self.session.values(), st, &mut out),
             }
         });
         action = action.or(out.action.take());

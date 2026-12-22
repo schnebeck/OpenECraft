@@ -96,13 +96,13 @@ pub fn location(ui: &mut egui::Ui, w: &mut Wizard, new_operator: &mut String) {
         }
         ui.end_row();
         ui.label(tr("Street"));
-        ui.add(egui::TextEdit::singleline(&mut w.site.street).desired_width(260.0));
+        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut w.site.street, 260.0));
         ui.end_row();
         ui.label(tr("Postcode"));
         ui.add(egui::TextEdit::singleline(&mut w.site.postcode).desired_width(100.0));
         ui.end_row();
         ui.label(tr("Town"));
-        ui.add(egui::TextEdit::singleline(&mut w.site.town).desired_width(260.0));
+        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut w.site.town, 260.0));
         ui.end_row();
         ui.label(tr("Grid operator"));
         let mut options = vec![(String::new(), tr("None: national rules only").to_string())];

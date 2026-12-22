@@ -303,7 +303,7 @@ fn bundled_catalogs_link_to_the_manufacturer() {
 #[test]
 fn bundled_catalogs_pass_the_quality_gate() {
     let parts: Vec<Part> = all().unwrap().into_iter().flat_map(|b| b.parts).collect();
-    let found: Vec<String> = crate::quality::check_parts(&parts).into_iter().map(|(i, f)| format!("{}: {} ({})", parts[i].number, f.message, f.check)).collect();
+    let found: Vec<String> = crate::quality::check_parts(&parts, true).into_iter().map(|(i, f)| format!("{}: {} ({})", parts[i].number, f.message, f.check)).collect();
     assert!(found.is_empty(), "{}", found.join("\n"));
 }
 

@@ -276,3 +276,41 @@ fn a_strip_placed_whole_twice_resolves_to_its_first_placement() {
     prj.layout.enclosures[ei].items.push(second);
     assert_eq!(openecraft_core::panel::locate_symbol(&prj,&source).unwrap().1.id,whole.id);
 }
+
+#[test]
+fn a_strip_with_an_accessory_first_in_its_parts_keeps_its_points_per_terminal() {
+    let mut prj = demo_project();
+    let it = item(&prj, "-X1");
+    let before = device_points(&prj, &it);
+    assert!(before.iter().all(|p| !p.terminal.is_empty()));
+    let size = openecraft_core::panel::device_size(&prj, "-X1").unwrap();
+    // An end bracket without functions listed before the terminals.
+    prj.parts.push(Part { number: "T.BRACKET".into(), width: 9.5, height: 54.6, depth: 26.0, ..Default::default() });
+    let parts = &mut prj.devices.get_mut("-X1").unwrap().parts;
+    parts.insert(0, openecraft_core::parts::PartRef { number: "T.BRACKET".into(), count: 2, total: false, ..Default::default() });
+    let now = openecraft_core::panel::device_size(&prj, "-X1").unwrap();
+    assert_eq!((now.part.as_str(), now.h), (size.part.as_str(), size.h));
+    assert!(openecraft_core::panel::assembly(&prj, "-X1").is_none());
+    assert_eq!(device_points(&prj, &it), before);
+}
+
+#[test]
+fn a_terminal_on_an_upper_level_with_its_own_designation_lands_on_its_block() {
+    let mut prj = demo_project();
+    let terminals = openecraft_core::strips::terminals(&prj, "-X1");
+    let (lower, upper) = (terminals[0].clone(), terminals[1].clone());
+    assert_ne!(lower.label, upper.label);
+    let part = prj.parts.iter_mut().find(|p| p.number == "GEN.TB-2.5").unwrap();
+    part.tech_data.push_str("\nLevels: 2");
+    openecraft_core::strips::set_level(&mut prj, "-X1", &upper, 2).unwrap();
+    let block = openecraft_core::strips::strip_layout(&prj, "-X1").into_iter().find(|e| e.designations().contains(&upper.label.as_str())).unwrap();
+    assert_eq!(block.designations(), vec![lower.label.as_str(), upper.label.as_str()]);
+    let it = item(&prj, "-X1");
+    let points = device_points(&prj, &it);
+    let symbol = |t: &openecraft_core::strips::Terminal| prj.pages[t.page].symbols[t.sym].clone();
+    for side in 0..2 {
+        let below = point_of(&prj, &points, &symbol(&lower), side).expect("point of the lower level").pos;
+        let above = point_of(&prj, &points, &symbol(&upper), side).expect("point of the upper level").pos;
+        assert_eq!(above, below);
+    }
+}

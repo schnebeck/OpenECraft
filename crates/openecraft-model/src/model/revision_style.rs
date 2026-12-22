@@ -191,8 +191,39 @@ pub struct RevisionMarking {
     /// [`super::revision_index::KIND`]).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub index_schemes: Vec<super::revision_index::IndexScheme>,
+    /// How the project draws the revision marker, over what the style says.
+    #[serde(skip_serializing_if = "is_default")]
+    pub marker: MarkerLook,
     #[serde(flatten, skip_serializing_if = "Extra::is_empty")]
     pub extra: Extra,
+}
+
+/// The look of the revision marker (the triangle with the revision name) of a project: it is
+/// hidden, or drawn in a colour and a size of its own, whatever the marks of the style say.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MarkerLook {
+    /// No triangle at all, also where the style puts one.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
+    /// The colour of every triangle; none: that of the mark, else the highlight of the drawing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<[u8; 3]>,
+    /// The height of the triangle in mm; 0: [`MarkerLook::SIZE`].
+    #[serde(skip_serializing_if = "is_default")]
+    pub size: f32,
+}
+
+impl MarkerLook {
+    /// The height of the triangle in mm unless the project chooses another.
+    pub const SIZE: f32 = 3.8;
+    /// The smallest and the largest height the project may choose.
+    pub const SIZES: std::ops::RangeInclusive<f32> = 1.5..=20.0;
+
+    /// The height of the triangle in mm.
+    pub fn height(&self) -> f32 {
+        if self.size > 0.0 { self.size.clamp(*Self::SIZES.start(), *Self::SIZES.end()) } else { Self::SIZE }
+    }
 }
 
 impl RevisionMarking {

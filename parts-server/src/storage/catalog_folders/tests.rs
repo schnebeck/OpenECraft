@@ -282,7 +282,7 @@ fn a_new_server_installs_the_bundled_catalogs_as_parts_folders() {
     for b in &bundles {
         let folder = dir.join(folder_of(&b.catalog.id));
         assert!(folder.join(CATALOG).is_file(), "{}", b.catalog.id);
-        let gate = parts_folder::check(FS, &folder);
+        let gate = parts_folder::check(FS, &folder, true);
         assert!(gate.iter().all(|f| !f.finding.check.eq("file_name") && !f.finding.check.eq("canonical") && !f.finding.check.eq("stray")), "{}: {gate:?}", b.catalog.id);
         assert_eq!(parts_folder::read(FS, &folder).len(), b.parts.len(), "{}", b.catalog.id);
     }
@@ -334,6 +334,194 @@ fn catalog_folders_have_plain_names() {
     assert_ne!(folder_of("a b"), folder_of("a_b"));
 }
 
+/// The attached file `name` of part `number` in the parts folder `folder` below `dir`.
+fn beside(dir: &Path, folder: &str, number: &str, name: &str) -> PathBuf {
+    dir.join(folder).join(files_of(number)).join(name)
+}
+
+#[test]
+fn attached_files_are_kept_beside_their_part() {
+    let path = temp_file("parts.sqlite");
+    let dir = path.with_extension("parts");
+    drop(database(&path));
+    let mut store = on_folders(&path, &dir);
+    // Copied with the part.
+    let sheet = beside(&dir, "acme", "ACME.K1", "sheet.pdf");
+    assert_eq!(std::fs::read(&sheet).unwrap(), b"%PDF-1");
+    let first = store.get("ACME.K1").unwrap().unwrap().attachments;
+    assert_eq!(first.len(), 1, "the file beside the part is the attachment, not a second one");
+    // Attached: beside the part (a number in lower case has a hashed file name).
+    store.attach("ann", "ACME.k2", "manual.pdf", Some(AttachmentKind::Manual), b"%PDF-2".to_vec()).unwrap();
+    assert_eq!(std::fs::read(beside(&dir, "acme", "ACME.k2", "manual.pdf")).unwrap(), b"%PDF-2");
+    // Replaced in another case: the file holds the new content, the old one is still served.
+    let p = store.attach("ann", "ACME.K1", "SHEET.pdf", None, b"%PDF-3".to_vec()).unwrap().unwrap();
+    assert_eq!(p.attachments.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["SHEET.pdf"]);
+    assert_eq!(std::fs::read(beside(&dir, "acme", "ACME.K1", "SHEET.pdf")).unwrap(), b"%PDF-3");
+    assert_eq!(names_in(sheet.parent().unwrap()), ["SHEET.pdf"], "one file, of the new name");
+    assert_eq!(store.file(&first[0].id).unwrap().unwrap().data, b"%PDF-1", "the old version in the history");
+    // Detached: the file and its folder go, the content stays for the history.
+    let id = p.attachments[0].id.clone();
+    store.detach("ann", "ACME.K1", &id).unwrap().unwrap();
+    assert!(!sheet.parent().unwrap().exists());
+    assert_eq!(store.file(&id).unwrap().unwrap().data, b"%PDF-3");
+    // Moved to another catalog: the files move with the part.
+    store.put_parts("ann", vec![Part { catalog: String::new(), ..store.get("ACME.k2").unwrap().unwrap() }]).unwrap();
+    assert!(!beside(&dir, "acme", "ACME.k2", "manual.pdf").exists());
+    assert_eq!(std::fs::read(beside(&dir, "_", "ACME.k2", "manual.pdf")).unwrap(), b"%PDF-2");
+    for folder in ["acme", "_"] {
+        let gate = parts_folder::check(FS, &dir.join(folder), false);
+        assert!(gate.iter().all(|f| f.finding.check != "stray" && f.finding.check != "beside"), "{folder}: {gate:?}");
+    }
+    // Deleted and removed: no files left.
+    assert!(store.delete("ann", "ACME.k2").unwrap());
+    assert!(!dir.join("_").join(files_of("ACME.k2")).exists());
+    let p = store.attach("ann", "LOOSE.1", "a.txt", None, b"a".to_vec()).unwrap().unwrap();
+    assert!(store.remove("ann", "LOOSE.1", "test").unwrap());
+    assert!(!dir.join("_").join(files_of("LOOSE.1")).exists());
+    assert!(store.file(&p.attachments[0].id).unwrap().is_none(), "removed with its history");
+    // A file another program changed is left when it is no longer attached.
+    let p = store.attach("ann", "ACME.K3", "notes.txt", None, b"mine".to_vec()).unwrap().unwrap();
+    let notes = beside(&dir, &folder_of("Acme Ü/2"), "ACME.K3", "notes.txt");
+    std::fs::write(&notes, b"theirs").unwrap();
+    store.detach("ann", "ACME.K3", &p.attachments[0].id).unwrap().unwrap();
+    assert_eq!(std::fs::read(&notes).unwrap(), b"theirs");
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}
+
+/// The names of the files in `dir`, sorted.
+fn names_in(dir: &Path) -> Vec<String> {
+    let mut names: Vec<_> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    names.sort();
+    names
+}
+
+/// Deletes the index of every parts folder below `dir`.
+fn delete_indexes(dir: &Path) {
+    for folder in std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.is_dir()) {
+        std::fs::remove_dir_all(folder.join(".cache")).ok();
+    }
+}
+
+#[test]
+fn a_name_changed_only_in_case_keeps_its_file() {
+    let path = temp_file("parts.sqlite");
+    let dir = path.with_extension("parts");
+    drop(database(&path));
+    let mut store = on_folders(&path, &dir);
+    store.attach("ann", "ACME.K1", "sheet.pdf", None, b"%PDF-1".to_vec()).unwrap();
+    let p = store.attach("ann", "ACME.K1", "SHEET.PDF", None, b"%PDF-1".to_vec()).unwrap().unwrap();
+    assert_eq!(p.attachments.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["SHEET.PDF"]);
+    let files = dir.join("acme").join(files_of("ACME.K1"));
+    assert_eq!(names_in(&files), ["SHEET.PDF"]);
+    assert_eq!(std::fs::read(files.join("SHEET.PDF")).unwrap(), b"%PDF-1");
+    drop(store);
+    delete_indexes(&dir);
+    let mut store = on_folders(&path, &dir);
+    assert_eq!(store.reindex().unwrap(), 0);
+    assert_eq!(store.get("ACME.K1").unwrap().unwrap().attachments, p.attachments);
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}
+
+#[test]
+fn a_rebuilt_index_takes_attached_files_as_they_are() {
+    let path = temp_file("parts.sqlite");
+    let dir = path.with_extension("parts");
+    drop(database(&path));
+    let mut store = on_folders(&path, &dir);
+    // Names of other clients: a folder, a name a file system refuses, two in another case.
+    let file = |name: &str, data: &[u8]| (Attachment { id: sha256_hex(data), name: name.into(), kind: AttachmentKind::Other, size: data.len() as u64 }, StoredFile { id: sha256_hex(data), name: name.into(), data: data.to_vec() });
+    let files = [file("docs/a.pdf", b"a"), file("CON.txt", b"b"), file("Sheet.pdf", b"c"), file("sheet.PDF", b"d"), file("plain.pdf", b"e")];
+    let odd = Part { attachments: files.iter().map(|f| f.0.clone()).collect(), ..part("ODD.1", "acme") };
+    store.put_parts_with_files("ann", vec![odd.clone()], files.iter().map(|f| f.1.clone()).collect()).unwrap();
+    let stored = store.get("ODD.1").unwrap().unwrap();
+    assert_eq!(stored.attachments, odd.attachments);
+    assert_eq!(names_in(&dir.join("acme").join(files_of("ODD.1"))), ["Sheet.pdf", "plain.pdf"], "the others are kept by the database alone");
+    for f in &files {
+        assert_eq!(store.file(&f.0.id).unwrap().unwrap().data, f.1.data);
+    }
+    drop(store);
+    delete_indexes(&dir);
+    let mut store = on_folders(&path, &dir);
+    assert_eq!(store.reindex().unwrap(), 0, "no change");
+    assert_eq!(store.get("ODD.1").unwrap().unwrap(), stored);
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}
+
+#[test]
+fn a_server_of_an_earlier_version_gets_its_files_beside_its_parts() {
+    let path = temp_file("parts.sqlite");
+    let dir = path.with_extension("parts");
+    drop(database(&path));
+    drop(on_folders(&path, &dir));
+    // As #1286 left the folders: no files beside the parts, a marker without `files`.
+    std::fs::remove_dir_all(dir.join("acme").join(FILES)).unwrap();
+    std::fs::write(dir.join(MARKER), br#"{"format":"openecraft.parts-server","revision":5,"parts":4}"#).unwrap();
+    let store = on_folders(&path, &dir);
+    assert_eq!(std::fs::read(beside(&dir, "acme", "ACME.K1", "sheet.pdf")).unwrap(), b"%PDF-1");
+    assert!(read_marker(&dir).files);
+    let id = store.get("ACME.K1").unwrap().unwrap().attachments[0].id.clone();
+    drop(store);
+    // Once: a file removed since is not written again, and still served.
+    std::fs::remove_dir_all(dir.join("acme").join(FILES)).unwrap();
+    let store = on_folders(&path, &dir);
+    assert!(!dir.join("acme").join(FILES).exists());
+    assert_eq!(store.file(&id).unwrap().unwrap().data, b"%PDF-1");
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}
+
+#[test]
+fn a_file_put_beside_a_part_by_another_program_is_taken_in() {
+    let path = temp_file("parts.sqlite");
+    let dir = path.with_extension("parts");
+    drop(database(&path));
+    let mut store = on_folders(&path, &dir);
+    let extra = beside(&dir, "acme", "ACME.K1", "wiring.txt");
+    std::fs::write(&extra, b"wire it").unwrap();
+    assert_eq!(store.get("ACME.K1").unwrap().unwrap().attachments.len(), 1, "no path served as an id");
+    edit(&dir.join("acme/parts/ACME/K1.json"), "Relay ACME.K1", "Relay ACME.K1 with wiring");
+    assert_eq!(store.reindex().unwrap(), 1);
+    let p = store.get("ACME.K1").unwrap().unwrap();
+    let a = p.attachments.iter().find(|a| a.name == "wiring.txt").unwrap();
+    assert_eq!((a.id.as_str(), a.size), (sha256_hex(b"wire it").as_str(), 7));
+    assert_eq!(store.file(&a.id).unwrap().unwrap().data, b"wire it");
+    assert_eq!(std::fs::read(&extra).unwrap(), b"wire it");
+    drop(store);
+    let mut store = on_folders(&path, &dir);
+    assert_eq!(store.reindex().unwrap(), 0);
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}
+
+#[test]
+fn file_names_are_ones_a_parts_folder_can_hold() {
+    assert_eq!(safe_name("sheet.pdf"), "sheet.pdf");
+    assert_eq!(safe_name("C:/docs/sheet.pdf"), "C__docs_sheet.pdf");
+    assert_eq!(safe_name(".."), "file");
+    assert_eq!(safe_name(" .hidden. "), "hidden");
+    assert_eq!(safe_name("CON.pdf"), "_CON.pdf");
+    assert_eq!(safe_name("com1"), "_com1");
+    assert_eq!(safe_name("console.pdf"), "console.pdf");
+    let long = safe_name(&format!("{}.pdf", "x".repeat(200)));
+    assert_eq!((long.chars().count(), long.ends_with(".pdf")), (120, true));
+    // Cut after a space: no space at the end, and the name stays as it is when made safe again.
+    let cut = safe_name(&format!("{} {}", "x".repeat(119), "y".repeat(100)));
+    assert_eq!(cut, "x".repeat(119));
+    assert_eq!(safe_name(&cut), cut);
+}
+
+#[test]
+fn an_attachment_of_the_same_name_in_another_case_is_replaced_also_beyond_ascii() {
+    let path = temp_file("parts.sqlite");
+    let dir = path.with_extension("parts");
+    drop(database(&path));
+    let mut store = on_folders(&path, &dir);
+    store.attach("ann", "ACME.K1", "\u{dc}bersicht.pdf", None, b"%PDF-1".to_vec()).unwrap();
+    let p = store.attach("ann", "ACME.K1", "\u{fc}bersicht.pdf", None, b"%PDF-2".to_vec()).unwrap().unwrap();
+    let names: Vec<&str> = p.attachments.iter().map(|a| a.name.as_str()).filter(|n| n.ends_with("bersicht.pdf")).collect();
+    assert_eq!(names, ["\u{fc}bersicht.pdf"]);
+    assert_eq!(std::fs::read(beside(&dir, "acme", "ACME.K1", "\u{fc}bersicht.pdf")).unwrap(), b"%PDF-2");
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}
+
 /// Start (open and index) and a search of a large catalog, on the database alone and on parts
 /// folders: `cargo test --release -p openecraft-parts-server folders_benchmark -- --ignored --nocapture`.
 #[test]
@@ -380,4 +568,49 @@ fn folders_benchmark() {
     }
     time("parts folders, index deleted", &|| on_folders(&path, &dir));
     std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}
+
+#[test]
+fn variants_are_kept_in_the_file_of_their_base_and_follow_it() {
+    let path = temp_file("variants.sqlite");
+    let mut store = database(&path);
+    let of = |id: &str, number: &str| Part { variant_of: "ACME.K1".into(), variant: id.into(), number: number.into(), voltage: format!("{id} V"), ..store.get("ACME.K1").unwrap().unwrap() };
+    let list = vec![of("48", "ACME.K1-V48"), Part { model_3d: None, price: 0.0, ..of("230", "ZZ.OWN") }];
+    store.put_parts("ann", list).unwrap();
+    let before = store.all().unwrap();
+    drop(store);
+    let dir = path.parent().unwrap().join("parts");
+    let mut store = on_folders(&path, &dir);
+    assert_eq!(store.all().unwrap(), before);
+    let file = dir.join("acme/parts/ACME/K1.json");
+    assert!(file.is_file() && !dir.join("acme/parts/ACME/K1-V48.json").exists() && !dir.join("acme/parts/ZZ").exists());
+    let flags = |store: &Store| {
+        let mut flags = HashMap::new();
+        store.backend.each_brief(&mut |p, models| {
+            flags.insert(p.number, models & HAS_3D);
+        }).unwrap();
+        (flags["ACME.K1"], flags["ACME.K1-V48"], flags["ZZ.OWN"])
+    };
+    assert_eq!(flags(&store), (HAS_3D, HAS_3D, 0));
+    assert_eq!(store.search(&PartQuery { q: Some("zz.own".into()), ..Default::default() }).unwrap().total, 1);
+    // The base changes: the variants follow it, each with an entry of its own in the history.
+    let base = store.get("ACME.K1").unwrap().unwrap();
+    let put = store.put_parts("ann", vec![Part { price: 99.0, description: "New".into(), voltage: "1 V".into(), ..base }]).unwrap();
+    assert_eq!(put.len(), 1, "only what was sent is told");
+    let get = |store: &Store, n: &str| store.get(n).unwrap().unwrap();
+    assert_eq!((get(&store, "ACME.K1-V48").price, get(&store, "ACME.K1-V48").voltage.as_str()), (99.0, "48 V"));
+    assert_eq!((get(&store, "ZZ.OWN").price, get(&store, "ZZ.OWN").description.as_str(), get(&store, "ZZ.OWN").revision), (0.0, "New", store.revision));
+    assert_eq!(store.reindex().unwrap(), 0, "nothing was changed by another program");
+    // Another program changes a variant in the file of the base.
+    edit(&file, "\"voltage\": \"48 V\"", "\"voltage\": \"60 V\"");
+    assert_eq!(store.reindex().unwrap(), 1);
+    assert_eq!(get(&store, "ACME.K1-V48").voltage, "60 V");
+    // The base is deleted: the variants stay.
+    store.delete("ann", "ACME.K1").unwrap();
+    assert_eq!((get(&store, "ACME.K1-V48").price, get(&store, "ZZ.OWN").voltage.as_str()), (99.0, "230 V"));
+    assert!(store.get("ACME.K1").unwrap().is_none() && !file.exists());
+    drop(store);
+    delete_indexes(&dir);
+    let store = on_folders(&path, &dir);
+    assert_eq!(get(&store, "ZZ.OWN").description, "New");
 }

@@ -55,7 +55,7 @@ pub fn program_issues(prj: &Project, nl: &Netlist, models: &[Model]) -> Vec<Issu
         return Vec::new();
     }
     let run = Run::new(Circuit::build_with(prj, nl, models));
-    run.plc().error().map(|e| crate::issue!(Severity::Error, None, "PLC program, line {}: {}", e.line, e.message)).into_iter().collect()
+    run.plc().error().map(|e| crate::issue!(Severity::Error, None, "PLC program, line {}: {}", e.line.unwrap_or_default(), e.message)).into_iter().collect()
 }
 
 /// How an element stands: a load works or not, a contact is actuated or not.

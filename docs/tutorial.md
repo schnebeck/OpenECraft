@@ -214,8 +214,10 @@ panel layout. Most steps below can be tried on it.
   function of its device: in the PDF to its place on the page, in the editor with
   Ctrl + click or a double-click on the tag to its page. A row of the device list whose
   device has no main function leads to its page as a whole, as before.
-- *File › Print* opens all pages or the current page in the browser with its print
-  dialog.
+- *File › Print* opens the print dialog of the system with all pages or the current
+  page; its page range chooses what is printed. Each page is fitted to the paper and
+  turned where it is larger so. In the browser, and on a Linux desktop without the
+  print portal, the browser's print dialog opens instead.
 - *Project data › Export as PDF in language* writes the PDF in one of the project
   languages (*Project data › Project languages*).
 

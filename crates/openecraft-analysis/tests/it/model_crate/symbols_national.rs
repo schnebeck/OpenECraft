@@ -1,24 +1,34 @@
 #![allow(unused_imports)]
-use openecraft_core::symbols::national::*;
 // uses of the module
-use openecraft_core::symbols::{Category, SymbolDef};
+use openecraft_core::symbols::{aliases, iec_equivalent, Alias, Category, SymbolDef};
 use openecraft_core::symbols::{builtin, library};
+
+/// The aliases of the national sets (GB, GOST, JIS, CH), from the alias files of the shipped standards.
+fn national() -> Vec<&'static Alias> {
+    aliases().iter().filter(|a| a.category.is_some()).collect()
+}
+
+/// The aliases of the Swiss set.
+fn swiss() -> Vec<&'static Alias> {
+    national().into_iter().filter(|a| a.category == Some(Category::Ch)).collect()
+}
 
 #[test]
 fn every_entry_is_drawn_like_its_iec_symbol() {
-    for entries in [GB, GOST, JIS, CH] {
-        for &(key, iec, letter, _) in entries {
-            let d = builtin(key).unwrap_or_else(|| panic!("{key} missing (no IEC symbol {iec})"));
-            let base = builtin(iec).unwrap();
-            if d.category != Category::Ch {
-                assert_eq!(d.prims, base.prims, "{key}");
-            }
-            assert_eq!(d.func, base.func, "{key}");
-            assert_eq!(d.pins.len(), base.pins.len(), "{key}");
-            assert_eq!(d.letter, letter);
-            assert_eq!(iec_equivalent(key), Some(iec));
-            assert_eq!(openecraft_core::parts::kind_of_symbol(key), openecraft_core::parts::kind_of_symbol(iec), "{key}");
+    let all = national();
+    assert_eq!(all.len(), 26 * 3 + 4);
+    for a in all {
+        let (key, iec) = (a.alias, a.key);
+        let d = builtin(key).unwrap_or_else(|| panic!("{key} missing (no IEC symbol {iec})"));
+        let base = builtin(iec).unwrap();
+        if d.category != Category::Ch {
+            assert_eq!(d.prims, base.prims, "{key}");
+            assert_eq!((d.letter, d.name, d.category), (a.letter.unwrap(), a.name.unwrap(), a.category.unwrap()), "{key}");
         }
+        assert_eq!(d.func, base.func, "{key}");
+        assert_eq!(d.pins.len(), base.pins.len(), "{key}");
+        assert_eq!(iec_equivalent(key), Some(iec));
+        assert_eq!(openecraft_core::parts::kind_of_symbol(key), openecraft_core::parts::kind_of_symbol(iec), "{key}");
     }
 }
 
@@ -58,10 +68,10 @@ fn placed_national_symbols_are_numbered_with_their_letters() {
 #[test]
 fn swiss_terminals_are_the_iec_terminals_drawn_square() {
     use openecraft_core::symbols::{Func, Prim};
-    assert_eq!(CH.len(), 4);
-    for &(key, iec, letter, _) in CH {
+    assert_eq!(swiss().len(), 4);
+    for &&Alias { alias: key, key: iec, .. } in &swiss() {
         let (d, base) = (builtin(key).unwrap(), builtin(iec).unwrap());
-        assert_eq!((d.category, d.func, letter), (Category::Ch, Func::Terminal, "X"), "{key}");
+        assert_eq!((d.category, d.func, d.letter), (Category::Ch, Func::Terminal, "X"), "{key}");
         let pins = |d: &SymbolDef| d.pins.iter().map(|q| (q.pos, q.label, q.internal)).collect::<Vec<_>>();
         assert_eq!(pins(d), pins(base), "{key}");
         assert_eq!(d.bridges, base.bridges, "{key}");
@@ -95,7 +105,7 @@ fn swiss_terminals_are_the_iec_terminals_drawn_square() {
 #[test]
 fn swiss_terminals_stand_for_their_iec_terminals() {
     let prj = openecraft_core::model::Project::default();
-    for &(key, iec, _, _) in CH {
+    for &&Alias { alias: key, key: iec, .. } in &swiss() {
         assert_eq!(openecraft_core::functions::default_for_symbol(&prj, key).key, openecraft_core::functions::default_for_symbol(&prj, iec).key, "{key}");
         assert_eq!(openecraft_core::letter_codes::class_of_symbol(builtin(key).unwrap()), Some("terminal"), "{key}");
     }

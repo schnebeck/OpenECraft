@@ -649,12 +649,24 @@ pub fn import(prj: &Project, an: &Analysis, c: &Connector, text: &str, mapping: 
     let links = if documents { prj.integration.links_of_pages(&prj.pages) } else { Vec::new() };
     let mut out = Preview { records: recs.len(), ..Default::default() };
     for r in &recs {
-        let Some(key) = record_key(prj, an, c.target, r) else { continue };
+        // The object the GUID of the record names in this project: found also when it was renamed since.
+        let by_guid = r.get(&Field::Guid).and_then(|g| openecraft_core::objectid::object_of_guid(&prj.info.id, g));
+        let page_by_guid = by_guid.filter(|_| documents).and_then(|id| prj.pages.iter().position(|p| p.id == id));
+        let tag_by_guid = by_guid.filter(|_| matches!(c.target, Target::Device | Target::Placement)).and_then(|id| prj.names.tag_of(id)).map(str::to_string);
+        let by_key = record_key(prj, an, c.target, r);
+        let Some(key) = by_key.or_else(|| tag_by_guid.clone()).or_else(|| page_by_guid.map(|i| crate::structure::page_full_name(&prj.pages[i]))) else { continue };
         let target = if documents { document_target(&key) } else { c.target };
-        // The page of a document: by name, otherwise the page the key named at the export,
+        // The object the changes are made to: by GUID, else by the key of the file; the baseline
+        // keeps the values under the key of the export, which the file names.
+        let object = match &tag_by_guid {
+            Some(tag) if c.accepts.iter().any(|&f| current(prj, an, target, tag, f).is_some()) => tag.clone(),
+            _ => key.clone(),
+        };
+        // The page of a document: by GUID, by name, otherwise the page the key named at the export,
         // otherwise the page that has the document number as its foreign key (renamed since).
         let page = index.as_ref().filter(|_| target == Target::Document).and_then(|ix| {
-            ix.find(&key)
+            page_by_guid
+                .or_else(|| ix.find(&key))
                 .or_else(|| {
                     let id: u64 = base?.get(&page_id_key(&key))?.parse().ok()?;
                     prj.pages.iter().position(|p| p.id == id)
@@ -668,12 +680,12 @@ pub fn import(prj: &Project, an: &Analysis, c: &Connector, text: &str, mapping: 
         let value = |f: Field| match (target, page) {
             (Target::Document, Some(i)) => doc_field(links[i], f),
             (Target::Document, None) => None,
-            _ => current(prj, an, target, &key, f),
+            _ => current(prj, an, target, &object, f),
         };
-        // Changes name the page as it is called now.
+        // Changes name the object as it is called now.
         let changed = match page {
             Some(i) => crate::structure::page_full_name(&prj.pages[i]),
-            None => key.clone(),
+            None => object.clone(),
         };
         let mut matched = false;
         for &f in c.accepts {

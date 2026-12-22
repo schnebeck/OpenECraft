@@ -194,10 +194,72 @@ impl PartsDb {
         self.parts.push(part);
     }
 
-    /// Inserts or replaces a part (by part number).
+    /// Inserts or replaces a part (by part number); its variants follow it ([`PartsDb::follow`]).
     pub fn upsert(&mut self, part: Part) {
+        let old = self.has_variants(&part.number).then(|| self.get(&part.number).cloned()).flatten();
         self.unread.remove(&part.number);
+        if let Some(old) = &old {
+            self.follow(old, &part);
+        }
         crate::upsert(&mut self.parts, part);
+    }
+
+    /// Whether a whole variant of the part `number` is in the database.
+    pub fn has_variants(&self, number: &str) -> bool {
+        self.parts.iter().any(|p| p.is_variant() && p.variant_of == number)
+    }
+
+    /// The part `old` became `new` (also under another number): its variants take the fields they
+    /// had from it ([`crate::variant::follow`]). Not while another part has one of the two
+    /// numbers: whose variants they are is then not known.
+    pub fn follow(&mut self, old: &Part, new: &Part) {
+        self.follow_except(old, new, &Default::default());
+    }
+
+    /// [`PartsDb::follow`] without the variants whose numbers are in `given`.
+    pub fn follow_except(&mut self, old: &Part, new: &Part, given: &std::collections::HashSet<String>) {
+        let renamed = old.number != new.number;
+        if renamed && (self.has_variants(&new.number) || self.parts.iter().filter(|p| p.number == old.number || p.number == new.number).count() > 1) {
+            return;
+        }
+        for i in 0..self.parts.len() {
+            if self.parts[i].is_variant() && self.parts[i].variant_of == old.number && !given.contains(&self.parts[i].number) {
+                let variant = crate::variant::follow(old, new, self.whole(&self.parts[i]), &|_| false);
+                self.unread.remove(&variant.number);
+                self.parts[i] = variant;
+            }
+        }
+    }
+
+    /// Changes the part `number` by `f`; its variants follow it ([`PartsDb::follow`]). None when it is
+    /// not in the database.
+    pub fn change<R>(&mut self, number: &str, f: impl FnOnce(&mut Part) -> R) -> Option<R> {
+        let old = self.has_variants(number).then(|| self.get(number).cloned()).flatten();
+        let part = self.get_mut(number)?;
+        let out = f(part);
+        if let Some(old) = old {
+            let new = part.clone();
+            self.follow(&old, &new);
+        }
+        Some(out)
+    }
+
+    /// Makes the part `number` that takes fields from a base of the database a whole variant of it
+    /// ([`crate::variant::adopt`]). Whether it was one to make.
+    pub fn adopt(&mut self, number: &str) -> bool {
+        let find = |n: &str| self.get(n);
+        let Some(whole) = self.parts.iter().find(|p| p.number == number).filter(|p| p.inherits()).and_then(|p| crate::variant::adopt(self.whole(p), &find)) else { return false };
+        self.unread.remove(number);
+        crate::upsert(&mut self.parts, whole);
+        true
+    }
+
+    /// [`PartsDb::adopt`] for every part.
+    pub fn adopt_all(&mut self) {
+        let numbers: Vec<String> = self.parts.iter().filter(|p| p.inherits()).map(|p| p.number.clone()).collect();
+        for number in numbers {
+            self.adopt(&number);
+        }
     }
 
     /// Back to the example catalog a fresh database starts with: every imported or
@@ -231,13 +293,20 @@ impl PartsDb {
         self.parts.sort_by(|a, b| natural_cmp(&a.number, &b.number));
     }
 
-    /// Adds / replaces parts (e.g. downloaded from a parts server). Returns (added, updated).
+    /// Adds / replaces parts (e.g. downloaded from a parts server). A variant of a replaced part
+    /// that is not among `parts` follows it. Returns (added, updated).
     pub fn merge(&mut self, parts: Vec<Part>) -> (usize, usize) {
         let (mut added, mut updated) = (0, 0);
+        let bases: std::collections::HashSet<String> = self.parts.iter().filter(|p| p.is_variant()).map(|p| p.variant_of.clone()).collect();
+        let given: std::collections::HashSet<String> = if bases.is_empty() { Default::default() } else { parts.iter().map(|p| p.number.clone()).collect() };
+        let mut replaced = Vec::new();
         let mut at: HashMap<String, usize> = self.parts.iter().enumerate().map(|(i, p)| (p.number.clone(), i)).collect();
         for part in parts {
             match at.get(&part.number) {
                 Some(&i) if self.whole(&self.parts[i]) != &part => {
+                    if bases.contains(&part.number) {
+                        replaced.push((self.whole(&self.parts[i]).clone(), part.clone()));
+                    }
                     self.unread.remove(&part.number);
                     self.parts[i] = part;
                     updated += 1;
@@ -250,6 +319,10 @@ impl PartsDb {
                 }
             }
         }
+        for (old, new) in replaced {
+            self.follow_except(&old, &new, &given);
+        }
+        self.adopt_all();
         self.sort();
         (added, updated)
     }

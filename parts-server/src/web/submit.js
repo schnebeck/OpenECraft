@@ -1,7 +1,7 @@
 "use strict";
 /// Suggestions of new parts and removal requests (the `#submit` and `#remove=<number>`
 /// views): signed-in users propose, an administrator approves them in the
-/// administration. A new part states the licence or source of its data; the server
+/// administration. On a server of the shared parts a new part states the licence or source of its data; the server
 /// checks the part when it is sent and again when it is approved. Loaded after edit.js (PART_FIELDS, PART_HINTS,
 /// partInput, facetValues) and before portal.js, whose helpers it uses.
 
@@ -29,7 +29,9 @@ async function submissionForm() {
     html += "</div></div>";
   }
   html += "</div>";
-  html += '<label class="check" style="margin:10px 0"><input type="checkbox" id="sf-licence" required> ' + esc(t("I confirm that the data may be passed on under the stated licence")) + "</label>" +
+  // Only the shared parts of OpenECraft need a licence.
+  const shared = !!(serverInfo && serverInfo.shared_parts);
+  html += (shared ? '<label class="check" style="margin:10px 0"><input type="checkbox" id="sf-licence" required> ' + esc(t("I confirm that the data may be passed on under the stated licence")) + "</label>" : "") +
     '<p class="hint muted">' + esc(t("An administrator checks and approves the suggestion before the part is added")) + "</p>" +
     '<div class="buttons sticky"><button class="primary">' + esc(t("Submit")) + '</button><button type="button" id="sf-cancel">' + esc(t("Cancel")) + '</button><span id="sf-msg"></span></div></form>';
   html += '<form id="rf" class="box section" style="margin-top:18px"><h3>' + esc(t("Request removal")) + "</h3>" +
@@ -44,13 +46,13 @@ async function submissionForm() {
   const back = () => { view = "parts"; go(); };
   el("sf-back").onclick = e => { e.preventDefault(); back(); };
   el("sf-cancel").onclick = back;
-  for (const f of ["description", "manufacturer", "licence"]) el("pf-" + f).required = true;
+  for (const f of ["description", "manufacturer"].concat(shared ? ["licence"] : [])) el("pf-" + f).required = true;
   (submitNumber ? el("rf-reason") : el("sf-number")).focus();
   el("sf").onsubmit = async e => {
     e.preventDefault();
     const number = el("sf-number").value;
     if (!number.trim() || number.trim() !== number) { message("sf-msg", t("A part number must not be empty or start or end with blanks")); return; }
-    if (!el("sf-licence").checked) { message("sf-msg", t("I confirm that the data may be passed on under the stated licence")); return; }
+    if (shared && !el("sf-licence").checked) { message("sf-msg", t("I confirm that the data may be passed on under the stated licence")); return; }
     const next = Object.assign({}, part, { number });
     for (const [, fields] of PART_FIELDS) {
       for (const [f, , kind] of fields) {
@@ -61,10 +63,10 @@ async function submissionForm() {
     const button = e.target.querySelector("button.primary");
     button.disabled = true;
     try {
-      await api("/submissions", { method: "POST", json: { kind: "NewPart", part: next, number, licence_confirmed: true } });
+      await api("/submissions", { method: "POST", json: { kind: "NewPart", part: next, number, licence_confirmed: shared } });
       message("sf-msg", t("The suggestion was sent; an administrator will check it"), true);
       el("sf-number").value = "";
-      el("sf-licence").checked = false;
+      if (shared) el("sf-licence").checked = false;
     } catch (err) {
       message("sf-msg", err.status === 409 ? tp("Part {} exists already", number) : err.message);
     }

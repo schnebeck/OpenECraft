@@ -37,6 +37,27 @@ fn part_numbers_that_differ_only_in_case_are_reported_once_per_group() {
 }
 
 #[test]
+fn values_at_levels_no_longer_allowed_are_reported_with_the_fix_that_removes_them() {
+    use openecraft_core::properties::{define, set_project_default, ObjectClass, PropDef};
+    let mut prj = Project::default();
+    let d = PropDef { key: "user.zone".into(), name: "Zone".into(), class: ObjectClass::Device, ..Default::default() };
+    define(&mut prj, d.clone()).unwrap();
+    set_project_default(&mut prj, "user.zone", "P").unwrap();
+    let check = builtin().into_iter().find(|c| c.name == "values_at_disallowed_levels").expect("registered");
+    assert_eq!(check.trade, "", "a check of the property definitions runs under a scheme of any trade");
+    let run = |prj: &Project| (check.run)(prj, &openecraft_core::analysis::Analysis::build(prj)).unwrap();
+    assert!(run(&prj).is_empty(), "the project level is allowed");
+    define(&mut prj, PropDef { override_levels: vec!["object".into()], ..d }).unwrap();
+    let issues = run(&prj);
+    assert_eq!(issues.len(), 1);
+    assert_eq!((issues[0].severity, issues[0].message()), (Severity::Warning, "user.zone keeps values for the project that its definition no longer allows (1 in all)".to_string()));
+    let fix = issues[0].fix.as_ref().expect("a quick fix");
+    assert_eq!((fix.command.as_str(), &fix.args), ("remove_disallowed_values", &serde_json::json!({})));
+    openecraft_core::properties::remove_disallowed_values(&mut prj);
+    assert!(run(&prj).is_empty());
+}
+
+#[test]
 fn the_expensive_formats_check_fires_above_its_limit_only() {
     use openecraft_core::block_format::EXPENSIVE_STEPS;
     use openecraft_core::properties::{define, FormatDef, Group, ObjectClass, PropDef};
@@ -664,8 +685,9 @@ fn the_plc_hardware_check_follows_a_plc_card_placed_on_a_page() {
     // With a station, a PLC card on a page that is assigned to none is reported: the pages are read.
     let check = builtin().into_iter().find(|c| c.name == "plc_hardware").unwrap();
     let mut prj = demo_project();
-    prj.plc.stations.push(openecraft_core::model::plc_hw::Station { name: "ZZ-PLC".into(), ..Default::default() });
-    prj.plc_cards.values_mut().for_each(|c| c.station = "ZZ-PLC".into());
+    let id = prj.new_id();
+    prj.plc.stations.push(openecraft_core::model::plc_hw::Station { id, name: "ZZ-PLC".into(), ..Default::default() });
+    prj.plc_cards.values_mut().for_each(|c| c.station = id);
     let mut cache = openecraft_core::analysis::QueryDb::default();
     let first = ask(&mut cache, &check, &prj);
     let ran = cache.checks_mut().recomputed();
@@ -1215,4 +1237,42 @@ fn a_variant_that_is_its_own_base_is_reported() {
     let part = |number: &str, of: &str| Part { number: number.into(), variant_of: of.into(), ..Default::default() };
     prj.parts.extend([part("ZZ.A", "ZZ.B"), part("ZZ.B", "ZZ.A"), part("ZZ.LEAD", "ZZ.A")]);
     assert_eq!(report(&prj), ["Part ZZ.A is a variant of itself: ZZ.A > ZZ.B > ZZ.A", "Part ZZ.B is a variant of itself: ZZ.B > ZZ.A > ZZ.B"]);
+}
+
+/// Plan 4.7, PR 3: path areas that overlap, lie outside the border or have no size are reported, on the first page
+/// that uses the frame; the built-in frames and the examples have none.
+#[test]
+fn path_areas_of_a_plot_frame_that_overlap_lie_outside_or_have_no_size_are_reported() {
+    let check = builtin().into_iter().find(|c| c.name == "plot_frame_areas").expect("registered");
+    let run = |prj: &Project| (check.run)(prj, &Analysis::build(prj)).unwrap();
+    for (key, prj) in projects() {
+        assert!(run(&prj).is_empty(), "{key}");
+    }
+    let mut prj = demo_project();
+    let mut frame = openecraft_core::frame::of_page(&prj, 1);
+    frame.name = "Free".into();
+    // The even grid written as areas is no finding.
+    frame.column_areas = (0..frame.column_count()).map(|i| { let (x, w) = frame.column_span(i); [x, w] }).collect();
+    frame.row_areas = (0..frame.row_count()).map(|i| { let (y, h) = frame.row_span(i); [y, h] }).collect();
+    openecraft_core::frame::set(&mut prj, frame.clone()).unwrap();
+    prj.pages[1].frame = "Free".into();
+    assert!(run(&prj).is_empty(), "{:?}", run(&prj));
+    let b = frame.border();
+    frame.column_areas[1][0] -= 5.0;
+    frame.column_areas[2][1] = 0.0;
+    frame.row_areas[0][0] = b.min.y - 10.0;
+    openecraft_core::frame::set(&mut prj, frame).unwrap();
+    let issues = run(&prj);
+    let messages: Vec<String> = issues.iter().map(|i| i.message()).collect();
+    assert_eq!(messages, ["Plot frame Free: columns 1 and 2 overlap", "Plot frame Free: column 3 has no width", "Plot frame Free: row A lies outside the border"], "{messages:?}");
+    assert!(issues.iter().all(|i| (i.severity, i.target) == (Severity::Warning, Some((1, 0)))), "{issues:?}");
+}
+
+#[test]
+fn every_built_in_check_has_its_trade_and_fluid_power_is_no_electrical_check() {
+    let checks = builtin();
+    let trade = |name: &str| checks.iter().find(|c| c.name == name).expect("registered").trade.as_str();
+    assert_eq!((trade("devices"), trade("fluid_and_process"), trade("installation"), trade("duct_fill"), trade("page_numbers")), ("electrical", "fluid", "installation", "mechanical", ""));
+    assert_eq!(trade("plot_frame_areas"), "", "plot frames are shared by all trades");
+    assert!(checks.iter().all(|c| c.trade == trade_of(&c.name)));
 }

@@ -166,7 +166,8 @@ pub struct FileIo<K> {
     inbox: Arc<Mutex<Vec<Loaded<K>>>>,
     /// Writes back that finished ([`FileIo::write_back`]).
     written: Arc<Mutex<Vec<Written>>>,
-    /// Why opening failed in the browser (not when the user cancelled).
+    /// Why opening failed in the browser (not when the user cancelled), or a print
+    /// after its dialog.
     failed: Arc<Mutex<Vec<String>>>,
 }
 
@@ -387,7 +388,7 @@ impl<K> FileIo<K> {
         self.inbox.lock().ok()?.pop()
     }
 
-    /// Takes the message of an open that failed in the browser.
+    /// Takes the message of an open that failed in the browser or of a print.
     pub fn poll_failed(&self) -> Option<String> {
         self.failed.lock().ok()?.pop()
     }
@@ -548,6 +549,50 @@ fn download(name: &str, mime: &str, content: &[u8]) -> Result<(), wasm_bindgen::
     a.click();
     web_sys::Url::revoke_object_url(&url)?;
     Ok(())
+}
+
+/// What File › Print prints: the pages offered in the print dialog, each drawn only
+/// when it is chosen.
+pub struct PrintJob<'a> {
+    /// The name of the print job (the project).
+    pub title: String,
+    /// The pages offered, as the caller counts them (its page indices).
+    pub pages: Vec<usize>,
+    /// The position in `pages` of the page shown (the dialog's current page).
+    pub current: usize,
+    /// The SVG of a page of `pages` and its size in mm (Windows).
+    pub svg: &'a dyn Fn(usize) -> Result<(String, (f32, f32)), String>,
+    /// The PDF of all of `pages` (Linux, macOS).
+    pub pdf: &'a dyn Fn() -> Result<Vec<u8>, String>,
+    /// The HTML print document of all of `pages` (the browser).
+    pub html: &'a dyn Fn() -> Result<String, String>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod print;
+
+impl<K> FileIo<K> {
+    /// Prints `job`: through the print dialog of the system on the desktop, through the
+    /// browser's on the web and where the system has none. A print that fails after the
+    /// dialog comes from [`FileIo::poll_failed`].
+    pub fn print(&self, ctx: &egui::Context, job: &PrintJob) -> Result<(), String> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let (failed, repaint) = (self.failed.clone(), ctx.clone());
+            let report: print::Report = Box::new(move |e| {
+                if let Ok(mut failed) = failed.lock() {
+                    failed.push(e);
+                }
+                repaint.request_repaint();
+            });
+            match print::native(job, report)? {
+                print::Outcome::Unavailable(why) => log::info!("no print dialog of the system ({why}), printing through the browser"),
+                print::Outcome::Started | print::Outcome::Cancelled => return Ok(()),
+            }
+        }
+        let _ = ctx;
+        print_html(&(job.html)()?)
+    }
 }
 
 /// Script added to a print document: opens the print dialog once the page is loaded.

@@ -81,7 +81,7 @@ pub(super) fn project() -> Project {
         ],
     );
     for (card, start) in [("=PLC+CAB1-A1", 0), ("=PLC+CAB1-A2", 0), ("=PLC+CAB1-A3", 64)] {
-        prj.plc_cards.insert(card.into(), PlcCard { start_byte: start, rack: "0".into(), ..Default::default() });
+        prj.plc_cards.insert(card.into(), PlcCard { start_byte: start, rack_number: "0".into(), ..Default::default() });
     }
     number_wires(&mut prj);
     prj

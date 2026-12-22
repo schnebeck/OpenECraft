@@ -38,3 +38,39 @@ fn a_model_from_the_vault_is_one_step_for_a_project_part_and_none_for_a_database
     assert!(db.iter().next().unwrap().model_3d.is_some());
     assert_eq!((Project::clone(&session.prj), session.history.rev, session.prj.writes()), (before, rev, writes));
 }
+
+#[test]
+fn the_pane_draws_without_the_app_writes_nothing_and_names_the_file_by_the_offer() {
+    let mut session = crate::session::Session::new(openecraft_core::sample::demo_project(), None);
+    let db = openecraft_core::parts::PartsDb::new(Vec::new());
+    let (before, rev) = (Project::clone(&session.prj), session.history.rev);
+    let offers = vec![
+        Offer { what: What::Project, title: "Project file".into(), name: "Plant.oec".into() },
+        Offer { what: What::Connector(0), title: "ERP".into(), name: "Plant_erp.csv".into() },
+    ];
+    let mut vault = crate::vault::Vault::default();
+    let mut st = VaultUi::default();
+    let ctx = egui::Context::default();
+    let draw = |vault: &mut crate::vault::Vault, st: &mut VaultUi, offers: &[Offer]| {
+        let mut actions = Vec::new();
+        ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 700.))), ..Default::default() }, |ui| {
+            actions = vault_pane(vault, st, &session.prj, &db, offers, ui);
+        })
+        .drop_without_applying_deltas();
+        assert!(actions.is_empty());
+    };
+    // Signed out: the sign-in form only, the offers are not read.
+    draw(&mut vault, &mut st, &[]);
+    assert!(st.name.is_empty());
+    // Signed in: the upload takes the file name of the offer chosen.
+    vault.signed_in = true;
+    draw(&mut vault, &mut st, &offers);
+    assert_eq!(st.name, "Plant.oec");
+    st.what = What::Connector(0);
+    st.name.clear();
+    draw(&mut vault, &mut st, &offers);
+    assert_eq!(st.name, "Plant_erp.csv");
+    assert_eq!((Project::clone(&session.prj), session.history.rev), (before, rev));
+    session.commit(true);
+    assert_eq!(session.history.rev, rev);
+}

@@ -518,3 +518,13 @@ fn the_structure_notation_is_one_step_and_refuses_a_broken_one() {
     let restored = step(&p, &after, "set_structure_notation", json!({ "aspect": "=", "separator": "." }), true, &[]);
     assert!(restored.structures.notation.is_empty());
 }
+
+/// The signs of the notation are reserved where an identifier is typed (plan 4.6 PR 3).
+#[test]
+fn an_identifier_with_a_sign_of_the_notation_is_refused() {
+    let (p, prj) = setup();
+    let mut work = step(&p, &prj, "set_structure_notation", json!({ "aspect": "location", "prefix": "@" }), true, &[]);
+    let run = |work: &mut Project, id: &str| p.run(p.command("define_structure").unwrap(), work, json!({ "aspect": "location", "id": id }).as_object().unwrap());
+    assert!(run(&mut work, "CAB@1").unwrap_err().contains('@'));
+    assert!(run(&mut work, "CAB1").is_ok());
+}

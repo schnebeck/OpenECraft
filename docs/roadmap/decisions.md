@@ -106,6 +106,19 @@ Decided by the maintainer after reviewing a week of contributions against the ro
 | <a id="d-c1"></a>D-C1 | **Foundations first.** A feature beyond EPLAN parity (phase 6), or a new slice of a phase-4 feature, starts only when the foundation items it would store its data in or build on are done: the object model and operations (phase 2), the project file and library items (phase 3), and the domain item it extends (for example rooms from walls, 6.20). Its **Needs** name those items, so the Needs rule ([D-S11](#d-s11)) holds it back. Until then an area gets bug fixes and content, not new features. Applied first to [6.5](phase-6-beyond.md#6-5) (#565). |
 | <a id="d-c2"></a>D-C2 | **Roadmap rows change by decision.** The scope, size and Needs of a roadmap item change only by a maintainer decision recorded here or in the item's plan, not inside the pull request that builds the item. A pull request that needs a larger item proposes the change in an issue first. |
 
+<a id="d-plc"></a>
+## The simulation against an external PLC (2026-12-21)
+
+Decided by the maintainer for [plan 6.1, PLC link](plans/6-1-plc-link.md) (#847), answering the open questions of the issue.
+
+| ID | Decision |
+| --- | --- |
+| <a id="d-plc1"></a>D-PLC1 | **PLC gateways, not a built-in vendor.** The simulation links to an external PLC through a new `Registry` extension point, `plc_backends`. The Structured Text interpreter is its built-in entry; external plugins declare PLC gateways: programs the editor starts once per simulation run and talks to in JSON lines over stdin and stdout. Vendor adapters (TwinCAT over ADS first) live outside the editor's build. They are process plugins, tier 1 of [ADR 0018](../adr/0018-extensions-and-code-mode.md): the WASM plugins of [2.13](phase-2-object-model.md#2-13) have no network. The editor's thread never talks to a gateway. |
+| <a id="d-plc2"></a>D-PLC2 | **Connection settings belong to the machine.** The chosen gateway and its arguments (AmsNetId, endpoint, GVL name) are stored by the editor per machine and given on the command line; the project stores nothing of them. |
+| <a id="d-plc3"></a>D-PLC3 | **No ADS library in the editor.** The editor, the command line and the MCP server get no dependency on a vendor's protocol (no `ads` crate); ADS is in the TwinCAT adapter. |
+| <a id="d-plc4"></a>D-PLC4 | **The project check never uses a gateway.** The check `simulation_scenarios` plays the scenarios with the built-in program, so it gives the same result on every machine and in CI. Playing them against a gateway is `simulate --plc` (command line, MCP) and *Play scenario* in the editor. |
+| <a id="d-plc5"></a>D-PLC5 | **Built now.** The PLC link is built before the Needs of [6.1](phase-6-beyond.md#6-1) (2.4, 3.12) are done, an exception to [D-C1](#d-c1): it stores nothing in the project, reads no query and uses no branch. Its steps go into one pull request, a commit per step. The rest of 6.1 keeps its Needs. |
+
 ## Provisional defaults
 
 Chosen so that work can go on; each waits for the maintainer's confirmation and is changed if he decides otherwise.

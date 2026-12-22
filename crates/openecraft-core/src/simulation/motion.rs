@@ -101,7 +101,7 @@ pub fn parse_switches(text: &str) -> Result<Vec<model::Cam>, String> {
         let (from, to) = range.split_once('-')?;
         let number = |t: &str| t.trim_end_matches('%').parse::<f64>().ok().filter(|v| (0.0..=100.0).contains(v));
         let (from, to) = (number(from)?, number(to)?);
-        (from <= to).then(|| model::Cam { device: device.to_string(), from, to })
+        (from <= to).then(|| model::Cam { device: device.into(), from, to })
     };
     text.split([',', ';', '\n']).map(str::trim).filter(|p| !p.is_empty()).map(|p| cam(p).ok_or_else(|| tr_fmt!("Cannot read the position switch: {}", p))).collect()
 }
@@ -113,7 +113,7 @@ pub fn tags(text: &str) -> Vec<String> {
 
 /// The motions of the circuit of a project: the stored ones, then the cylinders.
 pub fn build(prj: &Project, nl: &Netlist, c: &Circuit) -> Vec<Motion> {
-    let devices = |tags: &[String]| tags.iter().filter_map(|t| c.find_device(t)).collect::<Vec<usize>>();
+    let devices = |tags: &[crate::model::device_ref::DeviceText]| tags.iter().filter_map(|t| c.find_device(t)).collect::<Vec<usize>>();
     let mut motions: Vec<Motion> = prj
         .simulation
         .motions
@@ -198,7 +198,7 @@ pub fn stored(prj: &Project, c: &Circuit, motion: &Motion) -> model::Motion {
     if let Some(m) = prj.simulation.motion(&motion.name).filter(|_| !motion.derived) {
         return m.clone();
     }
-    let tag = |d: &usize| c.devices[*d].tag.clone();
+    let tag = |d: &usize| crate::model::device_ref::DeviceText::from(c.devices[*d].tag.as_str());
     model::Motion {
         name: motion.name.clone(),
         forward: motion.forward.iter().map(tag).collect(),

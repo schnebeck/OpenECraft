@@ -238,6 +238,20 @@ En conteneur : `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKEN
   boîte de dialogue propose de réessayer, de se connecter, de choisir un autre projet ou de
   continuer avec la copie locale ; les modifications non enregistrées de la copie sont
   d'abord enregistrées ou abandonnées, jamais écrasées en silence.
+- **Dossiers** : les projets du serveur sont rangés dans des dossiers et sous-dossiers
+  que tous les utilisateurs et clients partagent (`folders.json` dans le répertoire de
+  données). Dans le volet *Serveur de projets*, *Nouveau dossier…* crée un dossier au
+  premier niveau et le menu d'un dossier en crée un dedans (*Nouveau dossier dedans…*),
+  le renomme (*Renommer le dossier…*, ce qui le déplace aussi avec son contenu) ou le
+  supprime (*Supprimer le dossier*, seulement lorsqu'il ne reste aucun projet en lui ou
+  dans ses sous-dossiers). Un projet se déplace en le glissant sur un dossier ou sur
+  *Premier niveau*, ou avec *Déplacer vers* dans son menu ; un dossier se glisse de la
+  même façon. Les dossiers s'ouvrent et se ferment d'un clic, et le champ de recherche
+  cherche dans tous les dossiers (noms des dossiers compris). La page d'accueil et la
+  page web montrent aussi les dossiers. Modifier les dossiers demande le droit de créer
+  des projets sur tout le serveur, déplacer un projet le droit de modifier ses données
+  de projet ; les droits d'accès des projets restent tels quels, et une copie se place
+  à côté de son original. Les projets des versions antérieures sont au premier niveau.
 - API REST (`/api/v1`) : `GET /info` (nom, version et nombre de projets que l'appelant peut
   voir ; répond aussi sans jeton), `GET|POST /projects` (`POST` a besoin du
   `project`), `GET|PUT|DELETE /projects/{name}`,
@@ -251,6 +265,10 @@ En conteneur : `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKEN
   `revision` que la source doit encore avoir – `412` sinon –, ses `info` et `records` ;
   a besoin du droit de voir la source et de créer le nouveau nom, répond comme l'ouverture
   d'un projet),
+  `PUT /projects/{name}/folder` (`folder` : déplace le projet, vide pour le premier
+  niveau), `GET|POST /folders`, `POST /folders/rename` (`from`, `to`), `POST
+  /folders/delete` (`path` ; `POST /folders` prend le `path` du nouveau dossier, dossiers
+  séparés par `/` ; tous répondent avec les `folders` du serveur, `FolderList`),
   `GET|PUT /projects/{name}/inspection?lang=de` (le rapport de vérification tel qu'il est
   enregistré : les données du rapport, l'examen visuel, les circuits avec les données du
   schéma, leurs limites, résultats et verdicts, et le verdict du rapport,

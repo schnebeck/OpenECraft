@@ -18,6 +18,7 @@ struct Rec {
     circles: Vec<(P, f32)>,
     texts: Vec<(P, String, f32)>,
     layers: Vec<Option<String>>,
+    details: Vec<Option<f32>>,
     view: Option<(R, f32)>,
 }
 
@@ -37,6 +38,9 @@ impl Draw for Rec {
     }
     fn layer(&mut self, name: Option<&str>) {
         self.layers.push(name.map(String::from));
+    }
+    fn detail(&mut self, size: Option<f32>) {
+        self.details.push(size);
     }
 }
 
@@ -125,4 +129,16 @@ fn a_level_drawing_moves_and_turns_with_its_building() {
         assert!(near(m.apply(q), p(v[0], v[2])), "{q:?}");
     }
     assert_eq!(building_to_plant(&prj, 8), Affine::scaled(1.0, p(0.0, 0.0)), "no such level: as it is");
+}
+
+#[test]
+fn each_item_tells_its_size_on_the_page() {
+    let r = reference();
+    let mut d = Rec::default();
+    draw(&mut d, &r, &Affine::of(&r), false);
+    // The two walls (10 m and 6 m) and the 250 mm text at 1:50, then the end of the drawing.
+    let sizes: Vec<f32> = d.details.iter().flatten().copied().collect();
+    assert_eq!(sizes.len(), 3, "{:?}", d.details);
+    assert!((sizes[0] - 200.0).abs() < 1e-2 && (sizes[1] - 120.0).abs() < 1e-2, "{sizes:?}");
+    assert_eq!(d.details.last(), Some(&None));
 }

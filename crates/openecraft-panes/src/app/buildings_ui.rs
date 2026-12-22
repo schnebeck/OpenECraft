@@ -866,11 +866,11 @@ pub fn pv_strings(ui: &mut egui::Ui, a: &mut panel::PvArray, inverters: &[String
             ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(30.0));
             ui.add(egui::DragValue::new(&mut s.series).range(1..=200).clamp_existing_to_range(false).suffix(" ×")).on_hover_text(tr("Modules in series"));
             ui.add(egui::DragValue::new(&mut s.parallel).range(1..=50).clamp_existing_to_range(false)).on_hover_text(tr("Strings of this kind in parallel"));
-            let shown = if s.inverter.is_empty() { tr("No inverter").to_string() } else { s.inverter.clone() };
+            let shown = if s.inverter.is_empty() { tr("No inverter").to_string() } else { s.inverter.to_string() };
             egui::ComboBox::from_id_salt(("bldpvstring", id, s_k)).selected_text(shown).width(90.0).show_ui(ui, |ui| {
-                ui.selectable_value(&mut s.inverter, String::new(), tr("No inverter"));
+                ui.selectable_value(&mut s.inverter, Default::default(), tr("No inverter"));
                 for t in inverters {
-                    ui.selectable_value(&mut s.inverter, t.clone(), t.as_str());
+                    ui.selectable_value(&mut s.inverter, t.as_str().into(), t.as_str());
                 }
             })
             .response
@@ -992,26 +992,29 @@ pub fn pv_array(ui: &mut egui::Ui, a: &mut panel::PvArray, freestanding: bool, v
         .response
         .on_hover_text(hint);
         ui.label(tr("Device"));
-        ui.add(egui::TextEdit::singleline(&mut a.device).desired_width(90.0)).on_hover_text(tr("Device (PV generator) the modules belong to; its parts then count them in the bill of materials"));
+        let mut device = a.device.to_string();
+        if ui.add(egui::TextEdit::singleline(&mut device).desired_width(90.0)).on_hover_text(tr("Device (PV generator) the modules belong to; its parts then count them in the bill of materials")).changed() {
+            a.device.set(device);
+        }
     });
     ui.horizontal_wrapped(|ui| {
         ui.add_space(28.0);
         ui.label(tr("Earthing busbar"));
-        let shown = if a.earthing.is_empty() { tr("None").to_string() } else { a.earthing.clone() };
+        let shown = if a.earthing.is_empty() { tr("None").to_string() } else { a.earthing.to_string() };
         egui::ComboBox::from_id_salt(("bldpvearth", id)).selected_text(shown).width(120.0).show_ui(ui, |ui| {
-            ui.selectable_value(&mut a.earthing, String::new(), tr("None"));
+            ui.selectable_value(&mut a.earthing, Default::default(), tr("None"));
             for t in &view.busbars {
-                ui.selectable_value(&mut a.earthing, t.clone(), t.as_str());
+                ui.selectable_value(&mut a.earthing, t.as_str().into(), t.as_str());
             }
         })
         .response
         .on_hover_text(tr("Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none"));
         ui.label(tr("Generator junction box"));
-        let shown = if a.combiner.is_empty() { tr("None").to_string() } else { a.combiner.clone() };
+        let shown = if a.combiner.is_empty() { tr("None").to_string() } else { a.combiner.to_string() };
         egui::ComboBox::from_id_salt(("bldpvgak", id)).selected_text(shown).width(120.0).show_ui(ui, |ui| {
-            ui.selectable_value(&mut a.combiner, String::new(), tr("None"));
+            ui.selectable_value(&mut a.combiner, Default::default(), tr("None"));
             for t in &view.junction_boxes {
-                ui.selectable_value(&mut a.combiner, t.clone(), t.as_str());
+                ui.selectable_value(&mut a.combiner, t.as_str().into(), t.as_str());
             }
         })
         .response
@@ -1112,11 +1115,11 @@ pub fn earthing_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, b: 
             if e.kind != ElectrodeKind::Rod {
                 ui.weak(format!("{:.1} m", lengths.get(k).copied().unwrap_or_default() / 1000.0));
             }
-            let shown = if e.busbar.is_empty() { tr("No busbar").to_string() } else { e.busbar.clone() };
+            let shown = if e.busbar.is_empty() { tr("No busbar").to_string() } else { e.busbar.to_string() };
             egui::ComboBox::from_id_salt(("bldelectrode", k)).selected_text(shown).width(110.0).show_ui(ui, |ui| {
-                ui.selectable_value(&mut e.busbar, String::new(), tr("No busbar"));
+                ui.selectable_value(&mut e.busbar, Default::default(), tr("No busbar"));
                 for t in &busbars {
-                    ui.selectable_value(&mut e.busbar, t.clone(), t.as_str());
+                    ui.selectable_value(&mut e.busbar, t.as_str().into(), t.as_str());
                 }
             })
             .response

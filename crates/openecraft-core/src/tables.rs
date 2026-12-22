@@ -193,7 +193,7 @@ impl TableKind {
 }
 
 mod registry;
-pub use registry::{class_of, column_count, column_index, filter_rows, object_of, property_cell, property_columns, rows_in, PropColumn, ViewUnits};
+pub use registry::{class_of, column_count, column_index, filter_rows, object_of, property_cell, property_cell_with, property_columns, rows_in, rows_with, PropColumn, ViewUnits};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row {

@@ -301,7 +301,6 @@ At the origin	I origo
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	Ved forsyningspunktet: Ik3 maks. {} kA, Ik1 min. {} kA
 At the top level	På øverste niveau
 Attach an enclosure here	Sammenbyg en kapsling her
-Author	Forfatter
 Auto-connect	Autoforbind
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Autoforbind fandt intet frit tilslutningspunkt over for dets arme: tegn de manglende ledere til det, eller placer det på linje med frie tilslutningspunkter
 Auto-connect selection	Autoforbind markering
@@ -429,7 +428,6 @@ Changes the page order; the name stays	Ændrer siderækkefølgen; navnet bliver
 Changes the tag of all functions of this device	Ændrer mærkningen for alle funktioner i denne enhed
 Chat with an AI model of your choice that reads the project and changes it with your approval	Chat med en AI-model efter eget valg, der læser projektet og ændrer det med din godkendelse
 Chats	Chats
-Check	Kontrol
 Check ({} errors)	Kontrol ({} fejl)
 Check again	Kontrollér igen
 Check all	Markér alle
@@ -784,7 +782,6 @@ Deselect	Fravælg
 Designation side	Betegnelsens side
 Designations separated by blanks; empty: those of the symbol	Betegnelser adskilt af mellemrum; tom: symbolets
 Destination: each end shows the connection point at the other end	Destination: Hver ende viser tilslutningspunktet i den anden ende
-Device box	Enhedsboks
 Device description (GSDML, ESI)	Enhedsbeskrivelse (GSDML, ESI)
 Device descriptions	Enhedsbeskrivelser
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Enhedsbeskrivelser for PROFINET-enheder (GSDML) og EtherCAT-enheder (ESI)
@@ -1012,7 +1009,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	Udveksl
 Explain the selected items and how they are connected.	Forklar de markerede elementer, og hvordan de er forbundet.
 Explain this message of the project check and how to fix it: {}	Forklar denne meddelelse fra projektkontrollen, og hvordan den rettes: {}
 Explain this message of the project check on page {} and how to fix it: {}	Forklar denne meddelelse fra projektkontrollen på side {}, og hvordan den rettes: {}
-Export	Eksport
 Export AutomationML…	Eksportér AutomationML…
 Export CSV	Eksportér CSV
 Export CSV…	Eksportér CSV…
@@ -1159,7 +1155,6 @@ Further project settings	Øvrige projektindstillinger
 Gap	Mellemrum
 Gap between devices	Afstand mellem enheder
 Gather windows	Saml vinduerne
-Generate	Generer
 Generate all	Generer alle
 Generate pages	Generer sider
 Generate pages from page macros by options and rules	Generer sider fra sidemakroer efter indstillinger og regler
@@ -1593,8 +1588,6 @@ Measures against common cause failure (at least 65 points)	Foranstaltninger mod 
 Median illuminance outside	Median af belysningsstyrken udenfor
 Merge a symbol library file	Flet en symbolbiblioteksfil
 Merged with the parts already known: {}	Flettet med allerede kendte artikler: {}
-Message	Meddelelse
-Messages	Meddelelser
 Messages ({})	Meddelelser ({})
 Messages of this session	Meddelelser fra denne session
 Middle	Midt
@@ -1868,7 +1861,6 @@ Number within the section if the target is in the same section	Nummer i afsnitte
 Numbering	Nummerering
 Numbers removed from {} wires	Numre fjernet fra {} ledninger
 Numeric	Tal
-Object	Objekt
 Observer	Observatør
 Of the outer diameter, as laid fixed	Af den ydre diameter, fast forlagt
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	Af den ydre diameter; rør bøjes med bøjninger på halvanden diameter
@@ -1965,7 +1957,7 @@ Opens	Åbner
 Opens its properties (in the 3D view: turns the view to it)	Åbner dens egenskaber (i 3D-visningen: drejer visningen mod den)
 Opens the downloaded disk image: drag OpenECraft into Applications	Åbner det hentede diskbillede: træk OpenECraft til Programmer
 Opens the page of the release	Åbner versionens side
-Opens the pages for printing in the browser with its print dialog	Åbner siderne til udskrivning i browseren med dens udskriftsdialog
+Opens the print dialog of the system with the pages; in the browser, the browser's	Åbner systemets udskriftsdialog med siderne; i browseren browserens
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Åbner projektfilen fra et andet program, f.eks. Elektroplanung (.epr), som et nyt projekt
 Open…	Åbn…
 Operate	Betjen
@@ -2204,7 +2196,6 @@ Print all pages…	Udskriv alle sider…
 Print current page…	Udskriv den aktuelle side…
 Printed	Udskrevet
 Printing and export	Udskrivning og eksport
-Printing failed: {}	Udskrivningen mislykkedes: {}
 Priority	Prioritet
 Production	Produktion
 Production wire list and bill of materials	Produktionsledningsliste og stykliste
@@ -2305,7 +2296,6 @@ Region	Område
 Rejected and closed ones too	Også afviste og lukkede
 Relative column width	Relativ kolonnebredde
 Relative to the project folder where the file lies in it or beside it	Relativ til projektmappen, når filen ligger i den eller ved siden af den
-Release	Frigiv
 Release all	Frigiv alle
 Release page	Versionens side
 Release route	Frigiv føring

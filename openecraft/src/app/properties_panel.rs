@@ -109,6 +109,10 @@ impl App {
                 if r.changed() {
                     out.opens.push(Open::FunctionText { page: page_id, symbols: ids.clone(), text: text.clone() });
                 }
+                if let Some((chosen_text, chosen)) = super::languages_ui::suggestion_popup(&r, &self.session.prj, &text) {
+                    text.clone_from(&chosen_text);
+                    out.steps.push(Step::Suggestion { text: Open::FunctionText { page: page_id, symbols: ids.clone(), text: chosen_text }, chosen });
+                }
                 ui.end_row();
                 ui.label(tr("Mirror"));
                 let mut m = mirror_all;
@@ -171,7 +175,10 @@ impl App {
             ui.add_space(6.0);
             ui_kit::card(ui, |ui| {
                 ui.label(tr("Description"));
-                ui.add(egui::TextEdit::singleline(&mut description).desired_width(ui.available_width()));
+                let r = ui.add(egui::TextEdit::singleline(&mut description).desired_width(ui.available_width()));
+                if let Some((text, chosen)) = super::languages_ui::suggestion_popup(&r, &self.session.prj, &description) {
+                    out.steps.push(Step::Suggestion { text: Open::PageDescription { page: PageRef { index: pi, id: pg.id }, text }, chosen });
+                }
                 if ui.link(tr("Structure (function / location)…")).on_hover_text(tr("Page properties")).clicked() {
                     open_page_props = true;
                 }
@@ -228,12 +235,13 @@ impl App {
                     if color.is_some() || cross_section.is_some() || wire_type.is_some() || class.is_some() {
                         out.opens.push(Open::Wires { page: page_id, wires: wires.clone(), color, cross_section, wire_type, class });
                     }
+                    let notation = self.session.prj.structures.notation.clone();
                     let cables: Vec<String> = self.session.prj.cables.iter().map(|c| c.tag.clone()).collect();
                     let mut assign = None;
                     ui.horizontal_wrapped(|ui| {
                         ui.menu_button(tr("Assign to cable"), |ui| {
                             for c in &cables {
-                                if ui.button(c).clicked() {
+                                if ui.button(notation.show(c)).clicked() {
                                     assign = Some(c.clone());
                                 }
                             }
@@ -252,7 +260,7 @@ impl App {
                     ui.horizontal_wrapped(|ui| {
                         ui.menu_button(tr("Assign to harness"), |ui| {
                             for h in &harnesses {
-                                if ui.button(h).clicked() {
+                                if ui.button(notation.show(h)).clicked() {
                                     to_harness = Some(h.clone());
                                 }
                             }
@@ -314,6 +322,7 @@ impl App {
             let given = open_net.as_ref().map(|n| point_values(&self.session.prj, n, id)).unwrap_or_default();
             let mut number = number_now.clone();
             let here = Dt::of_page(&self.session.prj.pages[pi]);
+            let notation = self.session.prj.structures.notation.clone();
             let cables: Vec<(String, Vec<String>)> = self.session.prj.cables.iter().map(|c| (c.tag.clone(), c.core_list())).collect();
             // Cores of the wire's cable already used by other connections
             let own: Vec<u64> = open_net.as_ref().map(|n| n.wires.iter().map(|w| w.1).collect()).unwrap_or_default();
@@ -377,7 +386,7 @@ impl App {
                     });
                     ui.end_row();
                     ui.label(tr("Cable"));
-                    let shown = if w.cable.is_empty() { "(none)".to_string() } else { here.relative(&w.cable) };
+                    let shown = if w.cable.is_empty() { "(none)".to_string() } else { notation.show(&here.relative(&w.cable)) };
                     egui::ComboBox::from_id_salt("wcable").selected_text(shown).show_ui(ui, |ui| {
                         if ui.selectable_label(w.cable.is_empty(), "(none)").clicked() {
                             w.set_cable("");
@@ -385,7 +394,7 @@ impl App {
                             (w.core_offset, w.cable_offset) = (None, None);
                         }
                         for (tag, _) in &cables {
-                            if ui.selectable_label(w.cable == *tag, tag).clicked() && w.cable != *tag {
+                            if ui.selectable_label(w.cable == *tag, notation.show(tag)).clicked() && w.cable != *tag {
                                 w.set_cable(tag.clone());
                                 w.core.clear();
                                 (w.core_offset, w.cable_offset) = (None, None);
@@ -456,13 +465,13 @@ impl App {
                     egui::Grid::new("wharness").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
                         for (i, (a, b, h)) in conns.iter().enumerate() {
                             ui.label(RichText::new(format!("{a} – {b}")).monospace());
-                            let shown = if h.is_empty() { "(none)".to_string() } else { here.relative(h) };
+                            let shown = if h.is_empty() { "(none)".to_string() } else { notation.show(&here.relative(h)) };
                             egui::ComboBox::from_id_salt(("wharness", i)).selected_text(shown).show_ui(ui, |ui| {
                                 if ui.selectable_label(h.is_empty(), "(none)").clicked() {
                                     harness_change = Some((a.clone(), b.clone(), String::new()));
                                 }
                                 for t in &harnesses {
-                                    if ui.selectable_label(t == h, t).clicked() {
+                                    if ui.selectable_label(t == h, notation.show(t)).clicked() {
                                         harness_change = Some((a.clone(), b.clone(), t.clone()));
                                     }
                                 }
@@ -495,6 +504,7 @@ impl App {
         let mut device = None;
         let tags: Vec<String> = if role.is_device() { Vec::new() } else { self.session.prj.all_tags().into_iter().filter(|t| *t != s.tag).collect() };
         let here = openecraft_core::structure::scope(&self.session.prj.pages[pi], s.pos);
+        let notation = self.session.prj.structures.notation.clone();
         ui_kit::hairline(ui);
         egui::Grid::new("devbox").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
             ui.label(tr("Width"));
@@ -515,9 +525,9 @@ impl App {
             ui.end_row();
             if !s.box_role.is_device() {
                 ui.label(tr("Device"));
-                egui::ComboBox::from_id_salt(("devbox_device", s.id)).selected_text(here.relative(&s.tag)).show_ui(ui, |ui| {
+                egui::ComboBox::from_id_salt(("devbox_device", s.id)).selected_text(notation.show(&here.relative(&s.tag))).show_ui(ui, |ui| {
                     for tag in &tags {
-                        if ui.selectable_label(false, here.relative(tag)).clicked() {
+                        if ui.selectable_label(false, notation.show(&here.relative(tag))).clicked() {
                             device = Some(tag.clone());
                         }
                     }
@@ -576,7 +586,7 @@ impl App {
         let current = device_boxes::box_of(prj, page, s).or_else(|| boxes.iter().find(|b| !s.tag.is_empty() && b.1 == s.tag).map(|b| b.0));
         let here = Dt::of_page(page);
         let name = |tag: &str, text: &str| {
-            let tag = here.relative(tag);
+            let tag = prj.structures.notation.show(&here.relative(tag));
             match text.lines().next().filter(|t| !t.is_empty()) {
                 Some(t) => format!("{tag}  {t}"),
                 None => tag,
@@ -679,7 +689,7 @@ impl App {
         let pos_text = tr_fmt!("{} / {} mm  (column {})", format!("{:.0}", s.pos.x), format!("{:.0}", s.pos.y), openecraft_core::frame::column_of(&self.session.prj, pi, s.pos));
         // The item id names the symbol in the commands of the plugins and on the command line.
         let pos_text = format!("{pos_text}\n{}", tr_fmt!("Id {}", s.id));
-        let tag_chip = (!s.tag.is_empty()).then(|| here.relative(&s.tag));
+        let tag_chip = (!s.tag.is_empty()).then(|| self.session.prj.structures.notation.show(&here.relative(&s.tag)));
         let can_replace = !self.view_only() && self.page_editable() && self.plugins.command("update_symbol").is_some() && !super::replace_symbol::targets(&self.session.prj, pi, &[s.id].into()).is_empty();
         let replace = ui_kit::identity_header(ui, sym_icon, tr(def.name), &pos_text, tag_chip.as_deref(), |ui| {
             can_replace && icons::button(ui, Icon::ReplaceSymbol, tr("Replace symbol…")).clicked()
@@ -761,19 +771,20 @@ impl App {
                             // Shown relative to the page structure, stored complete; typed into a
                             // copy and applied when the field loses the focus (one undo step).
                             let key = ui.scope_id().with(("device_tag", s.id));
-                            let now = here.relative(&edited.tag);
+                            let notation = self.session.prj.structures.notation.clone();
+                            let now = notation.show(&here.relative(&edited.tag));
                             let mut typed: String = ui.data_mut(|d| d.get_temp(key)).unwrap_or_else(|| now.clone());
                             ui.add_enabled_ui(!linked, |ui| {
                                 let r = ui
                                     .add(egui::TextEdit::singleline(&mut typed).id(key.with("edit")).desired_width(90.0).font(egui::TextStyle::Monospace))
-                                    .on_hover_text(tr_fmt!("Complete tag: {}\nAspects missing here are taken from the page (=function +location) or the structure box the symbol lies in.", edited.tag));
+                                    .on_hover_text(tr_fmt!("Complete tag: {}\nAspects missing here are taken from the page (=function +location) or the structure box the symbol lies in.", notation.show(&edited.tag)));
                                 if r.lost_focus() {
                                     let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
-                                    if let TagEdit::Move(tag) = tag_edit(&typed, &edited.tag, &here, esc) {
+                                    if let TagEdit::Move(tag) = typed_tag_edit(&notation, &typed, &edited.tag, &here, esc) {
                                         edited.set_tag(tag);
                                     }
                                 }
-                                tag_note = if r.has_focus() { tag_note_of(&typed, &edited.tag, &here, idx) } else { None };
+                                tag_note = if r.has_focus() { tag_note_of(&notation, &typed, &edited.tag, &here, idx) } else { None };
                                 if r.has_focus() {
                                     ui.data_mut(|d| d.insert_temp(key, typed));
                                 } else {
@@ -788,7 +799,7 @@ impl App {
                                             Func::Terminal | Func::Plc | Func::Plug(_) => !dev.others.is_empty(),
                                             _ => true,
                                         };
-                                        if fits && ui.selectable_label(*tag == edited.tag, tag.as_str()).clicked() {
+                                        if fits && ui.selectable_label(*tag == edited.tag, notation.show(tag)).clicked() {
                                             edited.set_tag(tag.clone());
                                         }
                                     }
@@ -835,7 +846,7 @@ impl App {
                                 // The key of the terminal (`3`, `3@2`); one with `@` waits for Enter.
                                 typed = super::engineering::number_field(ui, egui::Id::unique("terminal_number"), s.id, &self.session.prj.terminal_key(self.session.prj.function_of(&s)), 120.0);
                             } else {
-                                ui.add(egui::TextEdit::singleline(&mut edited.label).desired_width(120.0)).on_disabled_hover_text(&why);
+                                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut edited.label, 120.0)).on_disabled_hover_text(&why);
                             }
                         });
                         ui.end_row();
@@ -847,8 +858,12 @@ impl App {
                     }
                     if def.func.has_tag() {
                         ui.label(tr("Function text"));
-                        let field = egui::TextEdit::multiline(&mut edited.function_text).desired_rows(2).desired_width(ui.available_width().max(140.0));
-                        ui.add_enabled(held.is_none(), field).on_disabled_hover_text(&why);
+                        let written = &mut edited.function_text;
+                        let field = egui::TextEdit::multiline(written).desired_rows(2).desired_width(ui.available_width().max(140.0));
+                        let r = ui.add_enabled(held.is_none(), field).on_disabled_hover_text(&why);
+                        if let Some((text, chosen)) = super::languages_ui::suggestion_popup(&r, &self.session.prj, written) {
+                            out.steps.push(Step::Suggestion { text: Open::FunctionText { page: page_id, symbols: vec![s.id], text }, chosen });
+                        }
                         ui.end_row();
                     }
                     ui.label(tr("Function definition"));
@@ -1137,7 +1152,7 @@ impl App {
                 ui_kit::card(ui, |ui| {
                     ui_kit::card_header(ui, tr("Device properties"));
                     let object = properties::Object::Device(edited.tag.clone());
-                    let edits = properties_ui::property_grid_edits(ui, &self.session.prj, &object, &mut self.properties_ui.device_grid, "devgrid");
+                    let edits = properties_ui::property_grid_edits(ui, self.session.values(), &object, &mut self.properties_ui.device_grid, "devgrid");
                     out.opens.extend(grid_edits(&object, edits));
                 });
                 ui.add_space(6.0);
@@ -1172,7 +1187,7 @@ impl App {
             ui_kit::card(ui, |ui| {
                 ui_kit::card_header(ui, tr("Function properties"));
                 let object = properties::Object::Function(s.id);
-                let edits = properties_ui::property_grid_edits(ui, &self.session.prj, &object, &mut self.properties_ui.function_grid, "fngrid");
+                let edits = properties_ui::property_grid_edits(ui, self.session.values(), &object, &mut self.properties_ui.function_grid, "fngrid");
                 out.opens.extend(grid_edits(&object, edits));
             });
         }

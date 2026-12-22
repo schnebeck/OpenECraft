@@ -191,3 +191,27 @@ fn a_table_of_a_standard_is_drawn_with_and_not_edited_in_general() {
     prj.standards.order.clear();
     assert!(!PlotDraw::needed(&prj, OutputMode::Colour) && prj.refuse_shadowed("plot_style_table", crate::model::standards::ONE).is_ok());
 }
+
+#[test]
+fn items_and_sizes_reach_the_drawing_below() {
+    #[derive(Default)]
+    struct Marks(Vec<(Option<u64>, Option<f32>)>);
+    impl Draw for Marks {
+        fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
+        fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
+        fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+        fn text(&mut self, _: P, _: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {}
+        fn item(&mut self, id: Option<u64>) {
+            self.0.push((id, None));
+        }
+        fn detail(&mut self, size: Option<f32>) {
+            self.0.push((None, size));
+        }
+    }
+    let prj = Project::default();
+    let mut m = Marks::default();
+    let mut pd = PlotDraw::new(&mut m, &prj, OutputMode::Grey);
+    pd.item(Some(7));
+    pd.detail(Some(2.5));
+    assert_eq!(m.0, [(Some(7), None), (None, Some(2.5))]);
+}

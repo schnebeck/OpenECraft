@@ -302,7 +302,6 @@ At the origin	Az origóban
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	A betáplálási pontban: Ik3 max {} kA, Ik1 min {} kA
 At the top level	A legfelső szinten
 Attach an enclosure here	Szekrény sorolása ide
-Author	Szerző
 Auto-connect	Automatikus összekötés
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Az automatikus összekötés nem talált szabad csatlakozási pontot a karjaival szemben: rajzolja hozzá a hiányzó vezetékeket, vagy helyezze egy vonalba szabad csatlakozási pontokkal
 Auto-connect selection	Kijelölés automatikus összekötése
@@ -430,7 +429,6 @@ Changes the page order; the name stays	Megváltoztatja az oldalak sorrendjét; a
 Changes the tag of all functions of this device	Módosítja a készülék összes funkciójának azonosítóját
 Chat with an AI model of your choice that reads the project and changes it with your approval	Csevegés egy választott MI-modellel, amely olvassa a projektet, és az Ön jóváhagyásával módosítja
 Chats	Csevegések
-Check	Ellenőrzés
 Check ({} errors)	Ellenőrzés ({} hiba)
 Check again	Újraellenőrzés
 Check all	Összes bejelölése
@@ -785,7 +783,6 @@ Deselect	Kijelölés megszüntetése
 Designation side	Megnevezés oldala
 Designations separated by blanks; empty: those of the symbol	Szóközzel elválasztott megnevezések; üres: a szimbólum megnevezései
 Destination: each end shows the connection point at the other end	Cél: mindkét vég a másik végen lévő csatlakozási pontot mutatja
-Device box	Eszközdoboz
 Device description (GSDML, ESI)	Eszközleírás (GSDML, ESI)
 Device descriptions	Eszközleírások
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	PROFINET- (GSDML) és EtherCAT- (ESI) eszközök eszközleírásai
@@ -1015,7 +1012,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	Adatcse
 Explain the selected items and how they are connected.	Magyarázd el a kijelölt elemeket és azt, hogyan kapcsolódnak.
 Explain this message of the project check and how to fix it: {}	Magyarázd el a projektellenőrzés ezen üzenetét és a javítás módját: {}
 Explain this message of the project check on page {} and how to fix it: {}	Magyarázd el a projektellenőrzés ezen üzenetét a(z) {} oldalon és a javítás módját: {}
-Export	Exportálás
 Export AutomationML…	AutomationML exportálása…
 Export CSV	CSV exportálása
 Export CSV…	CSV exportálása…
@@ -1162,7 +1158,6 @@ Further project settings	További projektbeállítások
 Gap	Hézag
 Gap between devices	Készülékek közötti távolság
 Gather windows	Ablakok összegyűjtése
-Generate	Generálás
 Generate all	Összes generálása
 Generate pages	Oldalak generálása
 Generate pages from page macros by options and rules	Oldalak generálása oldalmakrókból opciók és szabályok alapján
@@ -1596,8 +1591,6 @@ Measures against common cause failure (at least 65 points)	Közös okú meghibá
 Median illuminance outside	A kinti megvilágítás mediánja
 Merge a symbol library file	Szimbólumkönyvtár-fájl egyesítése
 Merged with the parts already known: {}	Egyesítve a már ismert cikkekkel: {}
-Message	Üzenet
-Messages	Üzenetek
 Messages ({})	Üzenetek ({})
 Messages of this session	A munkamenet üzenetei
 Middle	Középen
@@ -1873,7 +1866,6 @@ Number within the section if the target is in the same section	Szakaszon belüli
 Numbering	Számozás
 Numbers removed from {} wires	Számok eltávolítva {} vezetékről
 Numeric	Szám
-Object	Objektum
 Observer	Megfigyelő
 Of the outer diameter, as laid fixed	A külső átmérő többszöröse, fix fektetésnél
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	A külső átmérő többszöröse; a csöveket másfél átmérőjű ívekkel hajlítják
@@ -1970,7 +1962,7 @@ Opens	Nyílás
 Opens its properties (in the 3D view: turns the view to it)	Megnyitja a tulajdonságait (a 3D nézetben: odafordítja a nézetet)
 Opens the downloaded disk image: drag OpenECraft into Applications	Megnyitja a letöltött lemezképet: húzza az OpenECraftot az Alkalmazások mappába
 Opens the page of the release	Megnyitja a kiadás oldalát
-Opens the pages for printing in the browser with its print dialog	Megnyitja az oldalakat nyomtatásra a böngészőben annak nyomtatási párbeszédablakával
+Opens the print dialog of the system with the pages; in the browser, the browser's	Megnyitja a rendszer nyomtatási párbeszédablakát az oldalakkal; a böngészőben a böngészőét
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Egy másik program, például az Elektroplanung (.epr) projektfájlját új projektként nyitja meg
 Open…	Megnyitás…
 Operate	Működtetés
@@ -2209,7 +2201,6 @@ Print all pages…	Összes oldal nyomtatása…
 Print current page…	Aktuális oldal nyomtatása…
 Printed	Nyomtatott
 Printing and export	Nyomtatás és exportálás
-Printing failed: {}	A nyomtatás sikertelen: {}
 Priority	Prioritás
 Production	Gyártás
 Production wire list and bill of materials	Gyártási vezetéklista és anyagjegyzék
@@ -2310,7 +2301,6 @@ Region	Tartomány
 Rejected and closed ones too	Az elutasítottak és lezártak is
 Relative column width	Relatív oszlopszélesség
 Relative to the project folder where the file lies in it or beside it	A projektmappához képest relatív, ha a fájl abban vagy mellette van
-Release	Kiadás
 Release all	Összes feloldása
 Release page	A kiadás oldala
 Release route	Nyomvonal feloldása

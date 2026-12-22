@@ -76,12 +76,15 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "generate_from_specification",
-        help: tr_const!("Replaces the open project with the project a design specification yields: cover sheet, supply page, the power and control pages of each motor under its own function, sized from its power, and report pages"),
-        params: &[param(
-            "specification",
-            Kind::Object,
-            tr_const!("Design specification: name, description, company, date and loads [{tag (M1), description, starter (direct_on_line, star_delta, reversing), power_kw (up to 15)}]"),
-        )],
+        help: tr_const!("Replaces the open project with the project a design specification yields: cover sheet, supply page, the pages of each load under its own function (motors sized from their power and reporting to a PLC input card, socket outlet and lighting circuits, valves switched by a PLC output card) and report pages"),
+        params: &[
+            optional(
+                "specification",
+                Kind::Object,
+                tr_const!("Design specification: name, description, company, date and loads [{tag (M1), description, kind (motor, outlet, lighting, valve), starter (direct_on_line, star_delta, reversing), power_kw (motors, up to 15)}]"),
+            ),
+            optional("sheet", Kind::Str, tr_const!("The design specification as a sheet (CSV, ; separated): rows name, description, company, date, then a header row tag;description;kind;starter;power_kw and one load per row")),
+        ],
         run: |c, a| c.edit(|prj| generate_from_specification(prj, a)),
     },
 ];
@@ -103,9 +106,12 @@ fn get_template(prj: &Project, _: &Args) -> Result<Value, String> {
     Ok(template_json(prj))
 }
 
-fn generate_from_specification(prj: &mut Project, a: &Args) -> Result<Value, String> {
-    let v = a.value("specification").cloned().unwrap_or(Value::Null);
-    let spec: DesignSpec = serde_json::from_value(v).map_err(|e| tr_fmt!("Not a valid design specification: {}", e))?;
+pub fn generate_from_specification(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let spec = match (a.value("specification"), a.str("sheet")) {
+        (Some(v), None) => serde_json::from_value(v.clone()).map_err(|e| tr_fmt!("Not a valid design specification: {}", e))?,
+        (None, Some(sheet)) => DesignSpec::from_rows(&openecraft_core::xlsx::rows_of_csv(sheet))?,
+        _ => return Err(tr("Give the design specification either as JSON or as a sheet").into()),
+    };
     // The step that replaces the project cannot name objects whose ids repeat: they are repaired first.
     let mut seen = std::collections::HashSet::new();
     if !prj.object_ids().into_iter().all(|id| seen.insert(id)) {

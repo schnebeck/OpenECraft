@@ -101,7 +101,7 @@ fn the_project_tree_filters_through_the_search_index_of_the_parts() {
     let list: Vec<Part> = ["ACME.K1", "ACME.K2", "ACME.New"].iter().map(|n| Part { number: n.to_string(), description: format!("{n} contactor"), ..Default::default() }).collect();
     let mut index = PartsIndex::default();
     for p in &list[..2] {
-        index.files.insert(p.number.clone(), Entry { number: p.number.clone(), text: parts_index::text(p), ..Default::default() });
+        index.files.insert(p.number.clone(), vec![Entry { number: p.number.clone(), text: parts_index::text(p), ..Default::default() }]);
     }
     // An entry whose part differs in memory counts as unknown.
     let mut edited = list.clone();

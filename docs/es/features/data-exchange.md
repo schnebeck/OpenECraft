@@ -5,8 +5,8 @@ Exportaciones PDF, DXF / DWG, SVG y 3D, importación DXF / DWG, la capa de integ
 ## Salida / intercambio de datos
 
 **PDF** de todas las páginas o de una selección de páginas (`1-3, 5`;
-también para el documento HTML de impresión; *Archivo › Imprimir* abre todas las páginas
-o la actual en el navegador con su diálogo de impresión) con marcadores por página,
+también para el documento HTML de impresión; *Archivo › Imprimir* ofrece todas las páginas
+o la actual en el diálogo de impresión del sistema, en el navegador en el suyo) con marcadores por página,
 referencias cruzadas y filas de informes en las que se puede hacer clic (los enlaces a
 páginas omitidas se descartan); los textos más allá de Latin-1, como el polaco, el checo,
 el turco, el griego o el cirílico, se escriben con un subconjunto incrustado de la fuente
@@ -17,7 +17,8 @@ hojas (opción de exportación *Sheets*, `sheets`): una presentación del espaci
 página, con el nombre de la página y su formato de papel, en un DXF o DWG de AutoCAD 2004;
 cada símbolo es una referencia de bloque con su designación de dispositivo, su texto de
 función y sus designaciones de conexión como atributos (opción de exportación *Explode*,
-`explode`: líneas y textos sueltos en su lugar), SVG por página, HTML imprimible, lista de hilos para producción (CSV con números de hilo,
+`explode`: líneas y textos sueltos en su lugar), SVG por página, páginas como imágenes **PNG** (`png` una página, `png_zip` un archivo por página con su nombre; de 100 a
+10000 píxeles de ancho, en color, gris o blanco y negro), HTML imprimible, lista de hilos para producción (CSV con números de hilo,
 extremos, color, sección, longitud tendida, longitud de pelado y terminación de
 ambos extremos (puntera según DIN 46228-4, puntera doble, terminal de anillo, de
 horquilla, de punta, faston macho o faston hembra) con sus artículos, una puntera doble
@@ -101,7 +102,10 @@ de cableado. Cada exportación guarda los valores exportados, de modo que los va
 modificados en ambos lados desde entonces se notifican como conflictos y los valores que
 el otro sistema dejó sin cambios nunca sobrescriben las ediciones locales. Un archivo de
 intercambio neutro (`openecraft.exchange/1`, JSON) lo contiene todo para los sistemas sin
-conector; el registro de intercambio se conserva en el proyecto.
+conector; el registro de intercambio se conserva en el proyecto. Los dispositivos, sus
+posiciones en el diseño del armario y las páginas llevan el GUID del objeto
+(`guid`), de modo que una importación encuentra por él un dispositivo o una página
+renombrados desde la exportación.
 
 ## KiCad y FreeCAD
 

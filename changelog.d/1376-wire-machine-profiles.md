@@ -1,0 +1,1 @@
+- **Wire machine exports with profiles and stable wire IDs:** the Komax, Schleuniger and Rittal Wire Terminal lists run from an export profile: they declare the characters their machine takes, write wire names and markings in the characters of the profile and list what they changed. Every row carries a stable wire ID (`WireId`) that renumbering the wire keeps.

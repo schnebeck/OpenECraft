@@ -283,3 +283,17 @@ fn the_frame_tab_shows_path_areas_without_writing() {
     assert_eq!(app.session.prj.forms.frames, vec![frame]);
     assert_eq!(app.session.history.rev, rev);
 }
+
+/// #1362: copying the built-in cover sheet and laying a cover sheet out as items are one undo
+/// step each; a failed copy writes nothing.
+#[test]
+fn copying_the_cover_template_and_laying_out_a_cover_sheet_are_one_step_each() {
+    let mut session = Session::new(openecraft_core::sample::demo_project(), None);
+    one_step(&mut session, |s| pages_step(s, Step::CopyTemplate { from: "Cover sheet".into(), name: "ACME cover".into() })).unwrap();
+    assert!(session.prj.page_templates.iter().any(|t| t.name == "ACME cover" && !t.content.texts.is_empty()));
+    no_step(&mut session, |s| assert!(pages_step(s, Step::CopyTemplate { from: "Cover sheet".into(), name: "ACME cover".into() }).is_err()));
+    assert_eq!(session.prj.pages[0].kind, PageKind::Cover);
+    one_step(&mut session, |s| pages_step(s, Step::EditCover(0))).unwrap();
+    assert!(openecraft_core::cover::own_layout(&session.prj, &session.prj.pages[0]));
+    no_step(&mut session, |s| assert!(pages_step(s, Step::EditCover(0)).is_err()));
+}

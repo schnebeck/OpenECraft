@@ -1,0 +1,331 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "conn_defs": {
+      "items": {
+        "properties": {
+          "hidden": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "number"
+          },
+          "line": {
+            "type": "number"
+          },
+          "number": {
+            "type": "string"
+          },
+          "pos": {
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "t": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "description": {
+      "type": "string"
+    },
+    "function": {
+      "properties": {
+        "id": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "id": {
+      "type": "number"
+    },
+    "kind": {
+      "properties": {
+        "InstallationPlan": {
+          "type": "number"
+        },
+        "Mounting": {
+          "type": "number"
+        },
+        "Report": {
+          "type": "string"
+        }
+      },
+      "type": [
+        "object",
+        "string"
+      ]
+    },
+    "location": {
+      "properties": {
+        "id": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "locked": {
+      "type": "boolean"
+    },
+    "name": {
+      "type": "string"
+    },
+    "plan": {
+      "properties": {
+        "cabinet_scale": {
+          "type": "number"
+        },
+        "circuit_colors": {
+          "type": "boolean"
+        },
+        "connections": {
+          "type": "boolean"
+        },
+        "legend": {
+          "type": "boolean"
+        },
+        "legend_at": {
+          "type": "string"
+        },
+        "legend_size": {
+          "type": "number"
+        },
+        "room_descriptions": {
+          "type": "boolean"
+        },
+        "room_names": {
+          "type": "boolean"
+        },
+        "room_size": {
+          "type": "number"
+        },
+        "symbol_scale": {
+          "type": "number"
+        },
+        "tag_size": {
+          "type": "number"
+        },
+        "tags": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "scale": {
+      "type": "number"
+    },
+    "section": {
+      "type": "number"
+    },
+    "symbols": {
+      "items": {
+        "properties": {
+          "block": {
+            "type": "number"
+          },
+          "contact_image_place": {
+            "type": "string"
+          },
+          "function_text": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          },
+          "mirror": {
+            "type": "boolean"
+          },
+          "pins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pos": {
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "rot": {
+            "type": "number"
+          },
+          "sym": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "tag_offset": {
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "text_along": {
+            "type": "boolean"
+          },
+          "xref_place": {
+            "properties": {
+              "angle": {
+                "type": "number"
+              },
+              "offset": {
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "texts": {
+      "items": {
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "pos": {
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "size": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "wires": {
+      "items": {
+        "properties": {
+          "a": {
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "b": {
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "cable": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "core": {
+            "type": "string"
+          },
+          "core_offset": {
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "cross_section": {
+            "type": "string"
+          },
+          "hose": {
+            "properties": {
+              "bend_radius": {
+                "type": "number"
+              },
+              "fitting_a": {
+                "type": "string"
+              },
+              "fitting_b": {
+                "type": "string"
+              },
+              "line": {
+                "type": "string"
+              },
+              "part": {
+                "type": "string"
+              },
+              "pressure": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "id": {
+            "type": "number"
+          },
+          "medium": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "title": "page",
+  "type": "object"
+}

@@ -110,6 +110,29 @@ fn built_in_plugins_are_loaded() {
     assert!(models.contains(&"contacts") && models.contains(&"loads"), "{models:?}");
 }
 
+struct CsvMerger;
+
+impl Plugin for CsvMerger {
+    fn info(&self) -> Info {
+        Info { id: "csv_merger".into(), name: Text::Borrowed("CSV"), version: "1".into(), description: Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        reg.merger("other_list", "Other list", &["CSV"], vec![], |_, _| Ok(Default::default()));
+        Ok(())
+    }
+}
+
+#[test]
+fn every_merger_of_an_extension_is_found_the_first_one_first() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&CsvMerger, Origin::BuiltIn).unwrap();
+    let names: Vec<&str> = p.mergers_for("devices.Csv").iter().map(|m| m.name.as_str()).collect();
+    assert_eq!(names, ["device_list", "other_list"]);
+    assert_eq!(p.merger_for("devices.csv").unwrap().name, names[0]);
+    assert!(p.mergers_for("plant.oec").is_empty());
+}
+
 /// Roadmap 2.6 done-when: a custom property with a unit is added, stored, queried and shown
 /// without a code change.
 #[test]
@@ -693,6 +716,22 @@ mod released_pages {
         rename(&p, &mut h, &mut prj, &tag, true).unwrap();
         rename(&p, &mut h, &mut prj, &other, true).unwrap();
         assert_eq!(prj.revisions.len(), 2);
+    }
+
+    /// Starting a revision needs the right to release (roadmap 4.11): an editor cannot unlock released pages this way.
+    #[test]
+    fn a_revision_is_started_only_with_the_right_to_release() {
+        use openecraft_core::collab::{ProjectRole, Rights};
+        let (mut p, mut prj, tag, _) = released();
+        let before = prj.clone();
+        let mut h = History::new(&prj);
+        p.set_rights(Rights::of_role(ProjectRole::Editor));
+        let e = rename(&p, &mut h, &mut prj, &tag, true).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!((&prj, h.undo_steps()), (&before, 0));
+        p.set_rights(Rights::of_role(ProjectRole::Manager));
+        rename(&p, &mut h, &mut prj, &tag, true).unwrap();
+        assert_eq!(h.undo_steps(), 1);
     }
 
     #[test]
@@ -1307,7 +1346,7 @@ fn a_handler_hears_only_the_areas_it_subscribed_to_with_the_steps() {
     assert_eq!(names(&events), ["pages", "all"]);
     let (_, e) = &events[0];
     assert!(!e.pages.is_empty() && e.enclosures.is_empty() && e.areas.iter().all(|a| a == "pages"), "{e:?}");
-    assert_eq!(e.steps, [crate::EventStep { kind: Step::Do, origin: EngineOrigin::Mcp, command: "place_symbol".into() }]);
+    assert_eq!(e.steps, [crate::EventStep { seq: e.steps[0].seq, kind: Step::Do, origin: EngineOrigin::Mcp, command: "place_symbol".into() }]);
     // Nothing changed since: no event.
     assert!(tell(&h, &prj).is_empty());
     // An enclosure: the layout handler, not the page handler.
@@ -1869,6 +1908,159 @@ fn a_plugin_view_is_listed_before_those_of_the_project_and_keeps_its_name() {
     assert_eq!(p.view_of(&prj, ""), None);
     p.set_enabled("viewer", false);
     assert_eq!(listed(&p), ["Own", "Of the project"], "a disabled plugin hides no view");
+}
+
+/// Rights per function and per project, checked per operation (roadmap 4.11).
+mod rights {
+    use super::*;
+    use openecraft_core::collab::{FunctionRight, ProjectRight, ProjectRole, Rights};
+    use openecraft_core::engine::Origin as EngineOrigin;
+    use openecraft_core::history::History;
+
+    /// A command that changes only the first page.
+    struct PageEdit;
+
+    impl Plugin for PageEdit {
+        fn info(&self) -> Info {
+            Info { id: "page_edit".into(), name: Text::Borrowed("Page edit"), version: "1".into(), description: Text::Borrowed("") }
+        }
+
+        fn register(&self, reg: &mut Registry) -> Result<(), String> {
+            reg.command("describe_first_page", "Describes the first page", vec![], |prj, _| {
+                prj.pages[0].description = "described".into();
+                Ok(json!(null))
+            });
+            Ok(())
+        }
+    }
+
+    fn only(rights: &[ProjectRight]) -> Rights {
+        Rights { project: Some(rights.iter().copied().collect()), functions: None }
+    }
+
+    fn setup(rights: Rights) -> (Plugins, Project, History) {
+        let mut p = plugins();
+        p.add(&PageEdit, Origin::BuiltIn).unwrap();
+        p.set_rights(rights);
+        let prj = demo_project();
+        let h = History::new(&prj);
+        (p, prj, h)
+    }
+
+    fn run(p: &Plugins, h: &mut History, prj: &mut Project, name: &str, a: Value) -> Result<Value, String> {
+        p.run_txn(p.command(name).unwrap(), h, prj, EngineOrigin::Mcp, false, &args(a)).map(|(v, _)| v)
+    }
+
+    #[test]
+    fn a_built_in_command_needs_its_right_per_function() {
+        let mut p = Plugins::new(Vec::<String>::new());
+        for (name, right) in [("pin_library_item", FunctionRight::EditLibrary), ("select_part", FunctionRight::EditParts), ("generate_meter_cabinet", FunctionRight::Generate), ("set_revision_marking", FunctionRight::Release), ("export_grid_profiles", FunctionRight::Export)] {
+            assert_eq!((crate::builtin::right(name), p.command_right(name)), (Some(right), Some(right)), "{name}");
+            p.set_rights(Rights { project: None, functions: Some(Default::default()) });
+            let e = p.allowed(p.command(name).unwrap()).unwrap_err();
+            assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{name}: {e}");
+            p.set_rights(Rights { project: None, functions: Some([right].into()) });
+            assert_eq!(p.allowed(p.command(name).unwrap()), Ok(()), "{name}");
+        }
+        assert!(crate::builtin::right("list_pages").is_none() && p.command_right("list_pages").is_none());
+        p.set_rights(Rights::default());
+        assert!(p.commands().all(|c| p.allowed(c).is_ok()), "the default allows every command");
+    }
+
+    #[test]
+    fn a_change_of_the_project_data_needs_edit_project() {
+        let (p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditPages]));
+        let (before, log) = (prj.clone(), h.log().clone());
+        let e = run(&p, &mut h, &mut prj, "rename", json!({ "name": "X" })).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!(prj, before);
+        assert_eq!((h.log(), h.undo_steps()), (&log, 0));
+        let (p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditProject]));
+        assert_eq!(run(&p, &mut h, &mut prj, "rename", json!({ "name": "X" })).unwrap(), "X");
+        assert_eq!((prj.info.name.as_str(), h.undo_steps()), ("X", 1));
+    }
+
+    #[test]
+    fn a_change_of_a_page_needs_edit_pages() {
+        let (p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditProject]));
+        let (before, log) = (prj.clone(), h.log().clone());
+        let e = run(&p, &mut h, &mut prj, "describe_first_page", json!({})).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!(prj, before);
+        assert_eq!((h.log(), h.undo_steps()), (&log, 0));
+        let (p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditPages]));
+        run(&p, &mut h, &mut prj, "describe_first_page", json!({})).unwrap();
+        assert_eq!((prj.pages[0].description.as_str(), h.undo_steps()), ("described", 1));
+    }
+
+    #[test]
+    fn a_batch_with_a_refused_step_is_taken_back_as_a_whole() {
+        let (p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditProject]));
+        let (before, state) = (prj.clone(), h.state());
+        let batch = p.batch(&[json!({ "command": "rename", "args": { "name": "X" } }), json!({ "command": "describe_first_page", "args": {} })]).unwrap();
+        let e = p.run_batch(&batch, &mut h, &mut prj, EngineOrigin::Mcp, false, false).unwrap_err();
+        assert!(e.contains("Step 1 "), "{e}");
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!(prj, before, "the allowed first step is taken back too");
+        assert_eq!((h.state(), h.undo_steps()), (state, 0));
+    }
+
+    /// The tools of `run_code` that are no commands are held to the rights as well.
+    #[test]
+    fn a_change_inside_a_dynamic_batch_needs_the_rights_too() {
+        let (mut p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditProject]));
+        let before = prj.clone();
+        let mut batch = DynamicBatch::begin(&mut h, &mut prj, EngineOrigin::Mcp, false, false);
+        let edit = |prj: &mut Project| {
+            prj.pages[0].description = "described".into();
+            Ok(json!(null))
+        };
+        let e = batch.step_change(&p, "add_page", edit).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!(batch.project(), &before);
+        p.set_rights(Rights { project: None, functions: Some(Default::default()) });
+        let e = batch.step_change(&p, "assign_part", edit).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "assigning a part needs edit_parts: {e}");
+        p.set_rights(Rights::default());
+        batch.step_change(&p, "assign_part", edit).unwrap();
+        assert!(batch.made());
+    }
+
+    /// Inspection results belong to the review, as on the project server.
+    #[test]
+    fn a_reviewer_enters_inspection_results_and_edits_nothing_else() {
+        let mut p = Plugins::new(Vec::<String>::new());
+        let mut prj = demo_project();
+        let mut h = History::new(&prj);
+        let header = json!({ "header": { "inspector": "Kim" } });
+        p.set_rights(Rights::of_role(ProjectRole::Viewer));
+        let e = run(&p, &mut h, &mut prj, "inspection_report", header.clone()).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        p.set_rights(Rights::of_role(ProjectRole::Reviewer));
+        run(&p, &mut h, &mut prj, "inspection_report", header).unwrap();
+        assert_eq!(h.undo_steps(), 1);
+        let before = prj.clone();
+        let tag = prj.devices.keys().next().unwrap().clone();
+        let e = run(&p, &mut h, &mut prj, "rename_device", json!({ "tag": tag, "new_tag": "-K99" })).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!((&prj, h.undo_steps()), (&before, 1));
+    }
+
+    #[test]
+    fn a_viewer_reads_but_does_not_change() {
+        let mut p = Plugins::new(Vec::<String>::new());
+        p.set_rights(Rights::of_role(ProjectRole::Viewer));
+        let mut prj = demo_project();
+        let mut h = History::new(&prj);
+        let before = prj.clone();
+        let (pages, _) = p.run_txn(p.command("list_pages").unwrap(), &mut h, &mut prj, EngineOrigin::Mcp, false, &Map::new()).unwrap();
+        assert_eq!(pages.as_array().map(Vec::len), Some(prj.pages.len()));
+        let tag = prj.devices.keys().next().unwrap().clone();
+        let e = p.run_txn(p.command("rename_device").unwrap(), &mut h, &mut prj, EngineOrigin::Mcp, false, &args(json!({ "tag": tag, "new_tag": "-K99" }))).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!(prj, before);
+        assert_eq!(h.undo_steps(), 0);
+    }
 }
 
 #[test]

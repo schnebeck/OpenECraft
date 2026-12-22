@@ -1,0 +1,21 @@
+[
+  {"alias": "nfpa_coil", "key": "coil"},
+  {"alias": "nfpa_no", "key": "no"},
+  {"alias": "nfpa_nc", "key": "nc"},
+  {"alias": "nfpa_pb_no", "key": "pb_no"},
+  {"alias": "nfpa_pb_nc", "key": "pb_nc"},
+  {"alias": "nfpa_lamp", "key": "lamp"},
+  {"alias": "nfpa_notc", "key": "no_on"},
+  {"alias": "nfpa_ncto", "key": "nc_on"},
+  {"alias": "nfpa_ls_no", "key": "limit"},
+  {"alias": "nfpa_ls_nc", "key": "limit_nc"},
+  {"alias": "nfpa_ss", "key": "sel"},
+  {"alias": "nfpa_fuse", "key": "fuse"},
+  {"alias": "nfpa_cb3", "key": "cb3"},
+  {"alias": "nfpa_disc3", "key": "disc3"},
+  {"alias": "nfpa_sol", "key": "valve"},
+  {"alias": "nfpa_estop", "key": "estop"},
+  {"alias": "nfpa_fs_no", "key": "level_no"},
+  {"alias": "nfpa_ps_no", "key": "pressure_no"},
+  {"alias": "nfpa_cb1", "key": "cb1"}
+]

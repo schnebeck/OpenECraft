@@ -41,7 +41,7 @@ pub(super) fn of_routes(prj: &Project, pos: &[V3], lineup_of: &dyn Fn(usize) -> 
                 Some((lineup_of(k)?, add(p.at, pos[k])))
             })
             .collect();
-        out.insert(c.key.clone(), points);
+        out.insert(c.key.to_string(), points);
     }
     out
 }
@@ -242,7 +242,7 @@ pub fn add_control(prj: &mut Project, routing: &Routing, key: &str, at: V3) -> R
     let point = ControlPoint { enclosure: prj.layout.enclosures[k].id, at: sub(q, pos[k]) };
     match prj.layout.controls.iter_mut().find(|c| c.key == key) {
         Some(c) => c.points.insert(index.min(c.points.len()), point),
-        None => prj.layout.controls.push(RouteControl { key: key.to_string(), points: vec![point] }),
+        None => prj.layout.controls.push(RouteControl { key: key.into(), points: vec![point] }),
     }
     prj.layout.controls.sort_by(|a, b| a.key.cmp(&b.key));
     prj.layout.frozen.retain(|f| f.key != key);

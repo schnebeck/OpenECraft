@@ -99,3 +99,61 @@ fn the_scheme_commands_make_typed_steps_that_undo() {
     let prj = step(&p, &prj, "set_check", json!({ "name": "wires", "severity": "warning" }), true, &[]);
     step(&p, &prj, "delete_check_scheme", json!({ "name": "strict" }), true, &[]);
 }
+
+/// A check of the trade `fluid` that always finds one message.
+struct Leaks;
+
+impl crate::Plugin for Leaks {
+    fn info(&self) -> crate::Info {
+        crate::Info { id: "leaks".into(), name: crate::Text::Borrowed("Leaks"), version: "1".into(), description: crate::Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut crate::Registry) -> Result<(), String> {
+        reg.check("leaks", "Leaks", |_, _| Ok(vec![Issue::plain(Severity::Warning, "A hose leaks", None)])).check_trade("fluid");
+        Ok(())
+    }
+}
+
+#[test]
+fn a_scheme_keeping_only_electrical_drops_the_findings_of_a_fluid_check() {
+    let mut s = with_findings();
+    s.plugins.add(&Leaks, crate::Origin::BuiltIn).unwrap();
+    let listed = s.plugins.checks().map(|c| (c.name.clone(), c.trade.clone())).collect::<Vec<_>>();
+    assert!(listed.contains(&("leaks".into(), "fluid".into())) && listed.contains(&("devices".into(), "electrical".into())));
+    let found = issues(&s);
+    assert!(found.iter().any(|i| i.check == "leaks") && found.iter().any(|i| i.check == "devices"));
+
+    run(&mut s, "define_check_scheme", json!({ "name": "electrical" })).unwrap();
+    run(&mut s, "use_check_scheme", json!({ "name": "electrical" })).unwrap();
+    let shown = run(&mut s, "set_check_scheme_trades", json!({ "name": "electrical", "trades": "Electrical, electrical" })).unwrap();
+    assert_eq!(shown["trades"], json!(["electrical"]));
+    let found = issues(&s);
+    assert!(!found.iter().any(|i| i.check == "leaks"), "the fluid check runs no more");
+    assert!(found.iter().any(|i| i.check == "devices"), "the electrical one does");
+    let reloaded = Project::from_json(&s.project().unwrap().to_json()).unwrap();
+    assert!(!s.plugins.check(&reloaded, &Analysis::build(&reloaded)).iter().any(|i| i.check == "leaks"), "the trades are saved with the scheme");
+
+    // A check of no trade runs under every scheme; empty keeps every trade again.
+    assert!(s.plugins.checks().any(|c| c.trade.is_empty() && c.runs(s.project().unwrap())));
+    run(&mut s, "set_check_scheme_trades", json!({ "name": "electrical", "trades": "" })).unwrap();
+    assert!(issues(&s).iter().any(|i| i.check == "leaks"));
+    assert!(run(&mut s, "set_check_scheme_trades", json!({ "name": "electrical", "trades": "fluid power" })).is_err());
+    assert!(run(&mut s, "set_check_scheme_trades", json!({ "name": "missing", "trades": "fluid" })).is_err());
+}
+
+#[test]
+fn the_checks_of_the_built_in_plugins_have_their_trades() {
+    let s = demo_session();
+    let trade = |name: &str| s.plugins.checks().find(|c| c.name == name).expect("registered").trade.clone();
+    let names = ["panel_layout", "panel_manufacturing", "duct_fill", "lighting", "emergency_lighting", "daylight", "buildings"];
+    assert_eq!(names.map(trade), ["mechanical", "mechanical", "mechanical", "installation", "installation", "installation", "installation"]);
+}
+
+#[test]
+fn a_scheme_with_trades_is_written_in_the_newest_format() {
+    let mut prj = Project::default();
+    let id = prj.check_settings.add(CheckScheme { name: "electrical".into(), ..CheckScheme::default() });
+    assert!(prj.file_format() < openecraft_core::model::NEWEST_FORMAT, "0.1.7 reads a scheme without trades as it is");
+    prj.check_settings.schemes.iter_mut().find(|s| s.id == id).unwrap().trades = vec!["electrical".into()];
+    assert_eq!(prj.file_format(), openecraft_core::model::NEWEST_FORMAT, "0.1.7 would drop the trades on a save");
+}

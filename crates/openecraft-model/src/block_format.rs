@@ -26,6 +26,7 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+pub mod queries;
 pub mod tables;
 
 /// How deep block properties may read each other.
@@ -53,6 +54,26 @@ pub struct Read {
     pub key: String,
 }
 
+/// What the value of a format depends on besides the definitions (roadmap 2.7 PR 7): each is
+/// looked at again after an edit, and only the block properties whose dependencies changed are
+/// computed again ([`queries::BlockValues`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Dep {
+    /// The value of a property that is not computed (`properties::get`).
+    Value(Object, String),
+    /// The value that wins over the format of a block property; what its format reads are
+    /// dependencies of their own.
+    Own(Object, String),
+    /// A property of a place of a set (`path::element_value`).
+    Element(Node, String),
+    /// Where a relation leads (`path::hop`) and the objects there.
+    Hop(Node, String),
+    /// The name a set shows of one of its elements.
+    Label(Node),
+    /// The classes of an object, which decide what its names mean.
+    Classes(Object),
+}
+
 /// The result of evaluating a format.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Computed {
@@ -62,6 +83,8 @@ pub struct Computed {
     pub steps: u64,
     /// What was read, each once, in the order of the reads.
     pub reads: Vec<Read>,
+    /// What the value depends on, those of the block properties it read included, each once.
+    pub deps: Vec<Dep>,
 }
 
 // -------------------------------------------------------------------------- binding
@@ -673,7 +696,7 @@ fn enter(frame: Option<(&Object, &str)>, levels: usize) -> Result<(Guard, u64), 
 }
 
 fn failed(message: String) -> Computed {
-    Computed { value: Value::Error(message), steps: 0, reads: Vec::new() }
+    Computed { value: Value::Error(message), steps: 0, reads: Vec::new(), deps: Vec::new() }
 }
 
 /// Evaluates the format of a definition for an object: `key` is the value key of the
@@ -713,7 +736,7 @@ pub fn evaluate_at(prj: &Project, obj: &Object, element: &Node, text: &str) -> R
 pub fn elements(prj: &Project, obj: &Object, text: &str) -> Result<Vec<Node>, String> {
     let expr = parse(text).map_err(|e| describe(text, &e))?;
     let (_guard, budget) = enter(None, format_lang::depth(&expr))?;
-    let mut reader = Reader { prj, obj, at: None, derived: None, bindings: &[], reads: Vec::new(), pending: 0, nodes: Vec::new(), handles: HashMap::new() };
+    let mut reader = Reader { prj, obj, at: None, derived: None, bindings: &[], reads: Vec::new(), deps: Vec::new(), pending: 0, nodes: Vec::new(), handles: HashMap::new() };
     let found = format_lang::members(&expr, &mut reader, budget)?.ok_or_else(|| tr_fmt!("{} does not lead to a set of objects", text))?;
     Ok(found.iter().filter_map(|e| reader.nodes.get(e.0 as usize).cloned()).collect())
 }
@@ -723,14 +746,18 @@ fn run(prj: &Project, derived: Option<&dyn Derived>, obj: &Object, at: Option<&N
         Ok(g) => g,
         Err(message) => return failed(message),
     };
-    let mut reader = Reader { prj, obj, at, derived, bindings, reads: Vec::new(), pending: 0, nodes: Vec::new(), handles: HashMap::new() };
+    let mut reader = Reader { prj, obj, at, derived, bindings, reads: Vec::new(), deps: Vec::new(), pending: 0, nodes: Vec::new(), handles: HashMap::new() };
     let outcome = program.run(&mut reader, budget);
     let mut value = outcome.value;
     // A nested evaluation runs out of what is left of the whole budget: say so in its terms.
     if matches!(&value, Value::Error(m) if *m == tr_fmt!("The format needs more than {} steps", budget)) {
         value = Value::Error(tr_fmt!("The format needs more than {} steps", format_lang::DEFAULT_BUDGET));
     }
-    Computed { value, steps: outcome.steps, reads: reader.reads }
+    let mut deps = reader.deps;
+    if !deps.contains(&Dep::Classes(obj.clone())) {
+        deps.push(Dep::Classes(obj.clone()));
+    }
+    Computed { value, steps: outcome.steps, reads: reader.reads, deps }
 }
 
 /// The text a computed value is stored as in a definition of this type (a quantity in SI at
@@ -796,6 +823,7 @@ pub struct Reader<'a> {
     /// The names of the format that are bound to a property.
     pub bindings: &'a [Binding],
     pub reads: Vec<Read>,
+    pub deps: Vec<Dep>,
     /// The steps the block properties read since the evaluator last asked.
     pub pending: u64,
     /// The places of sets the evaluator holds a handle of (its index), and the handle of each by its text.
@@ -807,6 +835,12 @@ impl<'a> Reader<'a> {
     fn note(&mut self, read: Read) {
         if !self.reads.contains(&read) {
             self.reads.push(read);
+        }
+    }
+
+    fn depend(&mut self, dep: Dep) {
+        if !self.deps.contains(&dep) {
+            self.deps.push(dep);
         }
     }
 
@@ -823,21 +857,9 @@ impl<'a> Reader<'a> {
     }
 
     /// The name of a place as a value: what a set shows of its elements.
-    fn label(&self, node: &Node) -> Value {
-        match node {
-            // Never empty: `count` counts only what is set, and an element is always there.
-            Node::Object(o) => {
-                let title = o.title(self.prj);
-                Value::Text(if title.is_empty() { path::reference(self.prj, o) } else { title })
-            }
-            Node::PartReference { .. } => Value::Text(node.object(self.prj).map(|o| o.title(self.prj)).unwrap_or_default()),
-            Node::Pin { symbol, pin } => {
-                let tag = properties::find_symbol(self.prj, *symbol).map(|(_, s)| s.tag.clone()).unwrap_or_default();
-                let name = path::pin_value(self.prj, *symbol, *pin, "name").map(|v| v.to_text()).unwrap_or_default();
-                let name = if name.is_empty() { (pin + 1).to_string() } else { name };
-                Value::Text(if tag.is_empty() { name } else { format!("{tag}:{name}") })
-            }
-        }
+    fn label(&mut self, node: &Node) -> Value {
+        self.depend(Dep::Label(node.clone()));
+        label(self.prj, node)
     }
 
     /// The property a bound name of the steps stands for: the position of the name and the
@@ -874,6 +896,8 @@ impl<'a> Reader<'a> {
         if let Some((_, def)) = bound.filter(|(k, _)| *k == at) {
             let Some(o) = node.object(prj) else { return Err(ResolveError::Unknown) };
             let index = Self::index_of(steps)?;
+            // Which properties an object has depends on its classes (a function's on its symbol).
+            self.depend(Dep::Classes(o.clone()));
             let located = path::locate_def(prj, &o, &[], def, index).map_err(ResolveError::Message)?.ok_or(ResolveError::Unknown)?;
             self.note(Read { object: path::reference(prj, &located.object), key: located.key.clone() });
             return Ok(Found::Value(self.value_of(&located)));
@@ -894,8 +918,16 @@ impl<'a> Reader<'a> {
             }
         }
         // A relation that leads to a set wins over a property of the same name.
-        let set_first = path::SET_HOPS.contains(&first.name.as_str()) && path::hop(prj, node, &first.name).is_some();
+        let set_hop = path::SET_HOPS.contains(&first.name.as_str());
+        if set_hop {
+            self.depend(Dep::Hop(node.clone(), first.name.clone()));
+        }
+        let set_first = set_hop && path::hop(prj, node, &first.name).is_some();
         if !set_first {
+            // Also when it has none: one set later changes the value.
+            if steps.len() == 1 && !matches!(node, Node::Object(_)) {
+                self.depend(Dep::Element(node.clone(), first.name.clone()));
+            }
             if let Some(v) = path::element_value(prj, node, &first.name).filter(|_| steps.len() == 1) {
                 self.note(Read { object: path::node_reference(prj, node), key: first.name.clone() });
                 return Ok(Found::Value(match v {
@@ -907,12 +939,16 @@ impl<'a> Reader<'a> {
             if let Some(o) = node.object(prj).filter(|_| steps[..steps.len() - 1].iter().all(|s| s.index.is_none())) {
                 let names: Vec<String> = steps.iter().map(|s| s.name.clone()).collect();
                 let index = Self::index_of(steps)?;
+                // Also when it has no such property: one a changed class gives later changes the value.
+                self.depend(Dep::Classes(o.clone()));
                 if let Some(located) = path::property_at(prj, &o, &names, index).map_err(ResolveError::Message)? {
                     self.note(Read { object: path::reference(prj, &located.object), key: located.key.clone() });
                     return Ok(Found::Value(self.value_of(&located)));
                 }
             }
         }
+        // Also where it leads nowhere: one added later changes the value.
+        self.depend(Dep::Hop(node.clone(), first.name.clone()));
         let Some(hopped) = path::hop(prj, node, &first.name) else {
             if steps[..steps.len() - 1].iter().any(|s| s.index.is_some()) {
                 let dotted = steps.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(".");
@@ -968,7 +1004,7 @@ impl<'a> Reader<'a> {
     }
 
     /// The places as the texts that name them.
-    fn names_of(&self, nodes: &[Node]) -> Value {
+    fn names_of(&mut self, nodes: &[Node]) -> Value {
         Value::List(nodes.iter().map(|n| self.label(n)).collect())
     }
 
@@ -976,11 +1012,19 @@ impl<'a> Reader<'a> {
     fn value_of(&mut self, at: &Located) -> Value {
         let prj = self.prj;
         let def = at.def;
+        if !def.format.is_empty() {
+            self.depend(Dep::Own(at.object.clone(), at.key.clone()));
+        } else {
+            self.depend(Dep::Value(at.object.clone(), at.key.clone()));
+        }
         if !def.format.is_empty() && properties::block_own(prj, &at.object, def, &at.key).is_none() {
             let c = compute(prj, &at.object, def, &at.key);
             self.pending = self.pending.saturating_add(c.steps);
             for r in c.reads {
                 self.note(r);
+            }
+            for d in c.deps {
+                self.depend(d);
             }
             return match text_of(def, &c.value) {
                 Ok(text) => to_value(def.parse_value(&text), at),
@@ -1064,6 +1108,24 @@ impl Resolve for Reader<'_> {
         match self.read(Some(at), steps, false)? {
             Found::Value(v) => Ok(v),
             Found::Nodes(nodes) => Ok(self.names_of(&nodes)),
+        }
+    }
+}
+
+/// The name of a place as a value: what a set shows of its elements.
+fn label(prj: &Project, node: &Node) -> Value {
+    match node {
+        // Never empty: `count` counts only what is set, and an element is always there.
+        Node::Object(o) => {
+            let title = o.title(prj);
+            Value::Text(if title.is_empty() { path::reference(prj, o) } else { title })
+        }
+        Node::PartReference { .. } => Value::Text(node.object(prj).map(|o| o.title(prj)).unwrap_or_default()),
+        Node::Pin { symbol, pin } => {
+            let tag = properties::find_symbol(prj, *symbol).map(|(_, s)| s.tag.clone()).unwrap_or_default();
+            let name = path::pin_value(prj, *symbol, *pin, "name").map(|v| v.to_text()).unwrap_or_default();
+            let name = if name.is_empty() { (pin + 1).to_string() } else { name };
+            Value::Text(if tag.is_empty() { name } else { format!("{tag}:{name}") })
         }
     }
 }

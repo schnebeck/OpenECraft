@@ -1104,7 +1104,10 @@ against the current documents of the grid operator and of the manufacturers.
 
 A company adds its own profiles as JSON files (`import_grid_profiles`; one profile or a
 list, in the place of a bundled one of the same id) and shares them on the parts server
-as the library `grid_operators`. Commands: `grid_settings` (with `operator_name` for an
+as the library `grid_operators`. A profile also carries rules beyond its fixed fields as
+rule-set checks (`checks`, written as in a customer rule set, for example of scope
+`Enclosure`); the check *Grid operator rules* runs those of the national profile, then
+those of the operator. Commands: `grid_settings` (with `operator_name` for an
 operator without a profile), `grid_operators` (also by postcode or town),
 `grid_requirements`, `import_grid_profiles`, `export_grid_profiles`, `module_fill`,
 `parts_company_forms --library grid_operators`, `plan_meter_cabinet`,

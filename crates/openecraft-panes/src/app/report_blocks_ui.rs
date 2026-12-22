@@ -177,10 +177,10 @@ pub fn report_blocks_pane(session: &mut Session, st: &mut ReportBlocksUi, report
                             ui.add_enabled(b.per_group, egui::TextEdit::singleline(&mut b.groups).hint_text(tr("all, or e.g. -X*, -W1")).desired_width(240.0));
                             ui.end_row();
                             ui.label(tr("Function"));
-                            ui.add(egui::TextEdit::singleline(&mut b.function).desired_width(120.0).prefix("="));
+                            ui.add(openecraft_ui::ui_kit::text_field(ui, &mut b.function, 120.0).prefix("="));
                             ui.end_row();
                             ui.label(tr("Location"));
-                            ui.add(egui::TextEdit::singleline(&mut b.location).desired_width(120.0).prefix("+"));
+                            ui.add(openecraft_ui::ui_kit::text_field(ui, &mut b.location, 120.0).prefix("+"));
                             ui.end_row();
                             if !prj.sections.is_empty() {
                                 ui.label(tr("Section"));

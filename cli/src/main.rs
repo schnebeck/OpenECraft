@@ -16,6 +16,7 @@ mod command_line;
 mod log_file;
 mod mcp;
 mod parts_server;
+mod project_server;
 mod session;
 #[cfg(test)]
 mod testing;

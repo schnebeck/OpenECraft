@@ -76,7 +76,9 @@ impl App {
         } else {
             t.info.creator.clone()
         };
-        self.templates_ui.start = Some(Start { template: t, values, name: String::new(), creator, date: openecraft_ui::io::local_today() });
+        // A template made with the US conventions keeps them.
+        let us = openecraft_core::us::inches(&t);
+        self.templates_ui.start = Some(Start { template: t, values, name: String::new(), creator, date: openecraft_ui::io::local_today(), us });
     }
 
     /// Starts the project of `s`; the template goes to the top of those used lately once
@@ -94,6 +96,12 @@ impl App {
                 let creator = s.creator.trim();
                 if !creator.is_empty() && creator != s.template.info.creator.trim() {
                     prj.info.creator = creator.to_string();
+                }
+                if s.us {
+                    if let Err(e) = openecraft_core::us::adopt(&mut prj) {
+                        self.notify_error(ctx, e);
+                        return;
+                    }
                 }
                 self.request_replace(ctx, Replace::Template(Box::new(prj), templates::name(&s.template)));
             }
@@ -143,16 +151,20 @@ impl App {
                 ui.add(egui::TextEdit::singleline(&mut s.name).hint_text(hint).desired_width(200.0));
                 ui.end_row();
                 ui.label(tr("Created by"));
-                ui.add(egui::TextEdit::singleline(&mut s.creator).desired_width(200.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut s.creator, 200.0));
                 ui.end_row();
                 ui.label(tr("Date"));
-                ui.add(egui::TextEdit::singleline(&mut s.date).desired_width(200.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut s.date, 200.0));
+                ui.end_row();
+                ui.label(tr("Conventions"));
+                ui.checkbox(&mut s.us, tr("US: inches, NFPA symbols and ladder rungs"))
+                    .on_hover_text(tr("Lengths in inches, the NFPA symbols and the ladder frame of 11 x 17 in whose rungs are numbered after the page (page 20: 2001 to 2060); off: millimetres and IEC"));
                 ui.end_row();
                 for p in &s.template.template.parameters {
                     ui.label(label(&p.label, &p.name));
                     let v = s.values.entry(p.name.clone()).or_default();
                     if p.choices.is_empty() {
-                        ui.add(egui::TextEdit::singleline(v).desired_width(200.0));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, v, 200.0));
                     } else {
                         egui::ComboBox::from_id_salt(("template_choice", &p.name)).selected_text(v.clone()).width(200.0).show_ui(ui, |ui| {
                             for c in &p.choices {
@@ -205,7 +217,7 @@ impl App {
         window.open(&mut open).resizable(false).show(ctx, |ui| {
             egui::Grid::new("save_template").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
                 ui.label(tr("Name"));
-                ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(260.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut s.name, 260.0));
                 ui.end_row();
                 ui.label(tr("Description"));
                 ui.add(egui::TextEdit::multiline(&mut s.description).desired_rows(2).desired_width(260.0));
@@ -230,7 +242,7 @@ impl App {
             });
         });
         let t = templates::save_as(&self.session.prj, &s.name, &s.description);
-        if save {
+        if save && self.may_export(ctx) {
             let result = match folder() {
                 Some(dir) => templates::write_to_folder(&dir, &t, true).map(|_| ()),
                 None => {

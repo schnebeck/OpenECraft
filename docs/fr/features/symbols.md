@@ -40,11 +40,12 @@ plan de son article (*Symbole de plan* dans les données de montage de l'article
 ## Éditeur de symboles et bibliothèques
 
 Outre les symboles IEC, il existe des symboles NFPA / JIC
-(30 : bobines, bobines de temporisation, contacts, contacts temporisés et de surcharge,
-contacts principaux, boutons-poussoirs, arrêt d'urgence, sélecteur, interrupteurs à
-pédale, de fin de course, à flotteur, de pression, de température, de débit et de
-proximité, disjoncteurs, sectionneurs, fusibles, voyants, avertisseurs, électrovannes,
-transformateurs de commande, moteurs), des symboles fluidiques (ISO 1219 : pompes,
+(40 : bobines, bobines de temporisation, contacts, contacts à fermeture et à ouverture
+temporisées, contacts de surcharge, contacts principaux, boutons-poussoirs, arrêt
+d'urgence, sélecteur, interrupteurs à pédale, de fin de course, à flotteur, de pression, de
+température, de débit et de proximité en NO et NF, disjoncteurs, sectionneurs, fusibles,
+voyants, avertisseurs, électrovannes, transformateurs de commande, moteurs, résistances en
+zigzag et condensateurs à plaque courbe), des symboles fluidiques (ISO 1219 : pompes,
 compresseur, moteur hydraulique, vérins à simple et double effet, distributeurs 3/2, 4/2
 et 5/2, clapets anti-retour, limiteurs de pression, vannes à boisseau sphérique et
 régulateurs de débit, régulateur de pression, unité de conditionnement, filtre,
@@ -68,8 +69,8 @@ bibliothèque.
 La liste des normes du projet décide de la façon dont les symboles livrés sont dessinés
 (commande `set_standards`, aussi pour les seuls symboles avec `--kind symbol`) : avec `ch`
 en tête, chaque borne est dessinée carrée ; avec `nfpa`, les bobines, contacts,
-boutons-poussoirs, interrupteurs, disjoncteurs, fusibles, voyants et vannes prennent leurs
-dessins NFPA. Les symboles placés restent tels quels et leurs points de connexion ne
+boutons-poussoirs, interrupteurs, disjoncteurs, fusibles, voyants, vannes, résistances et
+condensateurs prennent leurs dessins NFPA. Les symboles placés restent tels quels et leurs points de connexion ne
 bougent pas. Un symbole que la liste ne dessine pas est dessiné comme le dessine IEC, et
 la vérification *Éléments de normes plus bas dans la liste* le nomme ;
 `pin_library_item --kind symbol` garde un symbole dans une autre norme. GB, GOST et JIS
@@ -79,6 +80,18 @@ clés des jeux nationaux et des symboles NFPA ayant un jumeau IEC (`gb_coil_km`,
 `ch_term`, `nfpa_no`) : les pages qui les placent sont dessinées comme avant, et
 `adopt_standard_keys` les réécrit en clés IEC et met leur norme en tête, tant que le
 projet n'utilise qu'un seul jeu et que rien ne serait dessiné autrement.
+
+Les **conventions américaines** sont désactivées dans un nouveau projet, qui est
+métrique. *Fichier › Nouveau › Nouveau projet à partir d'un modèle* propose l'option *US :
+pouces, symboles NFPA et barreaux d'échelle* (commande `adopt_us_conventions`) : les
+longueurs, coordonnées et nouvelles cotes sont en pouces (propriété de projet *Unités
+de mesure*), les symboles NFPA passent avant les autres normes et les pages sans cadre
+propre prennent le cadre *Tabloid échelle (NFPA)* (11 x 17 in). Ses lignes sont des
+barreaux numérotés d'après la page, en descendant l'échelle de gauche puis celle de
+droite : la page 20 a les barreaux 2001 à 2030 et 2031 à 2060, et les renvois et les
+numéros d'appareils par position indiquent le barreau. Dans l'éditeur de cadres,
+*Barreaux d'échelle* fait de tout cadre un tel cadre, avec le premier barreau (0 ou 1)
+et le choix de faire commencer les numéros par la page.
 
 **Modifier le symbole** dans le menu contextuel d'un symbole placé ou, pour le symbole
 sélectionné, sous *Données de base › Symboles* ouvre l'éditeur de
@@ -156,7 +169,7 @@ estimées s'affichent à chaque modification ; un enregistrement est une seule �
 ## Contribuer un symbole
 
 Les symboles livrés sont des fichiers de bibliothèque du code source, un fichier JSON par symbole dans le dossier de
-sa norme : `crates/openecraft-model/library/<standard>/symbol/` (`iec`, `nfpa` ou `general`). À l'exécution, ils sont
+sa norme : `crates/openecraft-model/library/<standard>/symbol/` (`iec`, `nfpa`, `ch` ou `general`). À l'exécution, ils sont
 en lecture seule ; un projet en modifie une copie. Un nouveau symbole livré est un tel fichier, son numéro d'article
 et les traductions de son nom ; il ne demande aucune modification du code Rust :
 
@@ -181,5 +194,15 @@ La ligne de commande fait de même :
 openecraft-cli -p plant export_symbol_file --key user:acme_lamp --folder crates/openecraft-model/library --standard iec --category loads --function_kind Signal
 ```
 
-Une clé qu'un symbole livré a déjà est refusée, de même qu'un symbole avec des problèmes que l'éditeur affiche, la
-catégorie *Symboles utilisateur* et un symbole d'appareil sans modèle de fonction.
+Une clé qu'un symbole livré a dans d'autres normes donne un autre dessin de celui-ci dans la norme choisie, comme le
+sont les bornes suisses carrées de `ch` : il garde les points de connexion de la clé (les mêmes repères aux mêmes
+endroits), son modèle de fonction et sa classe, afin qu'un projet qui change de norme garde ses liaisons, et il garde
+le numéro d'article de la clé. Sont refusés une clé que la norme choisie dessine déjà, dans `general` une clé qu'une
+autre norme dessine (Général contient les symboles qu'aucune autre norme ne dessine), une ancienne clé d'un jeu
+national ou de NFPA, un symbole avec des problèmes que l'éditeur affiche, la catégorie *Symboles utilisateur* et un
+symbole d'appareil sans modèle de fonction.
+
+Les fichiers sont la seule source des symboles livrés : un symbole livré se modifie dans son fichier, et c'est de là
+que son nom est vérifié par rapport au catalogue et aux polices. Les anciennes clés des jeux nationaux et de NFPA
+(`gb_coil_km`, `ch_term`, `nfpa_no`) sont listées dans `symbol.aliases.json`, à côté du dossier de la norme dont
+elles nomment le dessin.

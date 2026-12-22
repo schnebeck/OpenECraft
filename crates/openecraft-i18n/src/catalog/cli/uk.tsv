@@ -163,6 +163,7 @@ Name of the copy and its file (one project only), without the characters file sy
 Name of the importer (default: chosen by the extension)	Назва імпортера (типово: вибирається за розширенням)
 Name of the knowledge vault (default Vault)	Назва сховища (за замовчуванням Vault)
 Name of the pane	Назва панелі
+Name of the project on the project server	Назва проєкту на сервері проєктів
 Name of the scheme to choose; none = the letters of the symbols, unchecked	Назва системи для вибору; none = літери символів, без перевірки
 Name of the template (default: its template name, otherwise the project name)	Назва шаблону (за замовчуванням: його назва шаблону, інакше назва проєкту)
 Name of the workspace	Назва робочого простору
@@ -173,6 +174,7 @@ No grant of {} found	Не знайдено призначень для {}
 No importer named {} (importers: {})	Немає імпортера з назвою {} (імпортери: {})
 No importer reads {} (importers: {})	Жоден імпортер не читає {} (імпортери: {})
 No profile named {}	Немає профілю з назвою {}
+No project server chosen: name it with --project-server or OPENECRAFT_PROJECT_SERVER	Сервер проєктів не вибрано: вкажіть його в --project-server або OPENECRAFT_PROJECT_SERVER
 No role {} defined	Роль {} не визначено
 No simulation is running: simulation_step starts one	Симуляцію не запущено: simulation_step запускає її
 No templates folder: pass --templates <folder> or set OPENECRAFT_TEMPLATES	Немає папки шаблонів: вкажіть --templates <папка> або задайте OPENECRAFT_TEMPLATES
@@ -194,6 +196,7 @@ Open it with upgrade and save it, or convert it with convert_project	Відкр�
 Open the template itself to change it: placeholders, parameters and page conditions stay (save_project_template saves it)	Відкрити сам шаблон, щоб змінити його: заповнювачі, параметри та умови сторінок зберігаються (save_project_template зберігає його)
 Opens a project file or archive (one of an older file format is saved only with upgrade)	Відкриває файл або архів проєкту (файл застарілого формату зберігається лише з upgrade)
 Opens a project file or archive from the vault; vault_upload without a target checks in a new version of it	Відкриває файл або архів проєкту зі сховища; vault_upload без цілі повертає його нову версію
+Opens a project of the project server (--project-server, OPENECRAFT_PROJECT_SERVER) with the rights the server grants on it; changes are not sent back, save_project with a path writes a copy	Відкриває проєкт із сервера проєктів (--project-server, OPENECRAFT_PROJECT_SERVER) з правами, які дає на нього сервер; зміни не надсилаються назад, save_project зі шляхом записує копію
 Opens the project file of another program, e.g. of Elektroplanung (.epr), as a new project; it has no file until save_project gets a path	Відкриває файл проєкту іншої програми, наприклад Elektroplanung (.epr), як новий проєкт; він не має файла, доки save_project не отримає шлях
 Order: Number, Manufacturer, Description, Price or Modified	Порядок: Number, Manufacturer, Description, Price або Modified
 Output file	Вихідний файл
@@ -302,10 +305,12 @@ Text to search for	Текст для пошуку
 The catalog needs a name	Каталогу потрібна назва
 The open project has unsaved changes: save it first or pass discard	Відкритий проєкт має незбережені зміни: спочатку збережіть його або передайте discard
 The part number must not be empty	Номер виробу не може бути порожнім
+The parts are meant for the shared parts of OpenECraft: each needs its licence	Вироби призначені для спільних виробів OpenECraft: кожному потрібна ліцензія
 The parts server has no form library yet	На сервері виробів ще немає бібліотеки форм
 The project has no file yet: pass a path	Проєкт ще не має файлу: передайте шлях
 The project has no title blocks, report schemes or plot frames of its own	Проєкт не має власних основних написів, схем звітів чи рамок
 The project is not a project folder or split project	Проєкт не є ні текою проєкту, ні розділеним проєктом
+The project server has no project {} for this user	На сервері проєктів немає проєкту {} для цього користувача
 The repository is shallow, so the objects that were pushed cannot be told: fetch its history first (git fetch --unshallow)	Репозиторій неглибокий, тож надіслані об'єкти не розпізнати: спершу завантажте історію (git fetch --unshallow)
 The state of the running simulation: devices with voltage, current and power, potentials and the changes of state so far	Стан запущеної симуляції: пристрої з напругою, струмом і потужністю, потенціали та зміни стану, що вже відбулися
 The table a pane of a plugin shows of the open project (the panes: plugins)	Таблиця, яку панель плагіна показує для відкритого проєкту (панелі: plugins)
@@ -320,6 +325,7 @@ Unknown format {}: give oec, oecp or oecz	Невідомий формат {}: в
 Unknown letter code scheme: {}	Невідома система літерних кодів: {}
 Unknown pane: {}	Невідома панель: {}
 Unknown plugin: {}	Невідомий плагін: {}
+Unknown role: {}	Невідома роль: {}
 Unknown structure template: {}	Невідомий шаблон структури: {}
 Unknown template {}: give a built-in one ({}) or a project file	Невідомий шаблон {}: вкажіть вбудований ({}) або файл проєкту
 Unknown {}: {} (possible: {})	Невідоме значення {}: {} (можливі: {})
@@ -362,6 +368,7 @@ undo and redo work in an MCP session only: the command line opens the project an
 user or group	user або group
 user, workstation or company	user, workstation або company
 wire {} on page {}	провід {} на сторінці {}
+{} is a shared project: the command line does not send changes to the project server, nothing was changed. Change it in the editor	{} – спільний проєкт: командний рядок не надсилає зміни на сервер проєктів, нічого не змінено. Змініть його в редакторі
 {} is an archive and stays unchanged: save the project as a project file (save_project --path <file>.oec) or convert the archive (convert_project)	{} — це архів, він не змінюється: збережіть проєкт як файл проєкту (save_project --path <file>.oec) або перетворіть архів (convert_project)
 {} is an archive: pass a path to save the project as a project file	{} — це архів: вкажіть шлях, щоб зберегти проєкт як файл проєкту
 {} is in the older file format {} and is not written: convert it with convert_project to format {} first (the original is kept beside it)	{} має застарілий формат файлу {} і не записується: спочатку перетворіть його на формат {} за допомогою convert_project (оригінал зберігається поруч)

@@ -714,7 +714,8 @@ pub fn derive(prj: &Project, from: &FunctionDef) -> FunctionDef {
         n += 1;
         key = format!("{base}_{n}");
     }
-    FunctionDef { key, name: from.title(), builtin: false, ..from.clone() }
+    // The item number stays with `from`: two definitions never have the same one.
+    FunctionDef { key, name: from.title(), builtin: false, number: String::new(), ..from.clone() }
 }
 
 /// Removes a project definition; symbols using it go back to their default one.

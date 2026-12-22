@@ -70,6 +70,17 @@ fn a_design_specification_replaces_the_project_in_one_step() {
 }
 
 #[test]
+fn a_design_specification_comes_as_a_sheet_too() {
+    let mut s = new_session();
+    let r = run(&mut s, "generate_from_specification", json!({ "sheet": openecraft_core::design_spec::SAMPLE_SHEET })).unwrap();
+    assert_eq!(r["name"], "Conveyor line 3");
+    assert!(r["pages"].as_array().unwrap().iter().any(|p| p["description"] == "Valve Air blast"));
+    let both = json!({ "sheet": "tag\nM1\n", "specification": { "loads": [] } });
+    assert!(run(&mut s, "generate_from_specification", both).unwrap_err().contains("either"));
+    assert!(run(&mut s, "generate_from_specification", json!({})).unwrap_err().contains("either"));
+}
+
+#[test]
 fn the_template_commands_are_typed() {
     let (p, _) = crate::builtin::step_testing::setup();
     for c in CTX_COMMANDS {

@@ -166,7 +166,6 @@ Edit catalogs	Editar catálogos
 Edit directory {}	Editar o serviço de diretório {}
 Edit group {}	Editar o grupo {}
 Edit part {}	Editar a peça {}
-Edit parts	Editar peças
 Edit user {}	Editar o usuário {}
 Electrical engineering - special items	Engenharia elétrica - itens especiais
 Electrically-operated mechanical devices	Dispositivos mecânicos acionados eletricamente
@@ -201,7 +200,6 @@ Field distribution device	Distribuidor de campo
 Files and history ({} files)	Arquivos e histórico ({} arquivos)
 Files larger than {} MB are not stored: {}	Arquivos maiores que {} MB não são armazenados: {}
 Filter fan	Ventilador com filtro
-Filter projects…	Filtrar projetos…
 Filter sessions…	Filtrar sessões…
 Filters	Filtros
 Fixed displacement pumps	Bombas de deslocamento fixo
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Nenhuma concessão: valem as funções d
 No grants: users have the rights of their role	Nenhuma concessão: os usuários têm os direitos da sua função
 No groups	Nenhum grupo
 No open sessions	Nenhuma sessão aberta
-No projects found	Nenhum projeto encontrado
 No settings file for the level {}	Nenhum arquivo de configurações para o nível {}
 No users	Nenhum usuário
 Nobody works on a project	Ninguém está trabalhando em um projeto
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Repetir a senha
 Replace the roles and grants with those of the file?	Substituir as funções e as concessões pelas do arquivo?
 Replaced by {}	Substituído por {}
+Required accessories: {}	Acessórios obrigatórios: {}
 Resistors	Resistores
 Restore from a file	Restaurar de um arquivo
 Return flushing filters, all-autom.	Filtros de retrolavagem totalmente automáticos
@@ -672,7 +670,6 @@ you	você
 {} has no checksum in SHA256SUMS	{} não tem soma de verificação em SHA256SUMS
 {} parts in {} catalogs, revision {}	{} peças em {} catálogos, revisão {}
 {} parts, {} catalogs, {}	{} peças, {} catálogos, {}
-{} projects	{} projetos
 {} – save to upload it	{} – salve para enviá-lo
 {}: a logo has at most 512 kB	{}: um logotipo tem no máximo 512 kB
 {}: the catalog is no longer open	{}: o catálogo não está mais aberto

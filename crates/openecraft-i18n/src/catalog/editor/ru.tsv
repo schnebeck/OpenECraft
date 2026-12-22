@@ -301,7 +301,6 @@ At the origin	В начале координат
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	В точке питания: Ik3 max {} kA, Ik1 min {} kA
 At the top level	На верхнем уровне
 Attach an enclosure here	Пристроить здесь шкаф
-Author	Автор
 Auto-connect	Автосоединение
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Автосоединение не нашло свободных точек подключения напротив его ветвей: проведите к нему недостающие провода или поставьте его на одной линии со свободными точками подключения
 Auto-connect selection	Автосоединение выделенного
@@ -429,7 +428,6 @@ Changes the page order; the name stays	Меняет порядок листов;
 Changes the tag of all functions of this device	Изменяет обозначение всех функций этого устройства
 Chat with an AI model of your choice that reads the project and changes it with your approval	Чат с выбранной вами ИИ-моделью, которая читает проект и изменяет его с вашего согласия
 Chats	Чаты
-Check	Проверка
 Check ({} errors)	Проверка (ошибок: {})
 Check again	Проверить снова
 Check all	Отметить все
@@ -783,7 +781,6 @@ Deselect	Снять выбор
 Designation side	Сторона обозначения
 Designations separated by blanks; empty: those of the symbol	Обозначения через пробел; пусто: обозначения символа
 Destination: each end shows the connection point at the other end	Адресная: каждый конец показывает точку подключения на другом конце
-Device box	Блок устройства
 Device description (GSDML, ESI)	Описание устройства (GSDML, ESI)
 Device descriptions	Описания устройств
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Описания устройств PROFINET (GSDML) и EtherCAT (ESI)
@@ -1011,7 +1008,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	Обм�
 Explain the selected items and how they are connected.	Объясни выделенные элементы и то, как они соединены.
 Explain this message of the project check and how to fix it: {}	Объясни это сообщение проверки проекта и как его устранить: {}
 Explain this message of the project check on page {} and how to fix it: {}	Объясни это сообщение проверки проекта на листе {} и как его устранить: {}
-Export	Экспорт
 Export AutomationML…	Экспортировать AutomationML…
 Export CSV	Экспортировать CSV
 Export CSV…	Экспортировать CSV…
@@ -1158,7 +1154,6 @@ Further project settings	Другие настройки проекта
 Gap	Зазор
 Gap between devices	Зазор между устройствами
 Gather windows	Собрать окна
-Generate	Создать
 Generate all	Создать все
 Generate pages	Создать листы
 Generate pages from page macros by options and rules	Создание листов из макросов листов по параметрам и правилам
@@ -1592,8 +1587,6 @@ Measures against common cause failure (at least 65 points)	Меры против
 Median illuminance outside	Медианная освещённость снаружи
 Merge a symbol library file	Объединить с файлом библиотеки символов
 Merged with the parts already known: {}	Объединено с уже известными изделиями: {}
-Message	Сообщение
-Messages	Сообщения
 Messages ({})	Сообщения ({})
 Messages of this session	Сообщения этого сеанса
 Middle	Посередине
@@ -1867,7 +1860,6 @@ Number within the section if the target is in the same section	Номер в р�
 Numbering	Нумерация
 Numbers removed from {} wires	Номера удалены у проводов: {}
 Numeric	Числовой
-Object	Объект
 Observer	Наблюдатель
 Of the outer diameter, as laid fixed	От наружного диаметра, при стационарной прокладке
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	От наружного диаметра; трубы гнутся отводами в полтора диаметра
@@ -1964,7 +1956,7 @@ Opens	Открывание
 Opens its properties (in the 3D view: turns the view to it)	Открывает его свойства (в 3D-виде: поворачивает вид к нему)
 Opens the downloaded disk image: drag OpenECraft into Applications	Открывает загруженный образ диска: перетащите OpenECraft в «Программы»
 Opens the page of the release	Открывает страницу выпуска
-Opens the pages for printing in the browser with its print dialog	Открывает листы для печати в браузере с его диалогом печати
+Opens the print dialog of the system with the pages; in the browser, the browser's	Открывает системный диалог печати с листами; в браузере диалог браузера
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Открывает файл проекта другой программы, например Elektroplanung (.epr), как новый проект
 Open…	Открыть…
 Operate	Привести в действие
@@ -2203,7 +2195,6 @@ Print all pages…	Печать всех листов…
 Print current page…	Печать текущего листа…
 Printed	Печатается
 Printing and export	Печать и экспорт
-Printing failed: {}	Сбой печати: {}
 Priority	Приоритет
 Production	Производство
 Production wire list and bill of materials	Производственный список проводов и спецификация
@@ -2304,7 +2295,6 @@ Region	Область
 Rejected and closed ones too	Также отклонённые и закрытые
 Relative column width	Относительная ширина столбца
 Relative to the project folder where the file lies in it or beside it	Относительно папки проекта, если файл лежит в ней или рядом
-Release	Выпустить
 Release all	Освободить все
 Release page	Страница выпуска
 Release route	Освободить трассу

@@ -1,8 +1,8 @@
 use crate::endpoint::with_content_type;
 use openecraft_i18n::tr;
 use openecraft_core::collab::{
-    access_path, copy_path, project_path, properties_path, user_path, CopyRequest, CreateRequest, Failed, Failure, Grant, LockRequest, LoginRequest, OpenRequest, Policy, ProjectRight,
-    PropertiesUpdate, SaveRequest, Session, Snapshot, Status, Target, UserUpdate, API_PREFIX, DEFAULT_PORT,
+    access_path, copy_path, folder_path, folders_path, project_path, properties_path, user_path, CopyRequest, CreateRequest, Failed, Failure, FolderRename, FolderRequest, Grant, LockRequest,
+    LoginRequest, OpenRequest, Policy, ProjectMove, ProjectRight, PropertiesUpdate, SaveRequest, Session, Snapshot, Status, Target, UserUpdate, API_PREFIX, DEFAULT_PORT,
 };
 use openecraft_core::model::{Project, ProjectInfo};
 use openecraft_parts::api;
@@ -92,6 +92,31 @@ impl ProjectEndpoint {
     /// GET /api/v1/projects
     pub fn list(&self) -> ehttp::Request {
         self.get(&format!("{API_PREFIX}/projects"))
+    }
+
+    /// GET /api/v1/folders
+    pub fn folders(&self) -> ehttp::Request {
+        self.get(&folders_path())
+    }
+
+    /// POST /api/v1/folders: creates the folder `path` with the folders above it.
+    pub fn create_folder(&self, path: &str) -> ehttp::Request {
+        self.json("POST", &folders_path(), &FolderRequest { path: path.into() })
+    }
+
+    /// POST /api/v1/folders/rename: renames or moves the folder `from` with what it holds.
+    pub fn rename_folder(&self, from: &str, to: &str) -> ehttp::Request {
+        self.json("POST", &format!("{}/rename", folders_path()), &FolderRename { from: from.into(), to: to.into() })
+    }
+
+    /// POST /api/v1/folders/delete: deletes a folder without projects.
+    pub fn delete_folder(&self, path: &str) -> ehttp::Request {
+        self.json("POST", &format!("{}/delete", folders_path()), &FolderRequest { path: path.into() })
+    }
+
+    /// PUT /api/v1/projects/{name}/folder: moves a project to `folder` (`""`: the top level).
+    pub fn move_project(&self, name: &str, folder: &str) -> ehttp::Request {
+        self.json("PUT", &folder_path(name), &ProjectMove { folder: folder.into() })
     }
 
     /// POST /api/v1/projects: stores a new project and opens it.

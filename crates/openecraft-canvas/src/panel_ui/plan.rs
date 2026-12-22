@@ -986,7 +986,7 @@ impl PanelUi {
     fn plan_text_input(&mut self, ui: &egui::Ui, resp: &egui::Response, prj: &mut CopyOnWrite<'_>, ei: usize, rect: Rect) {
         let kb = self.keys_active;
         let out = self.with_room_texts(prj, ei, rect, |mode, host, screen| mode.input(ui, resp, rect, screen, host, kb));
-        if out.is_some_and(|o| o.leave.is_some()) {
+        if out.is_some_and(|o| o.leave) {
             self.plan_text = None;
         }
     }

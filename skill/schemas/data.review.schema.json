@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "approvals": {
+      "items": {
+        "properties": {
+          "approved": {
+            "type": "boolean"
+          },
+          "date": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          },
+          "rev": {
+            "type": "number"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "round": {
+            "type": "number"
+          },
+          "user": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "comments": {
+      "items": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pos": {
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "replies": {
+            "items": {
+              "properties": {
+                "author": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "request": {
+            "type": "number"
+          },
+          "rev": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "markups": {
+      "items": {
+        "properties": {
+          "a": {
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "author": {
+            "type": "string"
+          },
+          "b": {
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "date": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pen": {
+            "type": "string"
+          },
+          "rev": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "requests": {
+      "items": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "devices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "number"
+          },
+          "number": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "requester": {
+            "type": "string"
+          },
+          "rev": {
+            "type": "number"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "title": "data.review",
+  "type": "object"
+}

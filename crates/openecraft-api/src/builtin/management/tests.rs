@@ -203,7 +203,7 @@ fn set_revision_marking_chooses_the_style_and_the_revision_the_changes_are_marke
     let run = |prj: &openecraft_core::model::Project, args: serde_json::Value| p.run(p.command("set_revision_marking").unwrap(), &mut prj.clone(), args.as_object().unwrap());
     // Without parameters: the setting, nothing changed.
     let report = run(&prj, json!({})).unwrap();
-    assert_eq!(report, json!({ "style": "", "since": "B", "styles": ["Red"] }));
+    assert_eq!(report, json!({ "style": "", "since": "B", "styles": ["Red"], "marker": { "shown": true, "color": null, "size": 3.8 } }));
     let styled = step(&p, &prj, "set_revision_marking", json!({ "style": "Red" }), true, &[]);
     assert_eq!(styled.revision_style().name, "Red");
     assert_eq!(step(&p, &styled, "set_revision_marking", json!({ "style": "" }), true, &[]).revision_style().name, "");
@@ -294,4 +294,40 @@ fn a_numbering_scheme_of_the_revision_index_is_defined_chosen_and_checks_a_typed
     assert!(removed.revision_marking.index_schemes.is_empty() && removed.revision_marking.index_scheme.is_empty());
     assert_eq!(run(&removed, "revision_index", json!({})).unwrap()["scheme"], "");
     assert_eq!(step(&p, &chosen, "revision_index", json!({ "scheme": "" }), true, &[]).revision_marking.index_scheme, "");
+}
+
+/// #1362: the revision marker is hidden, recoloured and resized by the project.
+#[test]
+fn set_revision_marking_sets_the_look_of_the_revision_marker() {
+    use crate::builtin::step_testing::{setup, step};
+    let (p, prj) = setup();
+    let big = step(&p, &prj, "set_revision_marking", json!({ "marker_color": "#00a000", "marker_size": 6 }), true, &[]);
+    let look = &big.revision_marking.marker;
+    assert_eq!((look.hidden, look.color, look.size), (false, Some([0, 160, 0]), 6.0));
+    let hidden = step(&p, &big, "set_revision_marking", json!({ "marker": false, "marker_color": "" }), true, &[]);
+    assert!(hidden.revision_marking.marker.hidden && hidden.revision_marking.marker.color.is_none());
+    let report = p.run(p.command("set_revision_marking").unwrap(), &mut hidden.clone(), json!({}).as_object().unwrap()).unwrap();
+    assert_eq!(report["marker"], json!({ "shown": false, "color": null, "size": 6.0 }));
+    let run = |args: serde_json::Value| p.run(p.command("set_revision_marking").unwrap(), &mut prj.clone(), args.as_object().unwrap());
+    assert!(run(json!({ "marker_size": 50 })).is_err());
+    assert!(run(json!({ "marker_color": "green" })).is_err());
+}
+
+/// #1362: revisions, released ones too, are corrected and deleted by commands.
+#[test]
+fn revisions_are_edited_and_deleted_by_commands() {
+    use crate::builtin::step_testing::{setup, step};
+    use openecraft_core::revision;
+    let (p, mut prj) = setup();
+    revision::create(&mut prj, "A", "2026-12-18", "ann", "first", false);
+    revision::create(&mut prj, "B", "2026-12-19", "ann", "second", false);
+    let edited = step(&p, &prj, "edit_revision", json!({ "revision": "B", "author": "bob", "description": "Second release" }), true, &[]);
+    let b = &edited.revisions[1];
+    assert_eq!((b.author.as_str(), b.description.as_str(), b.date.as_str()), ("bob", "Second release", "2026-12-19"));
+    let deleted = step(&p, &edited, "delete_revision", json!({ "revision": "B" }), true, &[]);
+    assert_eq!(deleted.revisions.len(), 1);
+    assert_eq!(deleted.info.revision, "A");
+    let run = |name: &str, args: serde_json::Value| p.run(p.command(name).unwrap(), &mut prj.clone(), args.as_object().unwrap());
+    assert!(run("delete_revision", json!({ "revision": "Q" })).is_err());
+    assert!(run("edit_revision", json!({ "revision": "Q", "author": "x" })).is_err());
 }

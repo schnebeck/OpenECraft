@@ -41,6 +41,7 @@ Area	Terület
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Mint minden webhelynél, az oldalt kiszolgáló szerver megkapja az Ön eszközének IP-címét, hogy válaszolni tudjon.
 Aspect	Aspektus
 At rest	Nyugalomban
+Author	Szerző
 Automatic	Automatikus
 Automation	Automatizálás
 Aux	Segéd
@@ -88,6 +89,7 @@ Change	Változás
 Changing the data or the results afterwards takes the signature away.	Az adatok vagy eredmények utólagos módosítása törli az aláírást.
 Channel	Csatorna
 Characteristic	Jelleggörbe
+Check	Ellenőrzés
 Check settings	Ellenőrzési beállítások
 Check {} failed: {}	A(z) {} ellenőrzés sikertelen: {}
 Checking the project	A projekt ellenőrzése folyamatban
@@ -178,7 +180,7 @@ Description (page macros: default the page description)	Leírás (oldalmakrók: 
 Designation	Megnevezés
 Device	Készülék
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Eszköz (PV-generátor), amelyhez a modulok tartoznak; alkatrészei ekkor számolják őket az anyagjegyzékben
-Device connection box three-phase	Háromfázisú készülékcsatlakozó doboz
+Device box	Eszközdoboz
 Device connection point	Eszköz csatlakozási pontja
 Device description	Eszközleírás
 Device tag	Készülékazonosító
@@ -227,6 +229,7 @@ Equipotential bonding	Potenciálkiegyenlítés
 Error	Hiba
 Errors	Hibák
 Escape route	Menekülési útvonal
+Export	Exportálás
 Export as CSV…	Exportálás CSV-ként…
 Export as JSON…	Exportálás JSON-ként…
 Export failed: {}	Sikertelen exportálás: {}
@@ -245,6 +248,7 @@ Filter	Szűrő
 Filter circuits…	Áramkörök szűrése…
 Filter connections…	Összeköttetések szűrése…
 Filter devices…	Készülékek szűrése…
+Filter projects…	Projektek szűrése…
 First fault current Id (A)	Első hiba árama Id (A)
 Fit	Illesztés
 Fits	Illeszkedik
@@ -270,6 +274,7 @@ Functional safety	Funkcionális biztonság
 Functions	Funkciók
 Fuse	Biztosító
 General	Általános
+Generate	Generálás
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Generátor csatlakozódoboz (eszköz), amelyhez a stringek futnak, onnan egy DC fővezeték minden inverterhez; üres: nincs
 Gives up a subproject: its pages are unlocked again	Elvet egy alprojektet: oldalai zárolása feloldódik
 Gland plate	Kábelbevezető lemez
@@ -319,6 +324,7 @@ Integration	Integráció
 Internal (bottom)	Belső (alul)
 Internal separation	Belső elválasztás
 Interruption point	Megszakítási pont
+Invalid item number: {}	Érvénytelen tételszám: {}
 Invalid segment name: {}	Érvénytelen szegmensnév: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Nem áll kapcsolatban e nevek tulajdonosaival, azok nem hagyták jóvá és nem támogatják.
 Italic	Dőlt
@@ -327,8 +333,6 @@ Its MPP tracker (input), from 1	Az MPP-követője (bemenet), 1-től
 Job	Megbízás
 Join the Discord server	Csatlakozz a Discord-szerverhez
 Jumper	Áthidalás
-Junction box with terminals	Kötődoboz kapcsokkal
-Junction box with terminals three-phase	Háromfázisú kötődoboz kapcsokkal
 Key	Kulcs
 Key of the setting, e.g. project.warn_moved or warn_moved	A beállítás kulcsa, pl. project.warn_moved vagy warn_moved
 Kind	Fajta
@@ -399,6 +403,8 @@ Material	Anyag
 Measured at the origin	A betáplálási ponton mérve
 Median {} %	Medián {} %
 Medium	Közeg
+Message	Üzenet
+Messages	Üzenetek
 Metal carriers meeting at a node are connected	Az egy csomópontban találkozó fém kábeltartók össze vannak kötve
 Metre	Méter
 Millimetre	Milliméter
@@ -466,6 +472,7 @@ No parts found	Nem található alkatrész
 No planned device {}	Nincs ilyen tervezett készülék: {}
 No plug {}	Nincs {} csatlakozódugó
 No project is open: use open_project or new_project first	Nincs megnyitott projekt: először használja az open_project vagy a new_project parancsot
+No projects found	Nem található projekt
 No protection {}	Nincs védelem: {}
 No protective measure of its own	Nincs saját védelmi intézkedés
 No report block named {}	Nincs {} nevű kimutatásblokk
@@ -517,6 +524,7 @@ Number of down conductors (0: as many as the class needs for the walls)	A leveze
 Number the sections 1, 2, 3 … on every level first	Először a szakaszok számozása 1, 2, 3 … minden szinten
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Számozza a készülékazonosítókat struktúránként és kódbetűnként, a kapcsolási rajz sorrendjében (oldal, oszlop, fentről lefelé)
 OK	OK
+Object	Objektum
 Off	Ki
 On	Be
 Only rows containing this text	Csak az ezt a szöveget tartalmazó sorok
@@ -620,6 +628,7 @@ Press	Prés
 Previous page	Előző oldal
 Price	Ár
 Price unit	Áregység
+Printing failed: {}	A nyomtatás sikertelen: {}
 Privacy	Adatvédelem
 Problem	Probléma
 Problems	Problémák
@@ -677,6 +686,7 @@ Reject	Elutasítás
 Relative humidity	Relatív páratartalom
 Relay	Relé
 Relay, time relay, counter	Relé, időrelé, számláló
+Release	Kiadás
 Released	Kiadva
 Released pages cannot be moved	A kiadott oldalak nem helyezhetők át
 Remark	Megjegyzés
@@ -890,6 +900,7 @@ Unknown face: {}	Ismeretlen felület: {}
 Unknown field: {}	Ismeretlen mező: {}
 Unknown format: {}	Ismeretlen formátum: {}
 Unknown function definition: {}	Ismeretlen funkciódefiníció: {}
+Unknown kind of library item: {}	Ismeretlen könyvtárelem-fajta: {}
 Unknown kind of library item: {} (kinds: {})	Ismeretlen könyvtárelem-fajta: {} (fajták: {})
 Unknown language: {}	Ismeretlen nyelv: {}
 Unknown macro box	Ismeretlen makródoboz
@@ -991,6 +1002,7 @@ yes	igen
 {} mm	{} mm
 {} must not be negative	A(z) {} nem lehet negatív
 {} parts	{} alkatrész
+{} projects	{} projekt
 {} symbols	Szimbólumok: {}
 {} users	{} felhasználó
 {} wires	{} vezeték

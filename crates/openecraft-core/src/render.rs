@@ -47,7 +47,7 @@ fn field_name(kind: FieldKind) -> String {
 const CELL_LETTER: f32 = 0.576 * crate::text_height::EM;
 
 /// Estimated width of a text.
-fn text_width(text: &str, size: f32) -> f32 {
+pub(crate) fn text_width(text: &str, size: f32) -> f32 {
     text::est_width(text, size)
 }
 
@@ -160,7 +160,7 @@ fn draw_page_drawn(d: &mut dyn Draw, prj: &Project, idx: &Index, an: &Analysis, 
     }
     let frame = crate::frame::of_page(prj, page_i);
     match page.kind {
-        PageKind::Cover => draw_cover(d, prj, &frame),
+        PageKind::Cover => draw_cover(d, prj, &frame, crate::cover::own_layout(prj, page)),
         PageKind::Report(kind) => match crate::report_blocks::page_table(prj, an, page_i) {
             Some(t) => {
                 if let Some(layout) = &t.layout {
@@ -767,9 +767,9 @@ fn draw_page_symbol(d: &mut dyn Draw, prj: &Project, idx: &Index, page_i: usize,
     d.begin_symbol(def, s);
     if tag != s.tag || s.is_placement() {
         let f = prj.function_of(s);
-        draw_symbol_resolved(d, def, &SymbolInst { tag, label: f.label.clone(), function_text: f.function_text.clone(), ..s.clone() }, ink, &property, &reference_lines, Some(&picture));
+        draw_symbol_resolved(d, def, &SymbolInst { tag, label: f.label.clone(), function_text: f.function_text.clone(), ..s.clone() }, ink, (&property, &reference_lines, Some(&picture), Some(&prj.structures.notation)));
     } else {
-        draw_symbol_resolved(d, def, s, ink, &property, &reference_lines, Some(&picture));
+        draw_symbol_resolved(d, def, s, ink, (&property, &reference_lines, Some(&picture), Some(&prj.structures.notation)));
     }
     draw_annotations(d, prj, idx, page_i, export, xrefs, def, s, ink);
     d.end_symbol();
@@ -808,18 +808,19 @@ pub fn symbol_targets(prj: &Project, idx: &Index, page_i: usize, def: &SymbolDef
 
 /// Draws only the symbol graphics (used for canvas, ghost and library previews).
 pub fn draw_symbol(d: &mut dyn Draw, def: &SymbolDef, s: &SymbolInst, ink: Ink) {
-    draw_symbol_resolved(d, def, s, ink, &|key| s.values.get(key).cloned().unwrap_or_default(), &[], None);
+    draw_symbol_resolved(d, def, s, ink, (&|key| s.values.get(key).cloned().unwrap_or_default(), &[], None, None));
 }
 
 /// The pictures of the parts of a placed symbol ([`Prim::PartPicture`]); none where no
 /// project is at hand (previews), which show the placeholders' frames.
 type Pictures<'a> = Option<&'a dyn Fn(PictureSource) -> Option<crate::document::Document>>;
 
-/// What the fields of a placed symbol show: its properties, its cross references and the
-/// pictures of its parts.
-type Resolve<'a> = (&'a dyn Fn(&str) -> String, &'a [references::Reference], Pictures<'a>);
+/// What the fields of a placed symbol show: its properties, its cross references, the
+/// pictures of its parts and the notation its tag fields are shown in (the tag of the
+/// instance stays in the default notation, which the fields parse).
+type Resolve<'a> = (&'a dyn Fn(&str) -> String, &'a [references::Reference], Pictures<'a>, Option<&'a crate::structure::notation::Notation>);
 
-fn draw_symbol_resolved(d: &mut dyn Draw, def: &SymbolDef, s: &SymbolInst, ink: Ink, property: &dyn Fn(&str) -> String, refs: &[references::Reference], pictures: Pictures) {
+fn draw_symbol_resolved(d: &mut dyn Draw, def: &SymbolDef, s: &SymbolInst, ink: Ink, resolve: Resolve) {
     // A device box drawn to its size.
     if let Some(sz) = s.size {
         let c = [p(0.0, 0.0), p(sz.x, 0.0), sz, p(0.0, sz.y)].map(|q| s.pos + q.transform(s.rot, false));
@@ -836,9 +837,9 @@ fn draw_symbol_resolved(d: &mut dyn Draw, def: &SymbolDef, s: &SymbolInst, ink: 
         for pin in def.pins.iter().skip(preview.pins.len()) {
             preview.pins.push(pin.label.into());
         }
-        draw_prims_resolved(d, &def.prims, &preview, ink, (property, refs, pictures), labels);
+        draw_prims_resolved(d, &def.prims, &preview, ink, resolve, labels);
     } else {
-        draw_prims_resolved(d, &def.prims, s, ink, (property, refs, pictures), labels);
+        draw_prims_resolved(d, &def.prims, s, ink, resolve, labels);
     }
     if let Some(place) = potential {
         potential::draw_label(d, place, s, ink);
@@ -849,22 +850,23 @@ fn draw_symbol_resolved(d: &mut dyn Draw, def: &SymbolDef, s: &SymbolInst, ink: 
 
 /// Symbol graphics placed like the instance `s` (also used by the symbol editor).
 pub fn draw_prims(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: Ink) {
-    draw_prims_resolved(d, prims, s, ink, (&|key| s.values.get(key).cloned().unwrap_or_default(), &[], None), true);
+    draw_prims_resolved(d, prims, s, ink, (&|key| s.values.get(key).cloned().unwrap_or_default(), &[], None, None), true);
 }
 
-/// What field `kind` of the placed symbol `s` shows.
-pub fn field_text(s: &SymbolInst, kind: FieldKind) -> String {
+/// The text of a field; the tag fields parse the stored tag and show it in `notation`.
+pub fn field_text(s: &SymbolInst, kind: FieldKind, notation: Option<&crate::structure::notation::Notation>) -> String {
+    let show = |t: &str| notation.map_or_else(|| t.to_owned(), |n| n.show(t));
     match kind {
         FieldKind::Label => s.label.clone(),
         FieldKind::FunctionText => s.function_text.clone(),
-        FieldKind::Tag => s.tag.clone(),
-        FieldKind::TagName => crate::structure::Dt::parse(&s.tag).name,
+        FieldKind::Tag => show(&s.tag),
+        FieldKind::TagName => show(&crate::structure::Dt::parse(&s.tag).name),
         FieldKind::Pin(i) => s.pins.get(i).cloned().unwrap_or_default(),
         FieldKind::Product(levels) => {
             let dt = crate::structure::Dt::parse(&s.tag);
             let product = if dt.product.is_empty() { dt.name } else { format!("-{}{}", dt.product, dt.name) };
             let start = product.rmatch_indices('-').nth(levels.saturating_sub(1)).map_or(0, |(i, _)| i);
-            product[start..].to_owned()
+            show(&product[start..])
         }
     }
 }
@@ -872,7 +874,7 @@ pub fn field_text(s: &SymbolInst, kind: FieldKind) -> String {
 /// Symbol graphics, with or without the label fields (`labels`). Graphics with a colour
 /// of their own keep it in the line and frame inks (a coloured logo in the artwork of a
 /// plot frame), not when highlighted or greyed.
-fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: Ink, (property, refs, pictures): Resolve, labels: bool) {
+fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: Ink, (property, refs, pictures, notation): Resolve, labels: bool) {
     let tf = |q: P| s.pos + q.transform(s.rot, s.mirror);
     let text_ink = if ink == Ink::Line { Ink::Text } else { ink };
     let own = |color: &Option<[u8; 3]>, base: Ink| if matches!(ink, Ink::Line | Ink::Frame) { color.map(Ink::Color).unwrap_or(base) } else { base };
@@ -880,7 +882,7 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
     let graphics = || *bounds.get_or_init(|| crate::symbols::bounds_of(prims, std::iter::empty()));
     for prim in prims {
         match prim {
-            Prim::PropertyBlock(block) => draw_property_block(d, block, s, ink, property, refs),
+            Prim::PropertyBlock(block) => draw_property_block(d, block, s, ink, property, refs, notation),
             Prim::Line { a, b, dashed } => d.line(tf(*a), tf(*b), SYMBOL_W, ink, *dashed),
             Prim::Poly { pts, closed, fill } => {
                 let v: Vec<P> = pts.iter().map(|q| tf(*q)).collect();
@@ -919,21 +921,14 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
             }
             Prim::Field { kind, pos, size, anchor, angle } => {
                 let name = match kind {
-                    FieldKind::TagName => crate::structure::Dt::parse(&s.tag).name,
-                    FieldKind::Product(levels) => {
-                        let dt = crate::structure::Dt::parse(&s.tag);
-                        let product = if dt.product.is_empty() { dt.name } else { format!("-{}{}", dt.product, dt.name) };
-                        let start = product.rmatch_indices('-').nth(levels.saturating_sub(1)).map_or(0, |(i, _)| i);
-                        product[start..].to_owned()
-                    }
+                    FieldKind::Tag | FieldKind::TagName | FieldKind::Product(_) => field_text(s, *kind, notation),
                     _ => String::new(),
                 };
                 let t = match kind {
                     FieldKind::Label if !labels => continue,
                     FieldKind::Label => &s.label,
                     FieldKind::FunctionText => &s.function_text,
-                    FieldKind::Tag => &s.tag,
-                    FieldKind::TagName | FieldKind::Product(_) => &name,
+                    FieldKind::Tag | FieldKind::TagName | FieldKind::Product(_) => &name,
                     FieldKind::Pin(index) => {
                         s.pins.get(*index).map_or("", String::as_str)
                     }
@@ -956,7 +951,7 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
     }
 }
 
-fn draw_property_block(d: &mut dyn Draw, block: &crate::symbols::PropertyBlock, s: &SymbolInst, ink: Ink, property: &dyn Fn(&str) -> String, refs: &[references::Reference]) {
+fn draw_property_block(d: &mut dyn Draw, block: &crate::symbols::PropertyBlock, s: &SymbolInst, ink: Ink, property: &dyn Fn(&str) -> String, refs: &[references::Reference], notation: Option<&crate::structure::notation::Notation>) {
     // Text, page and symbol of a cross reference, field.
     let mut lines: Vec<(String, Option<LinkTarget>, Option<String>)> = Vec::new();
     for row in &block.rows {
@@ -966,7 +961,7 @@ fn draw_property_block(d: &mut dyn Draw, block: &crate::symbols::PropertyBlock, 
         }
         let (value, field) = match row {
             BlockRow::Property(key) => (property(key), Some(key.clone())),
-            BlockRow::Field(kind) => (field_text(s, *kind), Some(field_name(*kind))),
+            BlockRow::Field(kind) => (field_text(s, *kind, notation), Some(field_name(*kind))),
             BlockRow::Text(text) => (text.clone(), None),
         };
         if !value.is_empty() { lines.extend(value.split('\n').map(|line| (line.trim_end_matches('\r').to_owned(), None, field.clone()))); }
@@ -1635,7 +1630,7 @@ fn tag_field_boxes(def: &SymbolDef, s: &SymbolInst) -> Vec<R> {
 fn tag_block_layout(prj: &Project, idx: &Index, page_i: usize, def: &SymbolDef, s: &SymbolInst) -> (Vec<TagLine>, TagSide) {
     let mut lines: Vec<TagLine> = if def.has_function_text_field() { Vec::new() } else { prj.function_of(s).function_text.lines().map(|l| TagLine::text(l.to_string(), 2.0, "FUNCTION_TEXT")).collect() };
     lines.extend(references::in_tag_block(prj, idx, page_i, def, s).into_iter().map(|r| TagLine { text: r.text, size: 2.0, reference: true, target: r.page.map(|page| (page, r.sym_id)), field: None }));
-    let tag = (!s.tag.is_empty() && !hides_tag(prj, page_i, def, s) && !def.has_tag_field()).then(|| TagLine::text(structure::relative_at(&prj.pages[page_i], s.pos, &s.tag), TAG_SIZE, "TAG"));
+    let tag = (!s.tag.is_empty() && !hides_tag(prj, page_i, def, s) && !def.has_tag_field()).then(|| TagLine::text(prj.structures.notation.show(&structure::relative_at(&prj.pages[page_i], s.pos, &s.tag)), TAG_SIZE, "TAG"));
     let usual = TagSide::order(s)[0];
     if s.tag_offset.is_some() {
         lines.splice(0..0, tag);
@@ -2177,7 +2172,7 @@ pub fn draw_plot_frame(d: &mut dyn Draw, prj: &Project, page_i: usize, f: &crate
                 }
                 _ => None,
             };
-            draw_prims_resolved(d, std::slice::from_ref(filled.as_ref().unwrap_or(prim)), &instance, Ink::Frame, (&property, &[], Some(&|_| None)), true);
+            draw_prims_resolved(d, std::slice::from_ref(filled.as_ref().unwrap_or(prim)), &instance, Ink::Frame, (&property, &[], Some(&|_| None), None), true);
         }
         return;
     }
@@ -2206,7 +2201,8 @@ pub fn draw_plot_frame(d: &mut dyn Draw, prj: &Project, page_i: usize, f: &crate
                 d.line(p(x, b.min.y), p(x, a.min.y), 0.25, fi, false);
                 d.line(p(x, a.max.y - if bottom.is_some() { 0.0 } else { 2.0 }), p(x, low), 0.25, fi, false);
             }
-            let label = f.column_label(c, offset);
+            // The columns of a ladder frame are its ladders: their rungs carry the numbers.
+            let label = if f.ladder.is_some() { String::new() } else { f.column_label(c, offset) };
             d.text(p(x + cw / 2.0, (b.min.y + a.min.y) / 2.0), &label, size, Anchor::Center, VAnchor::Middle, Ink::FrameText);
             if let Some(y) = bottom {
                 d.text(p(x + cw / 2.0, (a.max.y + y) / 2.0), &label, size, Anchor::Center, VAnchor::Middle, Ink::FrameText);
@@ -2220,10 +2216,17 @@ pub fn draw_plot_frame(d: &mut dyn Draw, prj: &Project, page_i: usize, f: &crate
                     d.line(p(a.max.x, y), p(x, y), 0.25, fi, false);
                 }
             }
-            let label = f.row_labels.label(r);
+            let label = f.rung_label(&page.name, 0, r).unwrap_or_else(|| f.row_labels.label(r));
             d.text(p((b.min.x + a.min.x) / 2.0, y + rh / 2.0), &label, size, Anchor::Center, VAnchor::Middle, Ink::FrameText);
             if let Some(x) = right {
-                d.text(p((a.max.x + x) / 2.0, y + rh / 2.0), &label, size, Anchor::Center, VAnchor::Middle, Ink::FrameText);
+                let last = f.rung_label(&page.name, f.column_count() - 1, r).unwrap_or(label);
+                d.text(p((a.max.x + x) / 2.0, y + rh / 2.0), &last, size, Anchor::Center, VAnchor::Middle, Ink::FrameText);
+            }
+            // The rungs of the further ladders at their left edge.
+            for c in 1..f.column_count() {
+                if let Some(rung) = f.rung_label(&page.name, c, r) {
+                    d.text(p(f.column_span(c).0 + 1.0, y + rh / 2.0), &rung, size, Anchor::Left, VAnchor::Middle, Ink::FrameText);
+                }
             }
         }
     }
@@ -2248,7 +2251,9 @@ pub fn cover_logo_place(prj: &Project, frame: &crate::frame::PlotFrame) -> crate
     crate::model::CoverLogo { x: a.width() / 2.0 - 60.0, y: 15.0 * k, width: 120.0, height: 38.0 * k }
 }
 
-fn draw_cover(d: &mut dyn Draw, prj: &Project, frame: &crate::frame::PlotFrame) {
+/// The cover sheet: the logo of the project and, unless the page draws its `own` layout
+/// ([`crate::cover`]), the built-in one.
+fn draw_cover(d: &mut dyn Draw, prj: &Project, frame: &crate::frame::PlotFrame, own: bool) {
     let info = &prj.info;
     let a = frame.area();
     let cx = a.center().x;
@@ -2260,28 +2265,23 @@ fn draw_cover(d: &mut dyn Draw, prj: &Project, frame: &crate::frame::PlotFrame) 
         let o = a.min + p(place.x, place.y);
         d.image(&crate::forms::fitted_image(logo, o, o + p(place.width, place.height)));
     }
+    if own {
+        return;
+    }
     d.text(p(cx, at(80.0)), &info.name, 10.0, Anchor::Center, VAnchor::Middle, Ink::Text);
     for (i, l) in info.description.lines().enumerate() {
         d.text(p(cx, at(100.0) + i as f32 * 8.0), l, 5.0, Anchor::Center, VAnchor::Middle, Ink::Text);
     }
-    let rows = [
-        (tr("Company"), info.company.as_str()),
-        (tr("Created by"), info.creator.as_str()),
-        (tr("Date"), info.date.as_str()),
-        (tr("Revision"), info.revision.as_str()),
-    ];
-    let pages = prj.pages.len().to_string();
-    let rows: Vec<(&str, &str)> = rows.iter().copied().chain(std::iter::once((tr("Number of pages"), pages.as_str()))).collect();
+    let rows = crate::cover::rows(prj);
     // The rows centred in the box, which is wide enough for the longest key and value.
-    let (row, size, pad) = (9.0, 3.5, 3.0);
+    let (row, size, pad) = crate::cover::ROW;
     let top = at(150.0);
     for (i, (k, v)) in rows.iter().enumerate() {
         let y = top + pad + (i as f32 + 0.5) * row;
         d.text(p(cx - 5.0, y), k, size, Anchor::Right, VAnchor::Middle, Ink::FrameText);
         d.text(p(cx + 5.0, y), v, size, Anchor::Left, VAnchor::Middle, Ink::Text);
     }
-    let longest = rows.iter().map(|(k, v)| text_width(k, size).max(text_width(v, size))).fold(0.0, f32::max);
-    let half = (longest + 5.0 + 2.0 * pad).max(100.0).min(a.width() / 2.0 - 5.0);
+    let half = crate::cover::box_half_width(&rows, a);
     d.rect(p(cx - half, top), p(cx + half, top + rows.len() as f32 * row + 2.0 * pad), 0.25, Ink::Frame, false);
 }
 
@@ -2691,13 +2691,10 @@ impl PageTags<'_> {
         PageTags { short: true, min_size: PAGE_TAG_MIN, numbers }
     }
 
-    /// The tag of a device as printed.
-    fn text(&self, e: &Enclosure, it: &PanelItem) -> String {
-        if self.short {
-            crate::structure::marked_tag(&it.tag, &e.name)
-        } else {
-            it.tag.clone()
-        }
+    /// The tag of a device as printed, in the notation of the project.
+    fn text(&self, prj: &Project, e: &Enclosure, it: &PanelItem) -> String {
+        let tag = if self.short { crate::structure::marked_tag(&it.tag, &e.name) } else { it.tag.clone() };
+        prj.structures.notation.show(&tag)
     }
 
     /// The text height for the height `wanted` by the size of the device.
@@ -2765,7 +2762,7 @@ fn numbered_tags(prj: &Project, e: &Enclosure, faces: &[Face], k: f32) -> (BTree
     for face in faces {
         let items: Vec<&PanelItem> = e.items.iter().filter(|i| i.face == *face && i.kind == ItemKind::Device && i.terminal.is_empty() && !i.tag.is_empty()).collect();
         for it in reading_order(items) {
-            let text = tags.text(e, it);
+            let text = tags.text(prj, e, it);
             if tag_fits(it, &text, tags.size(tag_size(it, k, tag_labelled(prj, it))), k) {
                 continue;
             }

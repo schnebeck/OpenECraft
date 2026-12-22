@@ -32,6 +32,7 @@ impl Plugin for PanelChecks {
         reg.check("panel_layout", tr_const!("Panel layout checks"), |prj, _| {
             Ok(prj.layout.enclosures.iter().flat_map(|e| panel::validate(prj, e)).map(|f| Issue::plain(f.severity, f.message, None)).collect())
         })
+        .check_trade("mechanical")
         .command_ctx(
             "check_panel",
             tr_const!("Checks the panel layout: collisions, clearances (mounting, ventilation, EMC), service space, heights above the floor, collision classes, temperatures and manufacturability"),

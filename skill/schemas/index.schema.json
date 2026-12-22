@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "layout": {
+      "type": "number"
+    },
+    "library": {
+      "type": "number"
+    },
+    "pages": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "project": {
+      "properties": {
+        "check_settings": {
+          "properties": {
+            "accepted": {
+              "items": {
+                "properties": {
+                  "content": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "user": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "fluid": {
+          "properties": {
+            "allowance": {
+              "type": "number"
+            },
+            "color": {
+              "type": "string"
+            },
+            "groups": {
+              "items": {
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "members": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "part": {
+                    "type": "string"
+                  },
+                  "slots": {
+                    "type": "number"
+                  },
+                  "tag": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "links": {
+              "additionalProperties": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            "medium": {
+              "type": "string"
+            },
+            "prefix": {
+              "type": "string"
+            },
+            "pressure": {
+              "type": "number"
+            },
+            "size": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "format": {
+          "type": "number"
+        },
+        "info": {
+          "properties": {
+            "company": {
+              "type": "string"
+            },
+            "creator": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "properties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "revision": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "names": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "number"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "structure": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "potentials": {
+          "items": {
+            "properties": {
+              "color": {
+                "type": "string"
+              },
+              "cross_section": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "voltage": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "sections": {
+          "items": {
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "id": {
+                "type": "number"
+              },
+              "number": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "simulation": {
+          "properties": {
+            "motions": {
+              "items": {
+                "properties": {
+                  "forward": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "returns": {
+                    "type": "boolean"
+                  },
+                  "switches": {
+                    "items": {
+                      "properties": {
+                        "device": {
+                          "type": "string"
+                        },
+                        "from": {
+                          "type": "number"
+                        },
+                        "to": {
+                          "type": "number"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "time": {
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "program": {
+              "type": "string"
+            },
+            "scenarios": {
+              "items": {
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "steps": {
+                    "items": {
+                      "properties": {
+                        "Expect": {
+                          "properties": {
+                            "device": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "properties": {
+                                "More": {
+                                  "type": "number"
+                                }
+                              },
+                              "type": [
+                                "object",
+                                "string"
+                              ]
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "Set": {
+                          "properties": {
+                            "device": {
+                              "type": "string"
+                            },
+                            "on": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "Wait": {
+                          "type": "number"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "string"
+                      ]
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "wire_colors": {
+          "type": "boolean"
+        },
+        "wire_defaults": {
+          "properties": {
+            "color": {
+              "type": "string"
+            },
+            "cross_section": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "wire_numbering": {
+          "properties": {
+            "prefix": {
+              "type": "string"
+            },
+            "scheme": {
+              "type": "string"
+            },
+            "start": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "workflow": {
+          "properties": {
+            "approvers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "required": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "title": "index",
+  "type": "object"
+}

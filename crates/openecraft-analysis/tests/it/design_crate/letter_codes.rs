@@ -1,13 +1,20 @@
 #![allow(unused_imports)]
 use openecraft_core::letter_codes::*;
 // uses of the module
-use openecraft_core::issue::{Issue, Severity};
-use openecraft_core::model::{Project, SymbolInst};
-use openecraft_core::parts::FnKind;
-use openecraft_core::structure::{letters_of, Dt};
-use openecraft_core::symbols::{Category, ContactKind, Func, SymbolDef};
-use openecraft_i18n::{tr, tr_const, tr_fmt};
-use std::collections::{BTreeMap, BTreeSet};
+use openecraft_core::issue::{Issue, Severity};
+
+use openecraft_core::model::{Project, SymbolInst};
+
+use openecraft_core::parts::FnKind;
+
+use openecraft_core::structure::{letters_of, Dt};
+
+use openecraft_core::symbols::{Category, ContactKind, Func, SymbolDef};
+
+use openecraft_i18n::{tr, tr_const, tr_fmt};
+
+use std::collections::{BTreeMap, BTreeSet};
+
 use openecraft_core::model::structure::LetterScheme;
 use openecraft_core::geom::p;
 use openecraft_core::model::{Cable, Page, PageKind};
@@ -48,16 +55,68 @@ fn every_scheme_has_a_code_for_every_class() {
 }
 
 #[test]
-fn every_classified_symbol_exists_in_the_library() {
+fn every_class_a_shipped_symbol_names_is_a_class_of_the_schemes() {
     let classes: BTreeSet<&str> = CLASSES.iter().map(|c| c.0).collect();
-    let mut seen = BTreeSet::new();
-    for (class, keys) in SYMBOLS {
-        assert!(classes.contains(class), "{class}");
-        for k in *keys {
-            assert!(seen.insert(*k), "{k} in two classes");
-            let d = sym(k).unwrap_or_else(|| panic!("no symbol {k}"));
-            assert_eq!(class_of_symbol(d), Some(*class), "{k}");
+    let mut named = BTreeSet::new();
+    for d in openecraft_core::symbols::library() {
+        if let Some(class) = class_of_symbol(d) {
+            assert!(classes.contains(class), "{}: {class}", d.key);
+            named.insert(class);
         }
+    }
+    assert!(named.len() > 40, "{named:?}");
+    // The letters of a class in the overview are those of the shipped symbols of the class.
+    let rows = code_rows(&Project::default());
+    let letters = |class: &str| rows.iter().find(|r| r.class == class).map(|r| r.symbols.clone()).unwrap();
+    assert_eq!((letters("relay"), letters("signal_lamp"), letters("terminal")), ("K".to_string(), "P".to_string(), "X".to_string()));
+    assert_eq!(class_of_symbol(sym("nfpa_coil").unwrap()), Some("relay"), "an NFPA alias has the class of its drawing");
+    // With NFPA first, the letters of its drawings: its valve is an M, its 1-pole breaker a Q.
+    let mut nfpa = Project::default();
+    nfpa.standards.order = vec!["nfpa".into()];
+    let rows = code_rows(&nfpa);
+    let letters = |class: &str| rows.iter().find(|r| r.class == class).map(|r| r.symbols.clone()).unwrap();
+    assert_eq!(letters("valve"), "M");
+    assert!(letters("miniature_circuit_breaker").split('|').any(|l| l == "Q"), "{}", letters("miniature_circuit_breaker"));
+    assert_eq!(code_rows(&Project::default()).iter().find(|r| r.class == "valve").unwrap().symbols, "QM");
+}
+
+/// The letters of a list of standards are kept while the list stays the same (3.32 PR 5): every
+/// change of the list or of its pins gives the letters of the new one.
+#[test]
+fn the_letters_of_a_list_of_standards_follow_its_changes() {
+    let valve = |prj: &Project| code_rows(prj).into_iter().find(|r| r.class == "valve").unwrap().symbols;
+    let mut prj = Project::default();
+    prj.standards.order = vec!["nfpa".into(), "iec".into()];
+    assert_eq!(valve(&prj), "M");
+    assert_eq!(valve(&prj), "M", "kept");
+    assert_eq!(valve(&Project::default()), "QM");
+    assert_eq!(valve(&prj), "M");
+    prj.standards.pins.entry("symbol".into()).or_default().insert("valve".into(), "iec".into());
+    assert_eq!(valve(&prj), "QM", "pinned to IEC");
+    prj.standards.pins.clear();
+    assert_eq!(valve(&prj), "M");
+    prj.standards.order = vec!["iec".into(), "nfpa".into()];
+    assert_eq!(valve(&prj), "QM", "IEC first");
+    let mut clone = prj.clone();
+    clone.standards.order.reverse();
+    assert_eq!((valve(&prj), valve(&clone), valve(&prj)), ("QM".to_string(), "M".to_string(), "QM".to_string()), "two projects in turn");
+}
+
+/// The letters are computed once for a list of standards, also while another list is asked in
+/// between (a second window).
+#[test]
+fn the_letters_of_a_list_of_standards_are_kept_for_several_lists() {
+    use openecraft_core::letter_codes::letters_of_standards;
+    use std::sync::Arc;
+    let mut a = Project::default();
+    a.standards.order = vec!["nfpa".into(), "iec".into()];
+    let mut b = a.clone();
+    b.standards.order = vec!["iec".into(), "nfpa".into()];
+    let (first_a, first_b) = (letters_of_standards(&a), letters_of_standards(&b));
+    assert!(!Arc::ptr_eq(&first_a, &first_b));
+    for _ in 0..3 {
+        assert!(Arc::ptr_eq(&letters_of_standards(&a), &first_a), "list a kept");
+        assert!(Arc::ptr_eq(&letters_of_standards(&b), &first_b), "list b kept");
     }
 }
 

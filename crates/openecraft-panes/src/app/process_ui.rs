@@ -10,6 +10,7 @@ use openecraft_api::Plugins;
 use openecraft_core::electrofluid::{self, DeviceGroup, GroupKind};
 use openecraft_core::engine::{FieldValue, Op, Origin, TypedOp};
 use openecraft_core::fluid::{self, Medium};
+use openecraft_core::model::device_ref::DeviceText;
 use openecraft_core::model::{Project, ReportId, ReportKind, Wire};
 use openecraft_core::netlist::Net;
 use openecraft_core::process::{self, PctLoop, Status};
@@ -56,9 +57,10 @@ pub fn trimmed(text: &str) -> String {
     text.trim().to_string()
 }
 
-pub fn tags_edit(ui: &mut egui::Ui, salt: impl std::hash::Hash + std::fmt::Debug, tags: &mut Vec<String>, hint: &str, width: f32) {
+/// A list of device tags typed as one text: the tags that stay keep their device.
+pub fn tags_edit(ui: &mut egui::Ui, salt: impl std::hash::Hash + std::fmt::Debug, tags: &mut Vec<DeviceText>, hint: &str, width: f32) {
     if let (_, Some(text)) = typed_text(ui, salt, &tags.join(" "), |t| parse_tags(t).join(" "), hint, width) {
-        *tags = parse_tags(&text);
+        openecraft_core::model::device_ref::set_texts(tags, parse_tags(&text));
     }
 }
 
@@ -138,7 +140,7 @@ pub fn process_action(session: &mut Session, plugins: &Plugins, st: &mut Process
         Action::AddGroup => {
             let used = |t: &str| prj.fluid.groups.iter().any(|g| g.tag == t) || prj.all_tags().iter().any(|x| x == t);
             let tag = (1..).map(|n| format!("-KH{n}")).find(|t| !used(t)).unwrap_or_default();
-            fluid.groups.push(DeviceGroup { tag, ..Default::default() });
+            fluid.groups.push(DeviceGroup { tag: tag.into(), ..Default::default() });
             step(session, "set_fluid_group", FieldValue::fluid(fluid_now), FieldValue::fluid(fluid));
         }
         Action::RemoveGroup(i) => {
@@ -296,13 +298,16 @@ pub fn groups_tab(session: &mut Session, ui: &mut egui::Ui, report: &mut Option<
             openecraft_ui::ui_kit::table_header(ui, &[tr("Group"), tr("Kind"), tr("Description"), tr("Places"), tr("Devices"), tr("Part"), ""]);
             let mut fluid = session.prj.fluid.clone();
             for (i, g) in fluid.groups.iter_mut().enumerate() {
-                ui.add(egui::TextEdit::singleline(&mut g.tag).desired_width(60.0));
+                let mut tag = g.tag.to_string();
+                if ui.add(egui::TextEdit::singleline(&mut tag).desired_width(60.0)).changed() {
+                    g.tag.set(tag);
+                }
                 egui::ComboBox::from_id_salt(("gkind", i)).selected_text(g.kind.title()).show_ui(ui, |ui| {
                     for k in GroupKind::ALL {
                         ui.selectable_value(&mut g.kind, k, k.title());
                     }
                 });
-                ui.add(egui::TextEdit::singleline(&mut g.description).desired_width(160.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut g.description, 160.0));
                 ui.add(egui::DragValue::new(&mut g.slots).range(0..=128).clamp_existing_to_range(false)).on_hover_text(tr("0 = not limited"));
                 tags_edit(ui, ("gmembers", i), &mut g.members, "-QM1 -QM2", 200.0);
                 ui.add(egui::TextEdit::singleline(&mut g.part).desired_width(100.0));
@@ -349,17 +354,17 @@ pub fn electro_fluid_tab(session: &mut Session, st: &mut ProcessUi, ui: &mut egu
                     *jump = Some(target);
                 }
                 ui.label(function);
-                let mut els = fluid.links.get(&tag).cloned().unwrap_or_default();
+                let mut els = fluid.links.get(tag.as_str()).cloned().unwrap_or_default();
                 let before = els.clone();
                 tags_edit(ui, ("links", &tag), &mut els, "-MB1", 160.0);
                 if els != before {
                     if els.is_empty() {
-                        fluid.links.remove(&tag);
+                        fluid.links.remove(tag.as_str());
                     } else {
-                        fluid.links.insert(tag.clone(), els.clone());
+                        fluid.links.insert(tag.as_str().into(), els.clone());
                     }
                 }
-                let missing: Vec<&String> = els.iter().filter(|e| !idx.devices.contains_key(*e)).collect();
+                let missing: Vec<&str> = els.iter().map(|e| e.as_str()).filter(|e| !idx.devices.contains_key(*e)).collect();
                 if solenoids > 0 && els.is_empty() {
                     ui.colored_label(crate::style::warning(), tr("Solenoid not linked"));
                 } else if !missing.is_empty() {
@@ -399,7 +404,7 @@ pub fn loops_tab(session: &mut Session, ui: &mut egui::Ui, jump: &mut Option<(us
                     Some(i) => {
                         let d = &mut defined[i];
                         ui.add(egui::TextEdit::singleline(&mut d.name).desired_width(60.0));
-                        ui.add(egui::TextEdit::singleline(&mut d.description).desired_width(200.0));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut d.description, 200.0));
                         ui.add(egui::TextEdit::singleline(&mut d.range).desired_width(100.0));
                         tags_edit(ui, ("ldevices", i), &mut d.devices, "-KF101", 120.0);
                     }

@@ -38,6 +38,7 @@ A let line is a variable, not an element	Bir let satırı bir değişkendir, ö�
 A letter code has the letters A to Z only: {}	Bir harf kodu yalnızca A ile Z arasındaki harflerden oluşur: {}
 A level, a sort and an input of a view need a format	Bir görünümün düzeyi, sıralaması ve girişi için biçim gerekir
 A limit of the glare rating lies between 10 and 40; 0 takes that of the use	Kamaşma değerlendirmesinin sınır değeri 10 ile 40 arasındadır; 0 kullanımınkini alır
+A list of devices outside the pages shows a tag other than the name of its device	Sayfaların dışındaki bir cihaz listesi, cihazının adından farklı bir etiket gösteriyor
 A luminaire turns in steps of 90°	Bir armatür 90° adımlarla döner
 A name expected at the end of the program	Programın sonunda bir ad bekleniyor
 A name expected instead of {}	{} yerine bir ad bekleniyor
@@ -74,7 +75,7 @@ A value expected instead of {}	{} yerine bir değer bekleniyor
 A variable needs a name	Bir değişkenin bir adı olmalıdır
 A view cannot list this kind of object yet	Bir görünüm bu tür nesneleri henüz listeleyemez
 A whole number expected instead of {}	{} yerine bir tam sayı bekleniyor
-A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Bir tel, kablo sembolü, bağlantı tanımı veya kablo tanımı kablosunun adından farklı bir etiket gösteriyor
+A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	Bir tel, kablo sembolü, bağlantı tanımı, kablo tanımı, bus bağlantısı veya saha kablosu kablosunun adından farklı bir etiket gösteriyor
 A0 landscape	A0 yatay
 A1 landscape	A1 yatay
 A2 landscape	A2 yatay
@@ -511,6 +512,7 @@ Description of the page's location (structure management)	Sayfanın konumunun a�
 Designer	Tasarımcı
 Desk	Masa
 Device connection box	Cihaz bağlantı kutusu
+Device connection box three-phase	Üç fazlı cihaz bağlantı kutusu
 Device connection diagram	Cihaz bağlantı şeması
 Device data of {} without symbol or panel item	Sembolü veya pano öğesi olmayan {} cihaz verileri
 Device description file	Cihaz tanım dosyası
@@ -611,7 +613,9 @@ Earth electrode	Topraklama elektrodu
 Earth rod	Topraklama kazığı
 East-west on a flat roof	Düz çatıda doğu-batı
 Edit pages	Sayfaları düzenle
+Edit parts	Parçaları düzenle
 Edit project data	Proje verilerini düzenle
+Edit the library	Kitaplığı düzenle
 Efficiency	Verim
 Efficiency class	Verimlilik sınıfı
 Electrical data	Elektriksel veriler
@@ -779,6 +783,8 @@ Full page name (=A1+CAB1&EFS/3)	Tam sayfa adı (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	En dolu bölüm (mm)
 Function and location	Fonksiyon ve konum
 Function category	Fonksiyon kategorisi
+Function definition {} has the item number {} of the built-in definition {}	{0} fonksiyon tanımı, birlikte gelen {2} tanımının {1} öğe numarasına sahip
+Function definitions {} and {} have the same item number {}	{} ve {} fonksiyon tanımları aynı {} öğe numarasına sahip
 Function of the page	Sayfanın fonksiyonu
 Function text shown	Gösterilen işlev metni
 Function, installation site and location	Fonksiyon, kurulum yeri ve konum
@@ -1006,12 +1012,20 @@ Isolating and switching devices in the right places	Ayırma ve anahtarlama cihaz
 It holds data of a newer version of OpenECraft: open the project again	OpenECraft'ın daha yeni bir sürümünün verilerini içeriyor: projeyi yeniden açın
 Item	Öğe
 Item ID	Öğe kimliği
+Item number {} has {} segments, the numbering scheme of its kind has {}	{} öğe numarasının {} segmenti var, türünün numaralandırma şemasında {} var
+Item number {} of function definition {} does not fit the numbering scheme of function definitions	{1} fonksiyon tanımının {0} öğe numarası fonksiyon tanımlarının numaralandırma şemasına uymuyor
+Item number {} of function definition {} names {} connection points, the definition has {}	{1} fonksiyon tanımının {0} öğe numarası {2} bağlantı noktası belirtiyor, tanımın {3} noktası var
+Item number {} of symbol {} does not fit the numbering scheme of symbols	{1} sembolünün {0} öğe numarası sembollerin numaralandırma şemasına uymuyor
+Item number {} of symbol {} names {} connection points, the symbol has {}	{1} sembolünün {0} öğe numarası {2} bağlantı noktası belirtiyor, sembolün {3} noktası var
+Item numbers of the project's symbols and function definitions	Projenin sembollerinin ve fonksiyon tanımlarının öğe numaraları
 Items	Öğeler
 Items from standards further down the list	Listede daha aşağıdaki standartlardan öğeler
 JIS (JIS C 0617)	JIS (JIS C 0617)
 Joule	Joule
 Jumpers	Köprüler
 Junction box	Buat
+Junction box with terminals	Klemensli buat
+Junction box with terminals three-phase	Üç fazlı klemensli buat
 Keep a backup of a project file when it is saved	Kaydederken proje dosyasının yedeğini sakla
 Keep free	Boş tut
 Kelvin	Kelvin
@@ -1076,6 +1090,7 @@ Line reactor	Şebeke reaktörü
 Linear motor 3-phase	Lineer motor 3 fazlı
 Lines of the type {} are drawn dashed.	{} türündeki çizgiler kesikli çizilir.
 List of values	Değer listesi
+Lists of devices outside the pages bound to the device of their tag	Sayfaların dışındaki cihaz listeleri etiketlerinin cihazına bağlandı
 Literal braces	Süslü parantezler (değişmez)
 Litre per minute	Dakikada litre
 Litre per second	Saniyede litre
@@ -1283,6 +1298,7 @@ Names section {}, which the files do not have	Dosyalarda olmayan {} bölümüne 
 Names snapshot {}, which the files do not have	Dosyalarda olmayan {} anlık görüntüsüne başvuruyor
 Names structure identifier row {}, which the files do not have	Dosyalarda olmayan {} yapı tanımlayıcı satırına başvuruyor
 Names {}, which the files do not have	Dosyalarda olmayan {} öğesine başvuruyor
+Needs the right {}	{} yetkisi gerekir
 Net {}	Ağ {}
 Nets	Ağlar
 Network (m)	Ağ (m)
@@ -2131,6 +2147,7 @@ Switching frequency	Anahtarlama frekansı
 Switching output	Anahtarlama çıkışı
 Symbol {} belongs to no device: it is no placement of a function	{} sembolü hiçbir cihaza ait değil: bir fonksiyonun yerleştirmesi değildir
 Symbols as single lines and texts instead of blocks with their device tags and connection points as attributes	Semboller, cihaz etiketleri ve bağlantı noktaları öznitelik olan bloklar yerine tek tek çizgiler ve metinler olarak
+Symbols {} and {} have the same item number {}	{} ve {} sembolleri aynı {} öğe numarasına sahip
 Syntax error in the formula at {}	Formülde {} konumunda sözdizimi hatası
 T-junction on page {} does not fit its wires: it needs one wire in its direction, two across and no connection point there	Sayfa {} üzerindeki T parçası tellerine uymuyor: yönünde bir tel, enine iki tel gerekir ve orada bağlantı noktası olmamalı
 Tabloid landscape	Tabloid yatay
@@ -2538,7 +2555,7 @@ Wire number {} is used for {} different potentials	Tel numarası {}, {} farklı 
 Wire refers to unknown connection class {}	Bağlantı bilinmeyen {} bağlantı sınıfına başvuruyor
 Wire {} – {} changed after it was wired	Tel {} – {} kablolandıktan sonra değiştirildi
 Wires at connection points	Bağlantı noktalarındaki teller
-Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag	Teller, kablo sembolleri, bağlantı tanımları ve kablo tanımları etiketlerinin kablosuna bağlandı
+Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag	Teller, kablo sembolleri, bağlantı tanımları, kablo tanımları, bus bağlantıları ve saha kabloları etiketlerinin kablosuna bağlandı
 Wires, cables and tubes	Teller, kablolar ve tüpler
 Wiring machine	Kablo işleme makinesi
 Wiring machine job list (CSV)	Kablo işleme makinesi iş listesi (CSV)

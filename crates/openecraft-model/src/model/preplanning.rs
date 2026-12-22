@@ -1,6 +1,7 @@
 //! Data of `crate::preplanning` that the project file holds (see `docs/architecture.md`).
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// Pre-planning of a plant before the schematic: a tree of segments (plant, area,
 /// unit, …) with the devices planned in them, and segment templates.
@@ -11,11 +12,15 @@ pub struct Preplanning {
     pub segments: Vec<Segment>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub templates: Vec<SegmentTemplate>,
+    /// The project's segment definitions (roadmap 2.28, a library kind); a key of a built-in one
+    /// takes its place.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub definitions: Vec<SegmentDefinition>,
 }
 
 impl Preplanning {
     pub fn is_empty(&self) -> bool {
-        self.segments.is_empty() && self.templates.is_empty()
+        self.segments.is_empty() && self.templates.is_empty() && self.definitions.is_empty()
     }
 
     /// The hidden ids of the segments and planned devices.
@@ -29,6 +34,15 @@ impl Preplanning {
     pub fn newest_format(&self) -> bool {
         let planned = |d: &PlannedDevice| d.id != 0 || d.refined != 0 || d.object != PlanningKind::Function || d.parent != 0 || d.level != 0 || !d.sort_key.is_empty();
         self.segments.iter().any(|s| s.level != 0 || !s.sort_key.is_empty() || s.devices.iter().any(planned))
+    }
+
+    /// Whether it holds segment definitions, an object made from one (also in a template) or a `refines` link with its
+    /// transfer, macro or hashes: the builds of 2026.12.20 (0.1.7) would drop them on a save.
+    pub fn holds_newest(&self) -> bool {
+        let planned = |d: &PlannedDevice| !d.definition.is_empty() || d.transfer != 0 || !d.macro_key.is_empty() || !d.hash.is_empty();
+        !self.definitions.is_empty()
+            || self.templates.iter().any(|t| t.devices.iter().any(planned))
+            || self.segments.iter().any(|s| !s.definition.is_empty() || s.devices.iter().any(planned))
     }
 }
 
@@ -54,6 +68,9 @@ pub struct Segment {
     /// Order among the segments of its parent (before the name).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub sort_key: String,
+    /// Key of the segment definition it was made from (empty: none).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub definition: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub devices: Vec<PlannedDevice>,
 }
@@ -129,6 +146,20 @@ pub struct PlannedDevice {
     /// Order among the objects of its parent.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub sort_key: String,
+    /// Key of the segment definition it was made from (empty: none).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub definition: String,
+    /// The transfers to detail of the `refines` link: 1 for the refinement, one more for every
+    /// update applied since (0: not refined).
+    #[serde(skip_serializing_if = "is_none")]
+    pub transfer: u64,
+    /// The page macro the device was made from (empty: refined into a device drawn by hand).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub macro_key: String,
+    /// Hash of each planning value at the last transfer, by property (`description`, `part`): a
+    /// device value with another hash was changed by hand since.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub hash: BTreeMap<String, u32>,
 }
 
 fn is_function(k: &PlanningKind) -> bool {
@@ -145,6 +176,46 @@ fn is_none(v: &u64) -> bool {
 
 fn is_zero(v: &f32) -> bool {
     *v == 0.0
+}
+
+/// A segment definition (roadmap 2.28, library kind `segment_definition`): the kind of planning
+/// object it makes, the default values of its properties and the definitions of the children made
+/// with it, so that definitions nest.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SegmentDefinition {
+    pub key: String,
+    pub name: String,
+    pub kind: PlanningKind,
+    /// Default values by property (`description`, `function`, `location` of a segment; `kind`,
+    /// `description`, `power`, `voltage`, `part`, `macro` of another object).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub properties: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<DefinitionChild>,
+    /// Made by a user or a company, not shipped.
+    #[serde(skip_serializing_if = "no")]
+    pub user_defined: bool,
+}
+
+/// A child of a segment definition: the definition of the objects made, how many and their order.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DefinitionChild {
+    pub key: String,
+    /// How many (0 counts as 1).
+    #[serde(skip_serializing_if = "is_none_u32")]
+    pub count: u32,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub sort_key: String,
+}
+
+fn no(b: &bool) -> bool {
+    !*b
+}
+
+fn is_none_u32(v: &u32) -> bool {
+    *v == 0
 }
 
 /// A reusable set of planned devices.

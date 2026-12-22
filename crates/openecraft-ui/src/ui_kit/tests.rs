@@ -146,3 +146,24 @@ fn collapse_toggle_rect(ui: &mut Ui) -> f32 {
     collapse_toggle(ui, ui.make_persistent_id("toggle"), "Default", "", false);
     ui.cursor().top() - top
 }
+
+#[test]
+fn a_text_field_grows_with_its_text_up_to_a_limit() {
+    let ctx = egui::Context::default();
+    let mut widths = (0.0, 0.0, 0.0, 0.0);
+    ctx.run_ui(egui::RawInput::default(), |ui| {
+        widths = (
+            field_width(ui, "", 200.0),
+            field_width(ui, "Extension of the production hall, building 2, second floor", 200.0),
+            field_width(ui, &"W".repeat(400), 200.0),
+            field_width(ui, &"W".repeat(400), 600.0),
+        );
+    })
+    .textures_delta
+    .clear();
+    let (empty, long, huge, wide) = widths;
+    assert_eq!(empty, 200.0, "an empty field keeps its width");
+    assert!(long > 300.0 && long < FIELD_MAX_WIDTH, "a long name is shown whole: {long}");
+    assert_eq!(huge, FIELD_MAX_WIDTH, "but not wider than the limit");
+    assert_eq!(wide, 600.0, "a field asked wider than the limit keeps its width");
+}

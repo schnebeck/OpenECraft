@@ -1,0 +1,1107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "items": {
+    "properties": {
+      "author": {
+        "type": "string"
+      },
+      "date": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "pages": {
+        "items": {
+          "properties": {
+            "conn_defs": {
+              "items": {
+                "properties": {
+                  "hidden": {
+                    "type": "boolean"
+                  },
+                  "id": {
+                    "type": "number"
+                  },
+                  "line": {
+                    "type": "number"
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "pos": {
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "t": {
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "description": {
+              "type": "string"
+            },
+            "id": {
+              "type": "number"
+            },
+            "kind": {
+              "properties": {
+                "Mounting": {
+                  "type": "number"
+                },
+                "Report": {
+                  "type": "string"
+                }
+              },
+              "type": [
+                "object",
+                "string"
+              ]
+            },
+            "locked": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            },
+            "symbols": {
+              "items": {
+                "properties": {
+                  "function_text": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "number"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "pins": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "pos": {
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "rot": {
+                    "type": "number"
+                  },
+                  "sym": {
+                    "type": "string"
+                  },
+                  "tag": {
+                    "type": "string"
+                  },
+                  "tag_offset": {
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "texts": {
+              "items": {
+                "properties": {
+                  "id": {
+                    "type": "number"
+                  },
+                  "pos": {
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "size": {
+                    "type": "number"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "wires": {
+              "items": {
+                "properties": {
+                  "a": {
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "b": {
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "cable": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "core": {
+                    "type": "string"
+                  },
+                  "cross_section": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "project": {
+        "properties": {
+          "cables": {
+            "items": {
+              "properties": {
+                "cable_type": {
+                  "type": "string"
+                },
+                "core_rows": {
+                  "items": {
+                    "properties": {
+                      "connection": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "cores": {
+                  "type": "string"
+                },
+                "cross_section": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "length": {
+                  "type": "number"
+                },
+                "part": {
+                  "type": "string"
+                },
+                "tag": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "clients": {
+            "items": {
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "device_ids": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object"
+          },
+          "devices": {
+            "additionalProperties": {
+              "properties": {
+                "parts": {
+                  "items": {
+                    "properties": {
+                      "accessory_of": {
+                        "type": "number"
+                      },
+                      "count": {
+                        "type": "number"
+                      },
+                      "id": {
+                        "type": "number"
+                      },
+                      "number": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "format": {
+            "type": "number"
+          },
+          "forms": {
+            "type": "object"
+          },
+          "harnesses": {
+            "items": {
+              "properties": {
+                "connections": {
+                  "items": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "length": {
+                  "type": "number"
+                },
+                "tag": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "info": {
+            "properties": {
+              "company": {
+                "type": "string"
+              },
+              "creator": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "properties": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "revision": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "layout": {
+            "properties": {
+              "duct_fill_limit": {
+                "type": "number"
+              },
+              "enclosures": {
+                "items": {
+                  "properties": {
+                    "depth": {
+                      "type": "number"
+                    },
+                    "door_clearance": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number"
+                    },
+                    "id": {
+                      "type": "number"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "d": {
+                            "type": "number"
+                          },
+                          "face": {
+                            "type": "string"
+                          },
+                          "h": {
+                            "type": "number"
+                          },
+                          "id": {
+                            "type": "number"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "mounted_on": {
+                            "type": "number"
+                          },
+                          "part": {
+                            "type": "string"
+                          },
+                          "seated_on_rail": {
+                            "type": "boolean"
+                          },
+                          "tag": {
+                            "type": "string"
+                          },
+                          "w": {
+                            "type": "number"
+                          },
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "part": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "ferrules": {
+                "type": "boolean"
+              },
+              "hardware": {
+                "type": "boolean"
+              },
+              "wire_reserve": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "next_id": {
+            "type": "number"
+          },
+          "pages": {
+            "items": {
+              "properties": {
+                "conn_defs": {
+                  "items": {
+                    "properties": {
+                      "hidden": {
+                        "type": "boolean"
+                      },
+                      "id": {
+                        "type": "number"
+                      },
+                      "line": {
+                        "type": "number"
+                      },
+                      "number": {
+                        "type": "string"
+                      },
+                      "pos": {
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "t": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "number"
+                },
+                "kind": {
+                  "properties": {
+                    "Mounting": {
+                      "type": "number"
+                    },
+                    "Report": {
+                      "type": "string"
+                    }
+                  },
+                  "type": [
+                    "object",
+                    "string"
+                  ]
+                },
+                "locked": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "symbols": {
+                  "items": {
+                    "properties": {
+                      "function_text": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "number"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "pins": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "pos": {
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "rot": {
+                        "type": "number"
+                      },
+                      "sym": {
+                        "type": "string"
+                      },
+                      "tag": {
+                        "type": "string"
+                      },
+                      "tag_offset": {
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "texts": {
+                  "items": {
+                    "properties": {
+                      "id": {
+                        "type": "number"
+                      },
+                      "pos": {
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "size": {
+                        "type": "number"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "wires": {
+                  "items": {
+                    "properties": {
+                      "a": {
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "b": {
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "cable": {
+                        "type": "string"
+                      },
+                      "color": {
+                        "type": "string"
+                      },
+                      "core": {
+                        "type": "string"
+                      },
+                      "cross_section": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "number"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "properties": {
+                "accessories": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "accessory": {
+                  "type": "boolean"
+                },
+                "accessory_mount": {
+                  "type": "string"
+                },
+                "certificates": {
+                  "type": "string"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "current": {
+                  "type": "string"
+                },
+                "datasheet": {
+                  "type": "string"
+                },
+                "depth": {
+                  "type": "number"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "functions": {
+                  "items": {
+                    "properties": {
+                      "description": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "pins": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "group": {
+                  "type": "string"
+                },
+                "height": {
+                  "type": "number"
+                },
+                "identifier": {
+                  "type": "string"
+                },
+                "manufacturer": {
+                  "type": "string"
+                },
+                "model_2d": {
+                  "properties": {
+                    "height": {
+                      "type": "number"
+                    },
+                    "prims": {
+                      "items": {
+                        "properties": {
+                          "a": {
+                            "items": {
+                              "type": "number"
+                            },
+                            "type": "array"
+                          },
+                          "b": {
+                            "items": {
+                              "type": "number"
+                            },
+                            "type": "array"
+                          },
+                          "c": {
+                            "items": {
+                              "type": "number"
+                            },
+                            "type": "array"
+                          },
+                          "closed": {
+                            "type": "boolean"
+                          },
+                          "fill": {
+                            "type": "boolean"
+                          },
+                          "max": {
+                            "items": {
+                              "type": "number"
+                            },
+                            "type": "array"
+                          },
+                          "min": {
+                            "items": {
+                              "type": "number"
+                            },
+                            "type": "array"
+                          },
+                          "pts": {
+                            "items": {
+                              "items": {
+                                "type": "number"
+                              },
+                              "type": "array"
+                            },
+                            "type": "array"
+                          },
+                          "r": {
+                            "type": "number"
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "width": {
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "model_3d": {
+                  "properties": {
+                    "colors": {
+                      "items": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    },
+                    "triangles": {
+                      "items": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    },
+                    "vertices": {
+                      "items": {
+                        "items": {
+                          "type": "number"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                },
+                "mounting": {
+                  "type": "string"
+                },
+                "mounting_data": {
+                  "properties": {
+                    "clearance_bottom": {
+                      "type": "number"
+                    },
+                    "clearance_top": {
+                      "type": "number"
+                    },
+                    "cutouts": {
+                      "items": {
+                        "properties": {
+                          "shape": {
+                            "properties": {
+                              "round": {
+                                "properties": {
+                                  "d": {
+                                    "type": "number"
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "faces": {
+                      "type": "string"
+                    },
+                    "fastening": {
+                      "type": "string"
+                    },
+                    "outside": {
+                      "type": "number"
+                    },
+                    "power_loss": {
+                      "type": "number"
+                    },
+                    "terminal_type": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "order_number": {
+                  "type": "string"
+                },
+                "pack_quantity": {
+                  "type": "number"
+                },
+                "power": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "number"
+                },
+                "price_unit": {
+                  "type": "number"
+                },
+                "quantity_unit": {
+                  "type": "string"
+                },
+                "subgroup": {
+                  "type": "string"
+                },
+                "supplier": {
+                  "type": "string"
+                },
+                "tech_data": {
+                  "type": "string"
+                },
+                "top_group": {
+                  "type": "string"
+                },
+                "type_number": {
+                  "type": "string"
+                },
+                "voltage": {
+                  "type": "string"
+                },
+                "weight": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "potentials": {
+            "items": {
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "cross_section": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "voltage": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "simulation": {
+            "properties": {
+              "motions": {
+                "items": {
+                  "properties": {
+                    "forward": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "returns": {
+                      "type": "boolean"
+                    },
+                    "switches": {
+                      "items": {
+                        "properties": {
+                          "device": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "number"
+                          },
+                          "to": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "time": {
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "program": {
+                "type": "string"
+              },
+              "scenarios": {
+                "items": {
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "steps": {
+                      "items": {
+                        "properties": {
+                          "Expect": {
+                            "properties": {
+                              "device": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "properties": {
+                                  "More": {
+                                    "type": "number"
+                                  }
+                                },
+                                "type": [
+                                  "object",
+                                  "string"
+                                ]
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "Set": {
+                            "properties": {
+                              "device": {
+                                "type": "string"
+                              },
+                              "on": {
+                                "type": "boolean"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "Wait": {
+                            "type": "number"
+                          }
+                        },
+                        "type": [
+                          "object",
+                          "string"
+                        ]
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "wire_defaults": {
+            "properties": {
+              "color": {
+                "type": "string"
+              },
+              "cross_section": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "wire_numbering": {
+            "properties": {
+              "prefix": {
+                "type": "string"
+              },
+              "scheme": {
+                "type": "string"
+              },
+              "start": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "round": {
+        "type": "number"
+      },
+      "state": {
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "title": "data.revisions",
+  "type": "array"
+}

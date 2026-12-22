@@ -139,6 +139,13 @@ impl App {
                         if !self.entry_runs(&h.item) {
                             r.inner.clone().on_disabled_hover_text(tr_fmt!("The plugin {} is switched off", tr("Drawing")));
                         }
+                        let refusal = match &h.item {
+                            Entry::Plugin(c) => (!enabled).then(|| self.plugin_command_refusal(c)),
+                            item => item.cmd().and_then(|c| self.cmd_refusal(c)),
+                        };
+                        if let Some(why) = refusal {
+                            r.inner.clone().on_disabled_hover_text(why);
+                        }
                         // Only when the selection moved: every frame would undo the wheel.
                         if selected && self.search.reveal {
                             r.inner.scroll_to_me(None);
@@ -202,7 +209,7 @@ impl App {
         };
         let best = command_line::best(&self.search.line, |d| tr(d.title).to_string(), &names);
         let r = ui
-            .add(egui::TextEdit::singleline(&mut self.search.line).desired_width(110.0).hint_text(tr("Command…")))
+            .add(openecraft_ui::ui_kit::text_field(ui, &mut self.search.line, 110.0).hint_text(tr("Command…")))
             .on_hover_text(match self.editor.shortcuts.cmd_text(Cmd::CommandLine) {
                 keys if keys.is_empty() => tr(commands::def(Cmd::CommandLine).tip).to_string(),
                 keys => format!("{} ({keys})", tr(commands::def(Cmd::CommandLine).tip)),

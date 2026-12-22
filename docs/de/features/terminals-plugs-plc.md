@@ -17,7 +17,7 @@ technischen Daten `Terminal type: PE`, alle anderen deren Durchgangsklemmen-Arti
 **automatisches Zubehör**
 aus den technischen Daten der Klemmenartikel (`End bracket: …`, `End plate: …`,
 `Jumper: …` mit Brückenartikeln `Poles: n`; ein Endhalter-Artikel in der Artikelliste
-der Leiste, Produktgruppe `End bracket`, ersetzt den aus den technischen Daten): ein Endhalter an beiden Enden, ein
+der Leiste, Produktgruppe `End bracket`, ersetzt den aus den technischen Daten, wo er in der Liste auch steht): ein Endhalter an beiden Enden, ein
 Abschlussdeckel nach der letzten Klemme jedes Artikels, Steckbrücken der kürzesten
 passenden Länge (gekürzt, wenn länger, Zinken ausgebrochen bei Klemmen dazwischen) – in
 der Stückliste, im Klemmenplan, im Schaltschrankaufbau (2D / 3D) und in der Prüfung;
@@ -26,7 +26,7 @@ einen Schalter für das automatische Zubehör.
 **Etagenklemmen**: Eine Klemme auf Etage 2 oder höher sitzt auf dem Block der
 Klemme davor (ein Artikel je Block, technische Daten `Levels: 2`); der Klemmenplan
 listet jede Etage, der Aufbau auf der Schiene und die Stückliste zählen Blöcke,
-und die Prüfung meldet mehr Etagen, als der Artikel hat. Die Etage lässt sich auch am Klemmensymbol selbst setzen (`set_terminal` mit `id`, der
+und die Prüfung meldet mehr Etagen, als der Artikel hat. Im Aufbau wird eine Klemme auf einer oberen Etage an die Anschlusspunkte ihres Blocks verdrahtet, auch mit einer eigenen Bezeichnung. Die Etage lässt sich auch am Klemmensymbol selbst setzen (`set_terminal` mit `id`, der
 Symbol-Id aus `get_strip`; eine Klemmennummer wie `3@2` in der Tabelle der Klemmen, den
 Eigenschaften, dem Fenster Klemmenleisten, `set_properties` oder der Beschriftung von
 `place_symbol` / `update_symbol`; das Feld *Klemmenetage* der Eigenschaften; oder das
@@ -250,7 +250,11 @@ die auf mehreren Karten verwendet werden, werden gemeldet. Jeder Export schreibt
 Variablennamen in den Zeichen und der Länge, die sein Werkzeug annimmt (`ä` als `ae`, ein
 Leerzeichen als `_`; höchstens 24 Zeichen für STEP 7, 32 für Control Expert, 40 für
 Studio 5000, 128 für TIA Portal), hält sie eindeutig und listet nach dem Export jeden
-symbolischen Namen, den er geändert hat.
+symbolischen Namen, den er geändert hat. Die Liste für TwinCAT 3 wurde mit TwinCAT 3.1.4024
+erprobt: *Hinzufügen › Vorhandenes Element* übernimmt sie unverändert, und da sie
+`qualified_only` ist, nennt das Programm ihre Variablen mit dem Namen der Liste,
+`GVL_IO.Start`. Die Simulation kann mit TwinCAT selbst laufen ([Eine externe
+SPS](simulation.md#eine-externe-sps)).
 
 ## Beschriftung
 

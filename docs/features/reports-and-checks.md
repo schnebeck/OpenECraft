@@ -187,16 +187,17 @@ below the last row (with the unit of their values) and shaded every second row.
 (other kinds of objects follow) that a filter keeps, grouped level by level: by `structure`, with a device also
 below its further designations, by `type`, or by the value of a format such as `{"format": "device.location"}`.
 Without levels the view is a list. `leaf` gives the title of an object, `sorts` the order and `columns` further
-texts, all as formats; each of the `inputs` is a text that keeps the objects containing it. Four views are
+texts, all as formats; each of the `inputs` is a text that keeps the objects containing it. Six views are
 built in, `devices_by_structure`, `devices_by_type`, `connections` (the numbering units of the connections, root
-`wire_unit`, made from the analysis) and `cables`, and plugins can bring more. `define_view` stores a view in
+`wire_unit`, made from the analysis), `cables`, `messages` (the messages of the check, root `issue`) and `comments`
+(the comments of the review, root `comment`), and plugins can bring more. `define_view` stores a view in
 the project (one of the same name is replaced, the name of a built-in view is refused) and `delete_view` deletes
 one; the project folder keeps each in a file of its own. `list_views` lists all views, and `run_view` shows one
 group of a view, also of one given as JSON without storing it: the groups below it with their number of objects and
 the objects directly in it. The `path` of a group, given as `group`, shows that group; `inputs` and `work_area`
 narrow the view. The Pages pane draws the built-in views `pages` and `pages_by_structure`, which group the
 pages by `section`, `page_tree` and `panel_layout`; the Connections and Cables panes draw the views `connections`
-and `cables`.
+and `cables`, the Messages pane and the list of the Review pane the views `messages` and `comments`.
 **Graphical forms**: a report form of the terminal, cable or plug diagram or the PLC
 assignment can switch to its graphical form – the strip drawn with a box per terminal (levels marked), end
 brackets and end plates, jumper bridges and the external and internal targets with
@@ -245,9 +246,11 @@ library keeps its ID and the level it came from (`company` or a standard), and a
 matches it by that ID. Per kind of message or check a scheme also sets the type of check:
 `offline` (on a check run, the default), `online`, `module`, `none` (the level off) or `prevent`: an
 edit that makes a new message of a kind set to prevent is refused, naming page, device and
-position (error code `conflict`); messages already there block no other edit. Commands:
+position (error code `conflict`); messages already there block no other edit. A scheme may keep the checks of some trades only
+(`electrical`, `fluid`, `process`, `installation`, `mechanical`): the checks of the others do not run under it, those of no
+trade always do. Commands:
 `list_checks`, `check_settings`, `set_check`, `set_message_level`, `set_message_type`, `accept_message`,
-`reopen_changed_messages`, `list_check_schemes`, `define_check_scheme`, `use_check_scheme`, `delete_check_scheme`;
+`reopen_changed_messages`, `list_check_schemes`, `define_check_scheme`, `use_check_scheme`, `set_check_scheme_trades`, `delete_check_scheme`;
 tools `export_check_scheme`, `import_check_scheme`; `check` shows codes and
 fingerprints.
 

@@ -179,7 +179,7 @@ fn apply(prj: &Project, r: &mut Region, a: &Args) -> Result<(), String> {
     }
     for aspect in Aspect::ALL {
         if let Some(v) = a.str(aspect.key()) {
-            *r.assigns.get_mut(aspect) = structure::check_identifier(aspect, v)?;
+            *r.assigns.get_mut(aspect) = structure::check_identifier_in(&prj.structures.notation, aspect, v)?;
         }
     }
     if let Some(values) = a.value("values").and_then(Value::as_object) {

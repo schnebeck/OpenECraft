@@ -18,15 +18,17 @@
 //!
 //! [`query`] answers the tool `project_history` (roadmap 3.15): the lines in that order,
 //! filtered by object, client, session, front end, command and time, with what [`check`] finds.
+//! [`past`] gives undo after a reopen the steps of earlier sessions (roadmap 3.15, D-R4).
 //! shortcut: a new segment reads the headers of all segments of its client; a record of the
 //! heads in `journal/` when that is seen to cost (plan 3.26 PR 6)
 
 use super::journal;
 use crate::engine::journal::{Line, LineOp};
-use crate::engine::{Origin, Txn, TypedOp};
+use crate::engine::resume::ELSEWHERE;
+use crate::engine::{ClientId, Op, Origin, Past, Txn, TypedOp, Who};
 use crate::fsys::FileSystem;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -385,9 +387,10 @@ pub fn git_branch(fs: &dyn FileSystem, dir: &Path) -> Option<String> {
 /// `project_dir` already, in the run's segment of today (`session` of [`run_session`]):
 /// numbered after the journal and that segment. A run keeps no journal, so with no line of
 /// the journal waiting to be folded the number is recorded as folded (`journal/seq.json`),
-/// and a later writer goes on after it. Returns how many lines were added.
+/// and a later writer goes on after it. The lines name `author` as who made them. Returns
+/// how many lines were added.
 /// shortcut: an editor that has the folder open counts on its own (plan 3.26 PR 5)
-pub fn record_run(fs: &dyn FileSystem, project_dir: &Path, client: u16, session: &str, txns: &[Txn], now_ms: u64) -> io::Result<usize> {
+pub fn record_run(fs: &dyn FileSystem, project_dir: &Path, client: u16, session: &str, author: &str, txns: &[Txn], now_ms: u64) -> io::Result<usize> {
     if txns.is_empty() {
         return Ok(0);
     }
@@ -397,12 +400,119 @@ pub fn record_run(fs: &dyn FileSystem, project_dir: &Path, client: u16, session:
     let rel = segment_path(&client.to_string(), &today[..10], session);
     let before = fs.read(&project_dir.join(&rel)).map_or(0, |b| crate::engine::journal::max_seq(&b));
     let start = last.max(before);
-    let lines: Vec<Line> = txns.iter().enumerate().map(|(i, txn)| Line::at(start + 1 + i as u64, client, session, txn, now_ms)).collect();
+    let lines: Vec<Line> = txns.iter().enumerate().map(|(i, txn)| Line::at(start + 1 + i as u64, client, session, txn, now_ms).by(author)).collect();
     let added = keep(fs, project_dir, &lines)?;
     if folded == last {
         journal::write_seq(fs, project_dir, start + txns.len() as u64)?;
     }
     Ok(added)
+}
+
+/// How many lines of its own client [`past`] reads back at least: twice the undo steps, for the
+/// undos and redos among them.
+const RECENT_LINES: usize = 2 * crate::history::MAX_STEPS;
+
+/// The steps of the history and the journal of `project_dir` as undo reads them after a reopen
+/// or a takeover ([`crate::engine::Engine::resume`]), oldest first: the lines of the history in
+/// their order ([`ordered`]), then the lines of the journal it lacks, but those of a program that
+/// has the folder open now (they are not in the files). Only the history of the newest days is
+/// read ([`recent`]): undo reaches no further back. The lines of a session that runs now (another
+/// window of this computer) are another client's: its steps are its own to undo. `own` is the
+/// client number of the session, `me` its id in the engine.
+/// shortcut: reads the lines of the newest days; the index of the open cache (3.27) when long days are seen
+pub fn past(fs: &dyn FileSystem, project_dir: &Path, own: u16, me: ClientId) -> Vec<Past> {
+    let own = own.to_string();
+    let (segments, cut) = recent(fs, project_dir, &own, RECENT_LINES);
+    let kept = ordered(&segments);
+    let seen: HashSet<(&str, &str, u64)> = kept.iter().map(|l| (l.client.as_str(), l.session.as_str(), l.seq)).collect();
+    // A journal line older than the lines read may be one of them left out (a segment the fold kept but did not remove).
+    let floor = if cut { kept.iter().map(|l| l.seq).min().unwrap_or(0) } else { 0 };
+    let journal = journal::segments(fs, project_dir).unwrap_or_default();
+    let mut waiting: Vec<&Line> = journal
+        .segments
+        .iter()
+        .filter(|s| !journal::is_live(fs, project_dir, &s.name))
+        .flat_map(|s| &s.lines)
+        .filter(|l| l.seq > floor && !seen.contains(&(l.client.as_str(), l.session.as_str(), l.seq)))
+        .collect();
+    waiting.sort_by_key(|l| l.seq);
+    let running = running(fs, project_dir);
+    let live = |l: &Line| running.iter().any(|(client, session)| *client == l.client && *session == l.session);
+    kept.into_iter().chain(waiting).map(|l| past_of(l, &own, live(l), me)).collect()
+}
+
+/// The segments of the history of `project_dir` of the newest days, back to the day by which the
+/// client `own` has `want` lines, and whether older ones were left out. A day is read whole (the
+/// name of a segment starts with it), so every line left out is older than the lines read.
+fn recent(fs: &dyn FileSystem, project_dir: &Path, own: &str, want: usize) -> (Vec<Segment>, bool) {
+    let root = project_dir.join(DIR);
+    let mut files: Vec<(String, String, PathBuf)> = Vec::new();
+    for client in fs.list(&root).unwrap_or_default().into_iter().filter(|e| e.stat.is_dir) {
+        for e in fs.list(&root.join(&client.name)).unwrap_or_default() {
+            if !e.stat.is_dir && Path::new(&e.name).extension().is_some_and(|x| x == journal::SEGMENT_EXT) {
+                files.push((client.name.clone(), e.name, e.path));
+            }
+        }
+    }
+    // Newest day first.
+    files.sort_by(|a, b| b.1.get(..10).cmp(&a.1.get(..10)).then_with(|| (&a.0, &a.1).cmp(&(&b.0, &b.1))));
+    let mut out = Vec::new();
+    let mut lines = 0;
+    let mut day: Option<&str> = None;
+    for (client, name, path) in &files {
+        if lines >= want && name.get(..10) != day {
+            return (out, true);
+        }
+        day = name.get(..10);
+        let Ok(bytes) = fs.read(path) else { continue };
+        let segment = parse(client, name, &bytes);
+        if *client == own {
+            lines += segment.lines.len();
+        }
+        out.push(segment);
+    }
+    (out, false)
+}
+
+/// The sessions that run now ([`journal::is_live`]): client and session of each lock of the
+/// journal a program holds.
+fn running(fs: &dyn FileSystem, project_dir: &Path) -> Vec<(String, String)> {
+    let suffix = format!(".{}", journal::LIVE_EXT);
+    let entries = fs.list(&project_dir.join(journal::DIR)).unwrap_or_default();
+    entries
+        .into_iter()
+        .filter(|e| !e.stat.is_dir)
+        .filter_map(|e| {
+            let (client, session) = e.name.strip_suffix(suffix.as_str())?.split_once('-')?;
+            fs.is_held(&e.path).then(|| (client.to_string(), session.to_string()))
+        })
+        .collect()
+}
+
+/// A line as a step: an undo or redo by its command, a change of typed ops, or a barrier (fields
+/// set whole, a project replaced: no values to take back). `live`: the line is of a session that
+/// runs now.
+fn past_of(line: &Line, own: &str, live: bool, me: ClientId) -> Past {
+    let by = match line.client.parse::<u64>() {
+        _ if line.client == own && !live => me,
+        Ok(n) if n == me.0 || line.client == own => ClientId(n + ELSEWHERE),
+        Ok(n) => ClientId(n),
+        Err(_) => ClientId(u64::MAX),
+    };
+    let who = Who { author: line.author.clone(), time: line.time.clone() };
+    match line.command.as_str() {
+        "undo" => Past::Undo(by, line.ops.len()),
+        "redo" => Past::Redo(by, line.ops.len(), who),
+        // A line of a newer format, or one that names a device by id (roadmap 2.2b PR 5), which only the replay names by tag.
+        _ if line.v > crate::engine::journal::VERSION || line.ops.iter().any(|op| matches!(op, LineOp::Typed(t) if t.names_device_by_id())) => Past::Barrier,
+        command => {
+            let ops: Option<Vec<Op>> = line.ops.iter().map(|op| if let LineOp::Typed(t) = op { Some(Op::Typed(t.clone())) } else { None }).collect();
+            match ops {
+                Some(ops) => Past::Do(Txn::new(by, line.front_end, command, 0, ops), who),
+                None => Past::Barrier,
+            }
+        }
+    }
 }
 
 /// A query of the history ([`query`]): a line is answered when every filter set holds.
@@ -412,6 +522,7 @@ pub struct Query {
     pub object: Option<u64>,
     pub client: Option<String>,
     pub session: Option<String>,
+    pub author: Option<String>,
     pub front_end: Option<Origin>,
     pub command: Option<String>,
     /// From this time on (UTC, `2026-12-03` or `2026-12-03T14:05`).
@@ -423,16 +534,57 @@ pub struct Query {
 }
 
 impl Query {
-    fn matches(&self, line: &Line) -> bool {
+    fn matches(&self, line: &Line, devices: &[Option<u64>]) -> bool {
         let is = |want: &Option<String>, have: &str| want.as_deref().is_none_or(|w| w == have);
         is(&self.client, &line.client)
             && is(&self.session, &line.session)
+            && is(&self.author, &line.author)
             && is(&self.command, &line.command)
             && self.front_end.is_none_or(|f| f == line.front_end)
             && self.since.as_deref().is_none_or(|s| line.time.as_str() >= s)
             && self.until.as_deref().is_none_or(|u| line.time.get(..u.len()).unwrap_or(&line.time) <= u)
-            && self.object.is_none_or(|id| line.ops.iter().any(|op| touches(op, id)))
+            && self.object.is_none_or(|id| line.ops.iter().zip(devices).any(|(op, device)| touches(op, id) || *device == Some(id)))
     }
+}
+
+/// The device id of each op of `line` that sets a device row, none for the others: the op's own
+/// (line version 2), else the id an op of the line gives, takes or moves to its tag, else the id the
+/// lines before bound to it (`ids`, tag to id). Then follows the ids of the line in `ids`. So a row
+/// op of a line of version 1, which has the tag only, is answered by the id of its device too.
+/// shortcut: a device bound before the first line of the history stays unknown to version 1 lines;
+/// read `names` of the project at the first segment if that is asked for.
+fn device_ids(line: &Line, ids: &mut HashMap<String, u64>) -> Vec<Option<u64>> {
+    let of_line = |tag: &String| {
+        line.ops.iter().find_map(|o| match o {
+            LineOp::Typed(TypedOp::DeviceId { tag: t, before, after }) if t == tag => before.or(*after),
+            LineOp::Typed(TypedOp::RenameDevice { id, after, .. }) if after == tag => Some(*id),
+            _ => None,
+        })
+    };
+    let devices = line
+        .ops
+        .iter()
+        .map(|op| match op {
+            LineOp::Typed(TypedOp::Device { tag, id, .. }) => id.or_else(|| of_line(tag)).or_else(|| ids.get(tag).copied()),
+            _ => None,
+        })
+        .collect();
+    for op in &line.ops {
+        match op {
+            LineOp::Typed(TypedOp::DeviceId { tag, after: Some(id), .. }) => {
+                ids.insert(tag.clone(), *id);
+            }
+            LineOp::Typed(TypedOp::DeviceId { tag, after: None, .. }) => {
+                ids.remove(tag);
+            }
+            LineOp::Typed(TypedOp::RenameDevice { id, before, after }) => {
+                ids.remove(before);
+                ids.insert(after.clone(), *id);
+            }
+            _ => {}
+        }
+    }
+    devices
 }
 
 /// Whether `op` touches the object `id`.
@@ -447,7 +599,7 @@ fn touches(op: &LineOp, id: u64) -> bool {
 
 /// An op as the answer of [`query`] gives it: whole when small, else its kind and the objects
 /// it touches (a created, deleted or replaced object, a device row, a field of the project).
-fn op_json(op: &LineOp) -> serde_json::Value {
+fn op_json(op: &LineOp, device: Option<u64>) -> serde_json::Value {
     let LineOp::Typed(t) = op else { return serde_json::to_value(op).unwrap_or_default() };
     let (kind, about) = match t {
         TypedOp::Create { .. } => ("create", serde_json::Value::Null),
@@ -458,7 +610,8 @@ fn op_json(op: &LineOp) -> serde_json::Value {
         TypedOp::SetField { after, .. } => ("set_field", after.name().into()),
         small => return serde_json::to_value(small).unwrap_or_default(),
     };
-    serde_json::json!({ kind: { "objects": t.objects(), "of": about } })
+    let objects: Vec<u64> = t.objects().into_iter().chain(device).collect();
+    serde_json::json!({ kind: { "objects": objects, "of": about } })
 }
 
 /// The answer of the tool `project_history` on the history of `project_dir`: the lines that
@@ -466,14 +619,21 @@ fn op_json(op: &LineOp) -> serde_json::Value {
 /// finds wrong with the segments.
 pub fn query(fs: &dyn FileSystem, project_dir: &Path, q: &Query) -> serde_json::Value {
     let segments = read(fs, project_dir);
-    let matched: Vec<&Line> = ordered(&segments).into_iter().filter(|l| q.matches(l)).collect();
+    let mut ids = HashMap::new();
+    let matched: Vec<(&Line, Vec<Option<u64>>)> = ordered(&segments)
+        .into_iter()
+        .filter_map(|l| {
+            let devices = device_ids(l, &mut ids);
+            q.matches(l, &devices).then_some((l, devices))
+        })
+        .collect();
     let skip = if q.limit == 0 { 0 } else { matched.len().saturating_sub(q.limit) };
     let lines: Vec<serde_json::Value> = matched[skip..]
         .iter()
-        .map(|l| {
+        .map(|(l, devices)| {
             serde_json::json!({
                 "seq": l.seq, "client": l.client, "session": l.session, "time": l.time,
-                "front_end": l.front_end, "command": l.command, "ops": l.ops.iter().map(op_json).collect::<Vec<_>>(),
+                "front_end": l.front_end, "author": l.author, "command": l.command, "ops": l.ops.iter().zip(devices).map(|(op, device)| op_json(op, *device)).collect::<Vec<_>>(),
             })
         })
         .collect();

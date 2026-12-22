@@ -78,3 +78,32 @@ fn a_program_that_is_missing_ends_the_request_with_a_message() {
     assert!(a.agent.notice.as_deref().is_some_and(|n| n.contains("/nowhere/codex-missing")));
     a.stop();
 }
+
+#[test]
+fn changes_waiting_for_the_user_are_refused_when_the_endpoint_stops() {
+    use std::io::{Read, Write};
+    let endpoint = Endpoint::start(0, "old".into(), Arc::new(|| {})).unwrap();
+    let port = endpoint.port();
+    let asking = std::thread::spawn(move || {
+        let body = r#"{"jsonrpc":"2.0","id":3,"method":"ping"}"#;
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(s, "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer old\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+        let mut answer = String::new();
+        s.read_to_string(&mut answer).unwrap();
+        answer
+    });
+    let incoming = loop {
+        if let Some(incoming) = endpoint.poll().pop() {
+            break incoming;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    };
+    let mut a = Assistant::new(Settings::default());
+    a.external.push_back(External { incoming, tool: "set_property".into(), args: Default::default() });
+    // A new token or a stopped endpoint: the change asked for before does not wait any longer.
+    a.refuse_external();
+    assert!(a.external.is_empty());
+    let answer = asking.join().unwrap();
+    assert!(answer.contains("-32000") && answer.contains("\"id\":3"), "{answer}");
+    drop(endpoint);
+}

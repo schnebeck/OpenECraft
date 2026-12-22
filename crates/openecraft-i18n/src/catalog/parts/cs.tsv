@@ -166,7 +166,6 @@ Edit catalogs	Upravovat katalogy
 Edit directory {}	Upravit adresářovou službu {}
 Edit group {}	Upravit skupinu {}
 Edit part {}	Upravit artikl {}
-Edit parts	Upravovat artikly
 Edit user {}	Upravit uživatele {}
 Electrical engineering - special items	Elektrotechnika – speciální součásti
 Electrically-operated mechanical devices	Elektricky ovládaná mechanická zařízení
@@ -201,7 +200,6 @@ Field distribution device	Polní rozbočovač
 Files and history ({} files)	Soubory a historie (soubory: {})
 Files larger than {} MB are not stored: {}	Soubory větší než {} MB se neukládají: {}
 Filter fan	Filtrační ventilátor
-Filter projects…	Filtrovat projekty…
 Filter sessions…	Filtrovat relace…
 Filters	Filtry
 Fixed displacement pumps	Čerpadla s konstantním průtokem
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Žádná přidělení: platí role uživ
 No grants: users have the rights of their role	Žádná přidělení: uživatelé mají práva své role
 No groups	Žádné skupiny
 No open sessions	Žádné otevřené relace
-No projects found	Nebyly nalezeny žádné projekty
 No settings file for the level {}	Žádný soubor nastavení pro úroveň {}
 No users	Žádní uživatelé
 Nobody works on a project	Na žádném projektu nikdo nepracuje
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Zopakovat heslo
 Replace the roles and grants with those of the file?	Nahradit role a přidělení těmi ze souboru?
 Replaced by {}	Nahrazeno artiklem {}
+Required accessories: {}	Povinné příslušenství: {}
 Resistors	Rezistory
 Restore from a file	Obnovit ze souboru
 Return flushing filters, all-autom.	Samočisticí filtry se zpětným proplachem, plně automatické
@@ -672,7 +670,6 @@ you	vy
 {} has no checksum in SHA256SUMS	{} nemá kontrolní součet v SHA256SUMS
 {} parts in {} catalogs, revision {}	Artikly: {}, katalogy: {}, revize {}
 {} parts, {} catalogs, {}	Artikly: {}, katalogy: {}, {}
-{} projects	Projekty: {}
 {} – save to upload it	{} – uložením jej nahrajete
 {}: a logo has at most 512 kB	{}: logo má nejvýše 512 kB
 {}: the catalog is no longer open	{}: katalog již není otevřen

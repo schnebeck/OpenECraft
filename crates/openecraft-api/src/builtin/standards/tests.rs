@@ -305,3 +305,15 @@ fn setting_the_follow_mode_is_a_typed_step() {
     assert!(followed.standards.follows(GENERAL));
     step(&p, &followed, "set_library_follow", json!({ "mode": "offer" }), true, &[]);
 }
+
+#[test]
+fn the_us_conventions_are_a_command() {
+    let mut s = demo_session();
+    assert!(!openecraft_core::us::inches(s.project().unwrap()));
+    let shown = run(&mut s, "adopt_us_conventions", json!({})).unwrap();
+    assert_eq!((shown["units"].as_str(), shown["standards"]["order"][0].as_str()), (Some("in"), Some("nfpa")));
+    let prj = s.project().unwrap();
+    assert!(openecraft_core::us::inches(prj));
+    assert_eq!(prj.forms.default_frame, openecraft_core::frame::LADDER);
+    assert!(frame_names(&mut s).iter().any(|n| n == openecraft_core::frame::LADDER), "the ladder frame is a built-in one");
+}

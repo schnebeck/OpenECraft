@@ -144,6 +144,36 @@ END_IF;
 - Sans programme, les sorties sont ce qui est réglé à la main.
 - Le contrôle du projet signale un programme illisible, avec sa ligne.
 
+## Un automate externe
+
+Au lieu du programme du projet, la simulation peut tourner avec un automate hors
+d'elle : TwinCAT 3 sur cet ordinateur ou un autre, PLCSIM Advanced, un automate
+logiciel. Un plugin le relie par une **passerelle d'automate** ([Passerelles
+d'automate](../plugins.md#passerelles-dautomate)) ; le plugin d'exemple
+`examples/plugins/plc_gateway_twincat` relie TwinCAT 3 par ADS.
+
+- *Commande de la simulation › API* choisit l'automate : *Programme intégré* ou une
+  passerelle d'un plugin, avec ses réglages (comme l'AMS Net ID). Le choix reste avec
+  l'ordinateur, pas avec le projet.
+- *Au pas* fait un cycle de l'automate par cycle de la simulation, si bien qu'un
+  scénario donne le même résultat qu'avec le programme intégré. *Sur sa propre horloge*
+  laisse l'automate tourner seul : la simulation suit l'horloge de l'ordinateur en temps
+  réel, et *Vitesse de la simulation* reste au temps réel.
+- Avant qu'une passerelle ne lance son programme pour la première fois, l'éditeur
+  demande, et il demande de nouveau quand le programme change.
+- L'éditeur attend l'automate à côté de sa fenêtre, qui reste réactive pendant que
+  l'automate se connecte, répond lentement ou ne répond pas. Une ligne sous l'automate
+  dit ce qu'il fait : les cycles et le temps de chacun, depuis combien de temps il est
+  attendu, les noms qu'il ne connaît pas, l'erreur qui l'a arrêté. Le panneau
+  *Programme d'automate* indique que son programme n'est pas celui qui tourne.
+- *Jouer* joue un scénario avec l'automate à côté de la fenêtre, avec sa progression et
+  *Annuler*.
+- En ligne de commande, `simulate` prend `plc`, `plc_args` et `all_scenarios` et joue
+  chaque scénario du projet avec l'automate ; `list_plc_backends` liste les automates et
+  leurs réglages. Le serveur MCP ne lance une passerelle qu'avec `mcp --allow-plc
+  <names>`. La vérification du projet joue les scénarios avec le programme intégré, pour
+  donner le même résultat sur chaque ordinateur.
+
 ## Appareils de protection et défauts
 
 Un disjoncteur, un fusible ou un disjoncteur moteur avec un article déclenche comme

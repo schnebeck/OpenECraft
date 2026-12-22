@@ -167,7 +167,6 @@ Edit catalogs	Katalógusok szerkesztése
 Edit directory {}	{} címtár szerkesztése
 Edit group {}	{} csoport szerkesztése
 Edit part {}	{} alkatrész szerkesztése
-Edit parts	Alkatrészek szerkesztése
 Edit user {}	{} felhasználó szerkesztése
 Electrical engineering - special items	Villamosmérnöki terület – különleges elemek
 Electrically-operated mechanical devices	Villamos működtetésű mechanikus készülékek
@@ -202,7 +201,6 @@ Field distribution device	Terepi elosztó
 Files and history ({} files)	Fájlok és előzmények ({} fájl)
 Files larger than {} MB are not stored: {}	A(z) {} MB-nál nagyobb fájlok nem kerülnek mentésre: {}
 Filter fan	Szűrős ventilátor
-Filter projects…	Projektek szűrése…
 Filter sessions…	Munkamenetek szűrése…
 Filters	Szűrők
 Fixed displacement pumps	Állandó lökettérfogatú szivattyúk
@@ -316,7 +314,6 @@ No grants: the roles of the users apply	Nincsenek hozzárendelések: a felhaszn�
 No grants: users have the rights of their role	Nincsenek hozzárendelések: a felhasználók a szerepkörük jogaival rendelkeznek
 No groups	Nincsenek csoportok
 No open sessions	Nincsenek nyitott munkamenetek
-No projects found	Nem található projekt
 No settings file for the level {}	Nincs beállításfájl a(z) {} szinthez
 No uploads yet	Még nincs feltöltés
 No users	Nincsenek felhasználók
@@ -437,6 +434,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Jelszó ismét
 Replace the roles and grants with those of the file?	Lecseréli a szerepköröket és a hozzárendeléseket a fájlban lévőkre?
 Replaced by {}	Helyettesítője: {}
+Required accessories: {}	Kötelező tartozékok: {}
 Resistors	Ellenállások
 Restore from a file	Visszaállítás fájlból
 Return flushing filters, all-autom.	Visszaöblítő szűrők, teljesen automatikus
@@ -688,7 +686,6 @@ you	Ön
 {} of {} parts files	{} / {} alkatrészfájl
 {} parts in {} catalogs, revision {}	{} alkatrész {} katalógusban, {}. revízió
 {} parts, {} catalogs, {}	{} alkatrész, {} katalógus, {}
-{} projects	{} projekt
 {} steps failed: {}	{} lépés sikertelen: {}
 {} symbols missing in the master data	{} szimbólum hiányzik a törzsadatokból
 {} – save to upload it	{} – a feltöltéshez mentse

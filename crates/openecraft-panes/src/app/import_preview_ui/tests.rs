@@ -104,6 +104,40 @@ fn the_file_is_read_again_only_for_other_parameters() {
 }
 
 #[test]
+fn another_import_of_the_extension_reads_the_file_again() {
+    let mut reg = openecraft_api::Registry::default();
+    // Reads the second column as the tag.
+    reg.merger("swapped_list", "Swapped list", &["csv"], vec![], |bytes, a| {
+        let text = String::from_utf8_lossy(bytes).replacen("tag;id", "id;tag", 1);
+        let mut args = a.0.clone();
+        args.insert("system".into(), "swapped".into());
+        (device_list().run)(text.as_bytes(), &Args(&args))
+    });
+    let session = Session::new(Project::default(), None);
+    let mut st = ImportPreviewUi::default();
+    st.set_file_of(vec![device_list(), reg.mergers.pop().unwrap()], "devices.csv", LIST.as_bytes().to_vec());
+    st.texts[0] = "erp".into();
+    st.refresh(&session);
+    assert_eq!(st.merger_name(), Some("device_list"), "the first import reads the file");
+    assert!(st.checked.contains("-K1"));
+    st.choose_merger("swapped_list");
+    assert_eq!(st.merger_name(), Some("swapped_list"));
+    assert!(st.texts.is_empty() && st.checked.is_empty(), "the parameters are those of the import chosen");
+    st.refresh(&session);
+    let p = st.proposal.as_ref().unwrap().as_ref().unwrap();
+    assert_eq!(p.system, "swapped");
+    assert_eq!(st.checked, BTreeSet::from(["4711".to_string(), "4712".to_string()]), "read again by the import chosen");
+    assert_eq!(st.mergers.len(), 2, "both stay to choose from");
+    st.choose_merger("device_list");
+    st.texts[0] = "erp".into();
+    st.refresh(&session);
+    assert!(st.checked.contains("-K1"));
+    // A file of an import chosen alone offers no choice.
+    st.set_automationml("plc.aml", Vec::new());
+    assert!(st.mergers.is_empty());
+}
+
+#[test]
 fn discarding_closes_the_preview() {
     let session = Session::new(Project::default(), None);
     let mut st = preview(&session, LIST);
@@ -163,7 +197,8 @@ fn an_automationml_file_is_shown_first_and_imported_as_one_step() {
     use openecraft_core::plc_hw::{self, Station};
     let mut prj = openecraft_core::sample::demo_project();
     prj.plc.stations.push(Station { name: "CPU".into(), tag: "-A0".into(), device: "GEN.CPU-PN".into(), ..Default::default() });
-    prj.plc_cards.insert("-A1".into(), PlcCard { station: "CPU".into(), ..Default::default() });
+    prj.plc_cards.insert("-A1".into(), PlcCard { station_name: "CPU".into(), ..Default::default() });
+    prj.upgrade_plc_ids();
     plc_hw::auto_configure(&mut prj, false);
     let aml = openecraft_aml::aml::export(&prj, &openecraft_core::netlist::Netlist::build(&prj, true));
     let mut session = Session::new(openecraft_core::sample::demo_project(), None);

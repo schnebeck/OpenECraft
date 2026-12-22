@@ -65,6 +65,11 @@ fn hardware_is_configured_and_changed() {
     let cable = hw["connections"][0]["cable"].as_str().unwrap().to_string();
     let bus = hw["bus_cables"].as_array().unwrap().iter().find(|c| c["cable"] == cable.as_str()).unwrap();
     assert_eq!((bus["bus"].as_str(), bus["connections"].as_u64()), (Some("profinet"), Some(1)));
+    // Cards, remote I/O and connections refer to the station by ID: a rename changes only its name.
+    let hw = run(&mut s, "set_station", json!({ "name": "Main", "new_name": "CPU" })).unwrap();
+    assert_eq!((hw["stations"][1]["controller"].as_str(), hw["connections"][0]["a"].as_str()), (Some("CPU"), Some("CPU:X1 P2")));
+    assert_eq!(hw["stations"][0]["modules"][0]["card"], "-A1");
+    assert!(run(&mut s, "set_station", json!({ "name": "ET1", "controller": "NONE" })).unwrap_err().contains("No station"));
     // Stations and connections refer to the bus system by ID: a rename changes only its name.
     let hw = run(&mut s, "set_bus_system", json!({ "name": "BUS_1", "new_name": "PN/IE_1" })).unwrap();
     assert_eq!((hw["stations"][1]["network"].as_str(), hw["connections"][0]["network"].as_str()), (Some("PN/IE_1"), Some("PN/IE_1")));
@@ -119,6 +124,20 @@ fn a_bus_system_made_with_the_name_an_older_file_gave_takes_its_stations() {
     assert_eq!(hw["stations"][0]["network"], "PN1");
 }
 
+/// A card of an older file on a station that did not exist is on it once one of that name is made.
+#[test]
+fn a_station_made_with_the_name_an_older_file_gave_takes_its_cards() {
+    use openecraft_core::model::PlcCard;
+    let mut prj = Project::default();
+    prj.plc_cards.insert("-A1".into(), PlcCard { station_name: "PLC_1".into(), ..Default::default() });
+    let mut s = with_project(prj);
+    let missing = |hw: &Value| hw["problems"].as_array().unwrap().iter().any(|p| p.as_str().unwrap().contains("station PLC_1 does not exist"));
+    assert!(missing(&run(&mut s, "get_plc_hardware", json!({})).unwrap()));
+    let hw = run(&mut s, "set_station", json!({ "name": "PLC_1" })).unwrap();
+    assert!(!missing(&hw), "{}", hw["problems"]);
+    assert_eq!(hw["stations"][0]["modules"][0]["card"], "-A1");
+}
+
 #[test]
 fn the_plc_commands_make_typed_steps_that_undo() {
     use crate::builtin::step_testing::{setup, step};
@@ -161,4 +180,73 @@ fn automationml_is_imported_as_a_typed_step_that_undoes() {
     let hw = run(&mut s, "import_automationml", json!({ "text": aml })).unwrap();
     assert_eq!((hw["imported"]["stations"].as_u64(), hw["stations"][0]["modules"].as_array().map(Vec::len)), (Some(1), Some(2)));
     assert!(run(&mut s, "import_automationml", json!({ "text": "<x/>" })).is_err());
+}
+
+/// Roadmap 2.30 PR 3, done when: a rack with cards, channels and addresses is stored and reloaded,
+/// and an address conflict of two of its cards is reported.
+#[test]
+fn a_rack_with_cards_is_stored_and_an_address_conflict_of_its_cards_is_reported() {
+    let mut s = demo();
+    run(&mut s, "configure_plc_hardware", json!({})).unwrap();
+    let hw = run(&mut s, "set_rack", json!({ "station": "PLC1", "number": "0", "slots": 8, "part": "6ES7 390" })).unwrap();
+    assert_eq!(hw["stations"][0]["racks"], json!([{ "number": "0", "slots": 8, "part": "6ES7 390" }]), "the configuration made rack 0, which is changed");
+    for card in ["-A1", "-A2"] {
+        run(&mut s, "set_plc_card", json!({ "card": card, "rack": 0, "device": "GEN.PLC-DIO16", "start_byte": 4, "output_byte": 4 })).unwrap();
+    }
+    let prj = s.project().unwrap();
+    let rack = prj.plc.station("PLC1").unwrap().racks[0].id;
+    assert!(rack != 0 && prj.plc_cards.values().all(|c| c.rack == rack));
+    let hw = run(&mut s, "get_plc_hardware", json!({})).unwrap();
+    assert_eq!(hw["stations"][0]["modules"][0]["rack"], 0);
+    assert!(hw["problems"].as_array().unwrap().iter().any(|p| p == "Address ranges of -A1 and -A2 overlap"), "{}", hw["problems"]);
+    // Saved and reloaded.
+    let text = serde_json::to_string(s.project().unwrap()).unwrap();
+    let mut again = with_project(serde_json::from_str(&text).unwrap());
+    assert_eq!(run(&mut again, "get_plc_hardware", json!({})).unwrap(), hw);
+    // A slot beyond the rack's, a rack the station lacks after it was removed.
+    let hw = run(&mut s, "set_plc_card", json!({ "card": "-A2", "slot": 8 })).unwrap();
+    assert!(hw["problems"].as_array().unwrap().iter().any(|p| p == "PLC card -A2: slot 8 is beyond the 8 slots of rack 0 of PLC1"), "{}", hw["problems"]);
+    let hw = run(&mut s, "set_plc_card", json!({ "card": "-A2", "rack": 1 })).unwrap();
+    assert_eq!(hw["stations"][0]["racks"][1]["number"], "1", "a rack number the station lacks makes the rack");
+    let hw = run(&mut s, "remove_rack", json!({ "station": "PLC1", "number": "0" })).unwrap();
+    assert_eq!(s.project().unwrap().plc_cards["-A1"].rack, 0, "its card stays on the station without rack");
+    assert_eq!(hw["stations"][0]["racks"].as_array().unwrap().len(), 1);
+    assert!(run(&mut s, "remove_rack", json!({ "station": "PLC1", "number": "0" })).unwrap_err().contains("No rack 0 in station PLC1"));
+    assert!(run(&mut s, "set_rack", json!({ "station": "NONE", "number": "0" })).is_err());
+}
+
+/// Roadmap 2.30 PR 4, done when: two cards with overlapping output areas are reported.
+#[test]
+fn stored_address_areas_set_the_start_bytes_and_overlapping_ones_are_reported() {
+    let mut s = demo();
+    let hw = run(&mut s, "configure_plc_hardware", json!({})).unwrap();
+    let areas = |hw: &Value, i: usize| hw["stations"][0]["modules"][i]["areas"].clone();
+    assert_eq!((areas(&hw, 0), areas(&hw, 1)), (json!(["I0:16"]), json!(["Q0:16"])), "derived from the start bytes and the description");
+    let hw = run(&mut s, "set_plc_card", json!({ "card": "-A1", "areas": "I0:16, Q2:8" })).unwrap();
+    assert_eq!(areas(&hw, 0), json!(["I0:16", "Q2:8"]));
+    assert_eq!(s.project().unwrap().plc_cards["-A1"].output_byte, Some(2), "the areas set the start bytes");
+    assert!(hw["problems"].as_array().unwrap().is_empty(), "{}", hw["problems"]);
+    let hw = run(&mut s, "set_plc_card", json!({ "card": "-A2", "areas": "Q0:24" })).unwrap();
+    assert!(hw["problems"].as_array().unwrap().iter().any(|p| p == "Address ranges of -A1 and -A2 overlap"), "{}", hw["problems"]);
+    // A new start byte moves the stored areas with it.
+    let mut hw = run(&mut s, "set_plc_card", json!({ "card": "-A2", "start_byte": 3 })).unwrap();
+    hw.as_object_mut().unwrap().remove("addresses_changed");
+    assert_eq!(areas(&hw, 1), json!(["Q3:24"]));
+    assert!(hw["problems"].as_array().unwrap().is_empty(), "{}", hw["problems"]);
+    // Saved and reloaded; empty text goes back to the derived areas.
+    let text = serde_json::to_string(s.project().unwrap()).unwrap();
+    let mut again = with_project(serde_json::from_str(&text).unwrap());
+    assert_eq!(run(&mut again, "get_plc_hardware", json!({})).unwrap(), hw);
+    let hw = run(&mut s, "set_plc_card", json!({ "card": "-A2", "areas": "" })).unwrap();
+    assert!(s.project().unwrap().plc_cards["-A2"].areas.is_empty());
+    assert_eq!(areas(&hw, 1), json!(["Q3:16"]));
+    assert!(run(&mut s, "set_plc_card", json!({ "card": "-A2", "areas": "X1:8" })).unwrap_err().contains("Invalid address area X1:8"));
+}
+
+#[test]
+fn address_areas_are_a_typed_step_that_undoes() {
+    use crate::builtin::step_testing::{setup, step};
+    let (p, prj) = setup();
+    let prj = step(&p, &prj, "configure_plc_hardware", json!({}), true, &[]);
+    step(&p, &prj, "set_plc_card", json!({ "card": "-A1", "areas": "I4:16" }), true, &[]);
 }

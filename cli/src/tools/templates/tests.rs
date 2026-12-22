@@ -86,3 +86,20 @@ fn a_template_of_the_user_passes_its_letter_codes_on() {
     let pb = run(&mut s, "place_symbol", json!({ "page": page, "symbol": "pb_no", "x": 80, "y": 40 })).unwrap();
     assert_eq!((coil["tag"].as_str(), pb["tag"].as_str()), (Some("-QA1"), Some("-SJ1")));
 }
+
+#[test]
+fn a_specification_file_replaces_the_project() {
+    let dir = temp_dir("design-spec");
+    let mut s = session();
+    run(&mut s, "new_project", json!({})).unwrap();
+    let sheet = dir.join("line3.csv");
+    std::fs::write(&sheet, openecraft_core::design_spec::SAMPLE_SHEET).unwrap();
+    let r = run(&mut s, "generate_from_specification_file", json!({ "path": sheet.to_str().unwrap() })).unwrap();
+    assert_eq!(r["name"], "Conveyor line 3");
+    assert!(s.project().unwrap().devices.contains_key("=PLC-A2"));
+    run(&mut s, "undo", json!({})).unwrap();
+    assert!(!s.project().unwrap().devices.contains_key("=PLC-A2"), "one step to undo");
+    let bad = dir.join("bad.csv");
+    std::fs::write(&bad, "tag;kind\nM1;pump\n").unwrap();
+    assert!(run(&mut s, "generate_from_specification_file", json!({ "path": bad.to_str().unwrap() })).unwrap_err().contains("pump"));
+}

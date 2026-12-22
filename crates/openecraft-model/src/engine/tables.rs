@@ -204,7 +204,7 @@ fn device_ops(devices: &ByDevice<DeviceData>, ids: &NameTable, to_devices: &ByDe
         }
     }
     let (devices, ids) = work.as_ref().map_or((devices, ids), |(d, i)| (d, i));
-    changed_rows(devices.iter(), to_devices.iter(), |tag, a, b| ops.push(TypedOp::Device { tag: tag.clone(), before: a.cloned().map(Box::new), after: b.cloned().map(Box::new) }));
+    changed_rows(devices.iter(), to_devices.iter(), |tag, a, b| ops.push(TypedOp::Device { tag: tag.clone(), id: ids.get(tag).or_else(|| to_ids.get(tag)).copied(), before: a.cloned().map(Box::new), after: b.cloned().map(Box::new) }));
     changed_rows(ids.iter(), to_ids.iter(), |tag, a, b| ops.push(TypedOp::DeviceId { tag: tag.clone(), before: a.copied(), after: b.copied() }));
     ops
 }

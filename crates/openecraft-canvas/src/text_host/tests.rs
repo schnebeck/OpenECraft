@@ -147,7 +147,7 @@ fn several_texts_move_on_the_grid_together_and_turn_in_steps_of_15_degrees_or_fr
 }
 
 #[test]
-fn discard_takes_texts_back_to_how_they_were_reset_to_their_automatic_look_and_a_click_beside_leaves() {
+fn discard_takes_texts_back_to_how_they_were_reset_to_their_automatic_look_and_only_esc_leaves() {
     let mut r = Run::new();
     r.notes.0[1].size = 4.0;
     r.mode = TextMode::default();
@@ -166,10 +166,16 @@ fn discard_takes_texts_back_to_how_they_were_reset_to_their_automatic_look_and_a
     assert_eq!(r.notes.0, before);
     r.notes.reset(1);
     assert_eq!(r.notes.0[1].size, 3.0, "Reset: the automatic look, not the one it began with");
-    // Tab steps to the next text, Esc or a click beside every text ends.
+    // Tab steps to the next text; a click beside every text takes the handles away and stays in
+    // text mode, the view shows the texts of what was clicked; Esc ends.
     r.mode.active = vec![0];
-    r.frame(vec![Event::Key { key: Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::default() }], Modifiers::default());
+    let key = |key| Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::default() };
+    r.frame(vec![key(Key::Tab)], Modifiers::default());
     assert_eq!(r.mode.active, vec![1]);
     r.click(pos2(700.0, 500.0), Modifiers::default());
-    assert_eq!(r.left.as_ref().and_then(|o| o.leave), Some(Some(p(175.0, 125.0))));
+    let out = r.left.take().unwrap();
+    assert_eq!((out.leave, out.pick), (false, Some(p(175.0, 125.0))));
+    assert!(r.mode.active.is_empty());
+    r.frame(vec![key(Key::Escape)], Modifiers::default());
+    assert!(r.left.take().unwrap().leave);
 }

@@ -707,6 +707,36 @@ pub fn discard(prj: &mut Project, i: usize) {
     }
 }
 
+/// Changes the date, the author and the description of revision or checkpoint `i`; `None` keeps
+/// what it has. The index and the pages it keeps stay as they are.
+pub fn edit(prj: &mut Project, i: usize, date: Option<&str>, author: Option<&str>, description: Option<&str>) -> Result<(), String> {
+    let r = prj.revisions.get_mut(i).ok_or_else(|| tr("No such revision"))?;
+    for (field, value) in [(&mut r.date, date), (&mut r.author, author), (&mut r.description, description)] {
+        if let Some(v) = value {
+            *field = v.trim().to_string();
+        }
+    }
+    Ok(())
+}
+
+/// Deletes revision or checkpoint `i` whatever its state, a released one too: the pages and the
+/// project it kept are gone, and the changes are marked since the released revision before it.
+/// The project's revision becomes the name of the last released revision left (empty: none), and
+/// a choice to mark since it is taken back. The pages stay locked or unlocked as they are.
+pub fn delete(prj: &mut Project, i: usize) -> Result<Revision, String> {
+    if i >= prj.revisions.len() {
+        return Err(tr("No such revision").into());
+    }
+    let r = prj.revisions.remove(i);
+    if r.state == State::Released && prj.info.revision == r.name {
+        prj.info.revision = last_released(prj).map(|l| l.name.clone()).unwrap_or_default();
+    }
+    if prj.revision_marking.since.trim() == r.name && by_name(prj, &r.name).is_none() {
+        prj.revision_marking.since.clear();
+    }
+    Ok(r)
+}
+
 /// Records the decision of `user` on revision `i` in review.
 pub fn decide(prj: &mut Project, i: usize, user: &str, date: &str, approved: bool, note: &str) -> Result<(), String> {
     use crate::review::Record;

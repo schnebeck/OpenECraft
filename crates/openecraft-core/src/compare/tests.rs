@@ -382,3 +382,118 @@ fn the_plc_hardware_of_another_project_is_compared_and_taken_by_the_names_of_its
     assert!(![0, 7, 8, 30].contains(&pn2), "a new one gets an ID of `to`: {pn2}");
     assert_eq!((to.plc.station("CPU").unwrap().bus, to.plc.station("ET").unwrap().bus), (30, pn2));
 }
+
+#[test]
+fn stations_and_cards_of_another_project_are_compared_and_taken_by_the_names_of_the_stations() {
+    use crate::model::plc_hw::Station;
+    use crate::model::PlcCard;
+    let mut from = Project::default();
+    from.plc.stations.push(Station { id: 3, name: "CPU".into(), ..Default::default() });
+    from.plc.stations.push(Station { id: 4, name: "ET".into(), controller: 3, ..Default::default() });
+    from.plc_cards.insert("-A1".into(), PlcCard { station: 4, ..Default::default() });
+    let mut to = Project { next_id: 20, ..Default::default() };
+    to.plc.stations.push(Station { id: 40, name: "ET".into(), controller: 41, ..Default::default() });
+    to.plc.stations.push(Station { id: 41, name: "CPU".into(), ..Default::default() });
+    to.plc_cards.insert("-A1".into(), PlcCard { station: 40, ..Default::default() });
+    to.plc_cards.insert("-A2".into(), PlcCard { station: 41, ..Default::default() });
+    assert!(!diff(&to, &from).iter().any(|d| d.item == Item::PlcCard("-A1".into())), "only the IDs differ");
+    // The order of the stations differs: the hardware is taken, and keeps the IDs of `to`.
+    assert!(!Section::PlcHardware.same(&from, &to));
+    Section::PlcHardware.take(&mut to, &from);
+    assert!(Section::PlcHardware.same(&from, &to));
+    assert_eq!((to.plc.station_id("CPU"), to.plc.station_id("ET")), (41, 40));
+    assert_eq!(to.plc.station("ET").unwrap().controller, 41);
+    assert_eq!((to.plc_cards["-A1"].station, to.plc_cards["-A2"].station), (40, 41), "the cards stay on their stations");
+    // A card taken from `from` is on the station of its name in `to`.
+    from.plc_cards.insert("-A3".into(), PlcCard { station: 3, ..Default::default() });
+    take_all(&mut to, &from, &[Item::PlcCard("-A3".into())]);
+    assert_eq!(to.plc_cards["-A3"].station, 41);
+}
+
+/// The device lists of a section taken from another project name the devices of their tags there, not those
+/// of the ids of the other project.
+#[test]
+fn device_lists_taken_from_another_project_follow_their_tags() {
+    use crate::model::{electrofluid::DeviceGroup, panel::PvArray, plc_hw::Station, process::PctLoop};
+    let mut to = demo_project();
+    to.sync_device_ids();
+    let mut from = to.clone();
+    // In `from` -K1 has the id of -S1 here and the other way round.
+    from.names.rename("-K1", "-TMP");
+    from.names.rename("-S1", "-K1");
+    from.names.rename("-TMP", "-S1");
+    from.fluid.groups.push(DeviceGroup { tag: "-K1".into(), members: vec!["-S1".into()], ..Default::default() });
+    from.layout.plot.solar.push(PvArray { device: "-K1".into(), ..Default::default() });
+    let id = from.new_id();
+    from.plc.stations.push(Station { id, name: "ST9".into(), tag: "-K1".into(), ..Default::default() });
+    from.pct_loops.push(PctLoop { name: "909".into(), devices: vec!["-K1".into()], ..Default::default() });
+    from.bind_devices();
+    let (k1, s1) = (to.names["-K1"], to.names["-S1"]);
+    assert_eq!(from.fluid.groups.last().unwrap().tag.id(), Some(s1));
+    for s in [Section::Fluid, Section::Layout, Section::PlcHardware, Section::Process] {
+        take(&mut to, &from, &Item::Section(s));
+    }
+    // What the step of the take-over does at its end: the row of a bound device decides its text.
+    to.settle_device_refs();
+    let g = to.fluid.groups.last().unwrap();
+    assert_eq!((g.tag.as_str(), g.tag.id(), g.members[0].as_str(), g.members[0].id()), ("-K1", Some(k1), "-S1", Some(s1)));
+    let pv = to.layout.plot.solar.last().unwrap();
+    assert_eq!((pv.device.as_str(), pv.device.id()), ("-K1", Some(k1)));
+    let st = to.plc.station("ST9").unwrap();
+    assert_eq!((st.tag.as_str(), st.tag.id()), ("-K1", Some(k1)));
+    let l = to.pct_loops.last().unwrap();
+    assert_eq!((l.devices[0].as_str(), l.devices[0].id()), ("-K1", Some(k1)));
+    assert!(to.side_refs_agree());
+}
+
+#[test]
+fn enclosures_harnesses_and_bus_cables_taken_from_another_project_follow_their_tags() {
+    use crate::model::{harness::{End, Harness}, plc_hw::BusConnection, Cable};
+    let mut to = demo_project();
+    for tag in ["-WX1", "-WX2"] {
+        let id = to.new_id();
+        to.cables.push(Cable { id, tag: tag.into(), ..Default::default() });
+    }
+    to.sync_device_ids();
+    let mut from = to.clone();
+    // In `from` -K1 has the id of -S1 here, -WX1 that of -WX2, and the other way round.
+    from.names.rename("-K1", "-TMP");
+    from.names.rename("-S1", "-K1");
+    from.names.rename("-TMP", "-S1");
+    for (a, b) in [("-WX1", "-WXT"), ("-WX2", "-WX1"), ("-WXT", "-WX2")] {
+        from.cables.iter_mut().find(|c| c.tag == a).unwrap().tag = b.into();
+    }
+    let (enclosure, harness) = (from.new_id(), from.new_id());
+    let mut e = crate::panel::Enclosure { id: enclosure, ..Default::default() };
+    e.set_device_tag("-K1");
+    from.layout.enclosures.push(e);
+    from.harnesses.push(Harness { id: harness, tag: "-WH9".into(), ends: vec![End { device: "-K1".into(), ..Default::default() }], ..Default::default() });
+    from.plc.connections.push(BusConnection { cable: "-WX1".into(), ..Default::default() });
+    // A page of -K1 whose first wire is a core of -WX1.
+    let page = from.pages.iter().position(|p| p.symbols.iter().any(|s| s.tag == "-K1") && !p.wires.is_empty()).expect("a page of -K1 with wires");
+    from.pages[page].wires[0].set_cable("-WX1");
+    let (page, symbol) = (from.pages[page].id, from.pages[page].symbols.iter().find(|s| s.tag == "-K1").unwrap().id);
+    from.bind_devices();
+    let (k1, s1) = (to.names["-K1"], to.names["-S1"]);
+    let id = |prj: &Project, tag: &str| prj.cables.iter().find(|c| c.tag == tag).unwrap().id;
+    let (w1, w2) = (id(&to, "-WX1"), id(&to, "-WX2"));
+    assert_eq!(from.layout.enclosures.last().unwrap().device.id(), Some(s1));
+    assert_eq!(from.plc.connections.last().unwrap().cable.id(), Some(w2));
+    for item in [Item::Enclosure(enclosure), Item::Harness(harness), Item::Section(Section::PlcHardware), Item::Page(page)] {
+        take(&mut to, &from, &item);
+    }
+    // What the step of the take-over does at its end: the row of a bound device or cable decides its text.
+    to.settle_device_refs();
+    let e = to.layout.enclosures.iter().find(|e| e.id == enclosure).unwrap();
+    assert_eq!((e.device_tag.as_str(), e.device.id()), ("-K1", Some(k1)));
+    let end = &to.harnesses.iter().find(|h| h.id == harness).unwrap().ends[0];
+    assert_eq!((end.device.as_str(), end.device_ref.id()), ("-K1", Some(k1)));
+    let c = &to.plc.connections.last().unwrap().cable;
+    assert_eq!((c.as_str(), c.id()), ("-WX1", Some(w1)));
+    let pg = to.pages.iter().find(|p| p.id == page).unwrap();
+    let s = pg.symbols.iter().find(|s| s.id == symbol).unwrap();
+    assert_eq!((s.tag.as_str(), s.device.id()), ("-K1", Some(k1)));
+    assert_eq!((pg.wires[0].cable.as_str(), pg.wires[0].cable_ref.id()), ("-WX1", Some(w1)));
+    let (devices, cables, layout, harnesses) = to.refs_agree();
+    assert!(devices && cables && layout && harnesses);
+}

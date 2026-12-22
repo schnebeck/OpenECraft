@@ -183,7 +183,7 @@ pub struct FieldRules {
 #[serde(default)]
 pub struct Accessory {
     pub id: u64,
-    pub cable: String,
+    pub cable: super::device_ref::CableText,
     /// Device tag of the end; empty = at both ends.
     pub at: String,
     /// The device of `at` by id, in memory only (set the text with [`Accessory::set_at`]).
@@ -224,7 +224,7 @@ pub enum AccessoryKind {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct RouteDef {
-    pub cable: String,
+    pub cable: super::device_ref::CableText,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub via: Vec<u64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -357,8 +357,8 @@ impl Field {
 
     /// Cable routes and accessories, independent of device endpoint tags.
     pub fn rename_cable(&mut self,old:&str,new:&str) {
-        for route in self.routes.iter_mut().filter(|route|route.cable==old) {route.cable=new.into();}
-        for accessory in self.accessories.iter_mut().filter(|accessory|accessory.cable==old) {accessory.cable=new.into();}
+        for route in self.routes.iter_mut().filter(|route|route.cable==old) {route.cable.set(new);}
+        for accessory in self.accessories.iter_mut().filter(|accessory|accessory.cable==old) {accessory.cable.set(new);}
     }
 }
 

@@ -9,11 +9,11 @@ use openecraft_i18n::tr;
 #[serde(default)]
 pub struct DeviceGroup {
     /// Device tag of the group, e.g. `-KH1`.
-    pub tag: String,
+    pub tag: super::device_ref::DeviceText,
     pub kind: GroupKind,
     pub description: String,
     /// Device tags of the members in slot order.
-    pub members: Vec<String>,
+    pub members: Vec<super::device_ref::DeviceText>,
     /// Places of the group (valve terminal); 0 = not limited.
     pub slots: u32,
     /// Part number of the base (sub-base, manifold block).

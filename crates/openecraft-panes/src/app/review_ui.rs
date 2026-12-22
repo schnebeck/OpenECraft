@@ -1,12 +1,15 @@
 //! Review: comments with status and replies, redline / greenline markup (the
-//! "Review" tab of the navigator and the review tools of the toolbar).
+//! "Review" tab of the navigator and the review tools of the toolbar). The list of comments comes
+//! from the shipped view `comments` (roadmap 2.41 PR 8, [`CommentsView`]).
 
 use super::edit_copy;
 use crate::session::Session;
 use openecraft_core::engine::{FieldValue, Op, TypedOp};
 use openecraft_core::geom::P;
 use openecraft_core::review::{self, Hit, Markup, Pen, Record, Reply, Review, Status};
+use openecraft_api::Plugins;
 use openecraft_i18n::tr;
+use openecraft_view::{CommentRow, ViewParams};
 use egui::Color32;
 
 #[derive(Default)]
@@ -24,9 +27,64 @@ pub struct ReviewUi {
     comment_row: Option<(u64, usize)>,
     /// Text of the next text markup.
     pub markup_text: String,
+    pub comments: CommentsView,
+}
+
+/// The shipped view the list of comments shows.
+pub const VIEW: &str = "comments";
+
+/// The comments of the shipped view `comments`, made by the session once per change of the
+/// project ([`Session::view`]); the switches of the pane are applied when it is drawn
+/// ([`ReviewUi::shown_comments`]).
+#[derive(Default)]
+pub struct CommentsView {
+    /// Drawn since the last [`ReviewUi::update`]: a hidden pane asks for nothing.
+    shown: bool,
+    /// The generation of the project the comments were asked for in; none while hidden.
+    asked: Option<u64>,
+    rows: Vec<CommentRow>,
+    pub error: Option<String>,
 }
 
 impl ReviewUi {
+    /// Brings the comments up to date, if the pane was drawn since the last call; before the panes
+    /// are drawn, while the index is in the session.
+    pub fn update(&mut self, session: &mut Session, plugins: &Plugins) {
+        let v = &mut self.comments;
+        if !std::mem::take(&mut v.shown) {
+            v.asked = None;
+            return;
+        }
+        if v.asked == Some(session.prj.generation()) {
+            return;
+        }
+        v.asked = Some(session.prj.generation());
+        match session.view(plugins, VIEW, &ViewParams::default()) {
+            Ok((tree, rows)) => {
+                v.rows = tree.rows.iter().filter_map(|&i| rows.rows[i].comment().cloned()).collect();
+                v.error = None;
+            }
+            Err(e) => {
+                v.rows.clear();
+                v.error = Some(e);
+            }
+        }
+    }
+
+    /// Whether the comments are those of the project of the moment: if not, the pane asks for
+    /// another frame.
+    pub fn is_current(&self, session: &Session) -> bool {
+        self.comments.asked == Some(session.prj.generation())
+    }
+
+    /// The comments the switches keep: those of the page `page` unless all pages are listed, done
+    /// ones only when asked for or selected (`selected`). Marks the pane drawn.
+    pub fn shown_comments(&mut self, page: usize, selected: Option<Target>) -> Vec<&CommentRow> {
+        self.comments.shown = true;
+        let keep = |c: &&CommentRow| (self.all_pages || c.page == Some(page)) && (self.show_done || !c.status.is_done() || selected == Some(Target::Comment { id: c.id, row: c.row }));
+        self.comments.rows.iter().filter(keep).collect()
+    }
+
     /// Selects what the canvas or the requests pane hit.
     pub fn select(&mut self, hit: Option<Hit>) {
         self.selected = hit;

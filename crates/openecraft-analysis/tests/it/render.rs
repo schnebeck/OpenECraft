@@ -175,3 +175,22 @@ fn jumpers_lie_on_the_terminals_on_tracks_of_their_own() {
     let texts: Vec<&str> = d.texts.iter().map(|t| t.1.as_str()).collect();
     assert!(texts.contains(&"Wire jumper") && texts.contains(&"Busbar bridge"), "legend: {texts:?}");
 }
+
+/// Plan 4.6 PR 3: a new prefix rewrites every tag shown on every page at once; the tags
+/// stay stored in the default notation, so no page file changes.
+#[test]
+fn the_notation_of_the_project_rewrites_every_tag_shown_but_no_page_file() {
+    use openecraft_core::structure::Aspect;
+    let before = openecraft_core::sample::demo_project();
+    let tagged: Vec<usize> = (0..before.pages.len()).filter(|&i| before.pages[i].kind == PageKind::Schematic && before.pages[i].symbols.iter().any(|s| !s.tag.is_empty())).collect();
+    assert!(!tagged.is_empty());
+    let mut prj = before.clone();
+    prj.structures.notation.set(Aspect::Product, Some("!"), None);
+    for &i in &tagged {
+        let (old, new) = (openecraft_analysis::page_svg(&before, i), openecraft_analysis::page_svg(&prj, i));
+        assert!(!old.contains(">!") && new.contains(">!"), "page {}", before.pages[i].name);
+    }
+    let (changed, _) = openecraft_core::storage::split_since(&prj, Some(&before)).unwrap();
+    assert!(!changed.is_empty() && changed.keys().all(|f| !f.starts_with("pages/")), "{:?}", changed.keys().collect::<Vec<_>>());
+    assert_eq!(prj.pages, before.pages);
+}

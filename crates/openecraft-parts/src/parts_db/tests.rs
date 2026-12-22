@@ -81,3 +81,17 @@ fn merge_replaces_an_unread_part_only_when_it_differs() {
     assert_eq!(db.get("B").unwrap().description, "other");
     assert_eq!(db.numbers().collect::<Vec<_>>(), ["A", "B", "C"]);
 }
+
+#[test]
+fn the_variants_of_a_replaced_part_follow_it_unless_they_came_with_it() {
+    let variant = |n: &str| Part { variant_of: "A".into(), variant: n.into(), voltage: "24 V".into(), ..part(n, "old") };
+    let mut db = PartsDb::new(vec![part("A", "old"), variant("V1"), variant("V2")]);
+    db.merge(vec![part("A", "new"), Part { note: "sent".into(), ..variant("V2") }]);
+    assert_eq!(db.iter().map(|p| p.description.as_str()).collect::<Vec<_>>(), ["new", "new", "old"]);
+    db.upsert(part("A", "newer"));
+    assert_eq!(db.get("V1").unwrap().description, "newer");
+    // Two parts of one number while a number is typed: whose variants they are is not known.
+    db.push(part("B", "other"));
+    db.change("B", |p| p.number = "A".into());
+    assert!(db.iter().filter(|p| p.is_variant()).all(|p| p.variant_of == "A"));
+}

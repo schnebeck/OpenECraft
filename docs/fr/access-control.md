@@ -338,6 +338,42 @@ les attributions d'un catalogue dans *Administration › Catalogues › Autorisa
 Les droits à l'échelle du serveur (`administer`, et `read` sur le serveur d'articles) ne
 viennent que d'attributions sur `*`. Le jeton du serveur (`--token`) garde un accès complet.
 
+## Droits par opération
+
+L'éditeur, la ligne de commande et MCP vérifient chaque modification par rapport aux droits de l'utilisateur sur le
+projet ouvert, pas seulement les routes du serveur : une modification d'une page demande *Modifier les pages*, une
+modification des données du projet *Modifier les données du projet*. Cinq droits par fonction protègent les commandes
+de leur domaine : *Modifier la bibliothèque* (`edit_library` : symboles, macros, schémas, cartouches), *Modifier les
+articles* (`edit_parts`), *Générer* (`generate` : définitions de rapports, pages générées), *Diffuser* (`release` :
+protection, marquage des révisions, verrouillage des pages, circuit d'approbation) et *Export* (`export`). Les lecteurs et les réviseurs ont *Export*, les éditeurs
+tous sauf *Diffuser*, les chefs de projet et les administrateurs tous. Une modification refusée laisse le projet tel
+qu'il était et nomme le droit manquant (type d'erreur `refused`). Un projet ouvert depuis un fichier garde tous les
+droits ; la ligne de commande et MCP prennent les droits d'un rôle avec `--as-role viewer` (il n'ajoute jamais de
+droits).
+
+Tout ce qui quitte le projet demande *Export* : exports, impressions, aperçus, rapports écrits dans un fichier, liens de
+partage, copies et modèles du projet, fichiers déposés dans le coffre et bibliothèques publiées sur le serveur
+d'articles, dans l'éditeur, en ligne de commande et dans MCP de la même façon. L'éditeur grise les commandes dont le
+droit manque et nomme ce droit dans leur infobulle.
+
+La ligne de commande et MCP ouvrent un projet partagé avec les droits que le serveur de projets y accorde :
+
+```bash
+openecraft-cli --project-server http://127.0.0.1:8091 --project-token <token> --project "Plant 1" list_pages
+```
+
+`OPENECRAFT_PROJECT_SERVER` et `OPENECRAFT_PROJECT_TOKEN` indiquent aussi le serveur et le jeton, également pour l'outil
+MCP `open_shared_project`. `--as-role` ne fait que retirer à ce que le serveur accorde. Les modifications ne sont pas
+renvoyées au serveur : une commande qui modifie le projet partagé échoue, et `save_project` avec un chemin écrit une
+copie.
+
+Ces vérifications informent l'utilisateur tôt ; c'est le serveur de projets qui refuse. Il vérifie les droits sur le
+projet (voir, réviser, modifier les pages, modifier les données du projet) à chaque requête, quoi que fasse le
+programme. Il ne connaît pas les droits par fonction : ils découlent des droits sur le projet (qui gère l'accès les a
+tous, qui modifie les pages ou les données a ceux d'un éditeur, tous les autres *Export*). Il ne peut pas non plus
+empêcher ce que quelqu'un fait d'un projet qu'il peut voir : un export, une impression ou une copie vient de la copie
+sur son ordinateur.
+
 ## Le fichier de paramètres
 
 `access.json` dans le répertoire de données du serveur de projets, `<data>.access.json` à

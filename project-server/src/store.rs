@@ -2,9 +2,10 @@
 //! with one file per page and record, see `openecraft_core::storage`; it opens in the
 //! editor like any other project) and a state file (`<name>.state.json`: revision,
 //! id counter, who created and last changed it, what it was copied from) in the data
-//! directory. A change writes only the files it concerns,
-//! each atomically.
+//! directory, and the folders the projects are sorted in (`folders.json`, [`Folders`]).
+//! A change writes only the files it concerns, each atomically.
 
+use crate::folders::{self as tree, Folders};
 use openecraft_core::collab::{name_key, stored_name, CopySource, ProjectMeta, ID_BLOCK};
 use openecraft_core::model::{Project, NEWEST_FORMAT};
 use openecraft_core::store::split_folder::{self as folder, Tracked};
@@ -55,13 +56,15 @@ pub struct Store {
     tracked: BTreeMap<String, Option<Tracked>>,
     /// Projects of a newer format found at start: left alone on disk, their names stay taken.
     skipped: Vec<String>,
+    /// The folders and the folder of each project.
+    folders: Folders,
 }
 
 impl Store {
     /// A store that is not persisted (tests).
     #[cfg(test)]
     pub fn in_memory() -> Store {
-        Store { dir: None, projects: BTreeMap::new(), past: BTreeMap::new(), tracked: BTreeMap::new(), skipped: Vec::new() }
+        Store { dir: None, projects: BTreeMap::new(), past: BTreeMap::new(), tracked: BTreeMap::new(), skipped: Vec::new(), folders: Folders::default() }
     }
 
     /// Opens (and creates) the data directory and loads its projects. Project files
@@ -143,7 +146,28 @@ impl Store {
             project.next_id = next_id;
             projects.insert(name, Entry { project, revision: state.revision.max(1), next_id, meta: state.meta, copied_from: state.copied_from });
         }
-        Ok(Store { dir: Some(dir.to_path_buf()), projects, past: BTreeMap::new(), tracked, skipped })
+        let folders: Folders = match std::fs::read_to_string(dir.join(tree::FILE)) {
+            Ok(text) => serde_json::from_str(&text).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("{}: {e}", dir.join(tree::FILE).display())))?,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Folders::default(),
+            Err(e) => return Err(e),
+        };
+        // A skipped project keeps its place for the version that reads it.
+        let folders = folders.tidy(|name| projects.contains_key(name) || skipped.iter().any(|s| s == name));
+        Ok(Store { dir: Some(dir.to_path_buf()), projects, past: BTreeMap::new(), tracked, skipped, folders })
+    }
+
+    /// The folders and the folder of each project.
+    pub fn folders(&self) -> &Folders {
+        &self.folders
+    }
+
+    /// Replaces the folders: in memory only if writing their file succeeded.
+    pub fn set_folders(&mut self, folders: Folders) -> io::Result<()> {
+        if let Some(dir) = &self.dir {
+            write(&dir.join(tree::FILE), &serde_json::to_string_pretty(&folders).map_err(io::Error::other)?)?;
+        }
+        self.folders = folders;
+        Ok(())
     }
 
     pub fn get(&self, name: &str) -> Option<&Entry> {
@@ -244,6 +268,13 @@ impl Store {
         }
         self.past.remove(name);
         self.tracked.remove(name);
+        let mut folders = self.folders.clone();
+        if folders.forget(name) {
+            // The project is gone either way: a folder file that keeps it is tidied at the next start.
+            if let Err(e) = self.set_folders(folders) {
+                log::warn!("the folder of {name} stays in {}: {e}", tree::FILE);
+            }
+        }
         if let Some(dir) = &self.dir {
             let removed = [std::fs::remove_dir_all(dir.join(name)), std::fs::remove_file(dir.join(format!("{name}.{STATE_EXT}")))];
             for result in removed {

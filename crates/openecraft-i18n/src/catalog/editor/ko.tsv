@@ -295,7 +295,6 @@ At the origin	원점에
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	전원 공급점: Ik3 max {} kA, Ik1 min {} kA
 At the top level	최상위 수준
 Attach an enclosure here	여기에 외함 연결
-Author	작성자
 Auto-connect	자동 연결
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	자동 연결이 그 분기와 마주하는 빈 접속점을 찾지 못했습니다: 빠진 연결선을 여기까지 그리거나, 빈 접속점과 일직선 위에 배치하십시오
 Auto-connect selection	선택 항목 자동 연결
@@ -419,7 +418,6 @@ Changes the page order; the name stays	페이지 순서를 바꿉니다. 이름�
 Changes the tag of all functions of this device	이 장치의 모든 기능의 태그를 변경합니다
 Chat with an AI model of your choice that reads the project and changes it with your approval	프로젝트를 읽고 승인을 받아 변경하는, 원하는 AI 모델과 채팅
 Chats	채팅
-Check	검사
 Check ({} errors)	검사(오류 {}개)
 Check again	다시 검사
 Check all	모두 선택
@@ -765,7 +763,6 @@ Deselect	선택 해제
 Designation side	명칭 쪽
 Designations separated by blanks; empty: those of the symbol	공백으로 구분된 명칭, 비워 두면 심볼의 명칭
 Destination: each end shows the connection point at the other end	목적지: 각 끝에 반대쪽 끝의 연결 지점 표시
-Device box	장치 박스
 Device description (GSDML, ESI)	장치 설명(GSDML, ESI)
 Device descriptions	장치 설명
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	PROFINET(GSDML) 및 EtherCAT(ESI) 장치의 장치 설명
@@ -988,7 +985,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	ERP, PD
 Explain the selected items and how they are connected.	선택한 항목과 그 연결 방식을 설명해 주십시오.
 Explain this message of the project check and how to fix it: {}	프로젝트 검사의 이 메시지와 해결 방법을 설명해 주십시오: {}
 Explain this message of the project check on page {} and how to fix it: {}	{} 페이지에 있는 프로젝트 검사의 이 메시지와 해결 방법을 설명해 주십시오: {}
-Export	내보내기
 Export AutomationML…	AutomationML 내보내기…
 Export CSV	CSV 내보내기
 Export CSV…	CSV 내보내기…
@@ -1131,7 +1127,6 @@ Further project settings	기타 프로젝트 설정
 Gap	간격
 Gap between devices	장치 간 간격
 Gather windows	창 모으기
-Generate	생성
 Generate all	모두 생성
 Generate pages	페이지 생성
 Generate pages from page macros by options and rules	옵션과 규칙에 따라 페이지 매크로에서 페이지 생성
@@ -1553,8 +1548,6 @@ Measures against common cause failure (at least 65 points)	공통 원인 고장�
 Median illuminance outside	바깥 조도의 중앙값
 Merge a symbol library file	심볼 라이브러리 파일 병합
 Merged with the parts already known: {}	이미 알려진 부품과 병합됨: {}
-Message	메시지
-Messages	메시지
 Messages ({})	메시지 ({})
 Messages of this session	이 세션의 메시지
 Middle	가운데
@@ -1822,7 +1815,6 @@ Number wires	전선 번호 지정
 Numbering	번호 지정
 Numbers removed from {} wires	전선 {}개에서 번호 제거됨
 Numeric	숫자
-Object	개체
 Observer	관찰자
 Of the outer diameter, as laid fixed	외경의 배수, 고정 포설 시
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	외경의 배수. 배관은 직경 1.5배의 곡관으로 굽힘
@@ -1917,7 +1909,7 @@ Opens	열림 방식
 Opens its properties (in the 3D view: turns the view to it)	속성을 엽니다 (3D 뷰에서: 뷰를 그쪽으로 돌림)
 Opens the downloaded disk image: drag OpenECraft into Applications	다운로드한 디스크 이미지를 엽니다: OpenECraft를 응용 프로그램으로 드래그하십시오
 Opens the page of the release	릴리스 페이지를 엽니다
-Opens the pages for printing in the browser with its print dialog	브라우저의 인쇄 대화 상자로 인쇄할 페이지를 엽니다
+Opens the print dialog of the system with the pages; in the browser, the browser's	인쇄 대화 상자로 인쇄할 페이지를 엽니다
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Elektroplanung (.epr)과 같은 다른 프로그램의 프로젝트 파일을 새 프로젝트로 엽니다
 Open…	열기…
 Operate	조작
@@ -2150,7 +2142,6 @@ Print all pages…	모든 페이지 인쇄…
 Print current page…	현재 페이지 인쇄…
 Printed	인쇄됨
 Printing and export	인쇄 및 내보내기
-Printing failed: {}	인쇄 실패: {}
 Priority	우선순위
 Production	생산
 Production wire list and bill of materials	생산용 전선 목록 및 자재 명세서
@@ -2244,7 +2235,6 @@ Region	영역
 Rejected and closed ones too	거부 및 종료된 항목 포함
 Relative column width	상대 열 너비
 Relative to the project folder where the file lies in it or beside it	파일이 프로젝트 폴더 안이나 그 옆에 있으면 프로젝트 폴더 기준 상대 경로
-Release	릴리스
 Release all	모두 고정 해제
 Release page	릴리스 페이지
 Release route	경로 고정 해제

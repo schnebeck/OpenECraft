@@ -1,4 +1,4 @@
-//! The 3D exports of OpenECraft (glTF, STEP, IGES, IFC, JT, Parasolid XT) and the registry entries of
+//! The 3D exports of OpenECraft (glTF, STEP, IGES, IFC, JT, Parasolid XT), the pages as pictures and the registry entries of
 //! the built-in exports and importers (`exporters`, `importers`): core's lists with the entries of the
 //! format crates (PDF, DWG, KiCad, FreeCAD, AutomationML, the harness formats, Elektroplanung,
 //! EPLAN project exports) at their places. They read what `openecraft-core` holds (the project,
@@ -16,4 +16,5 @@ use openecraft_pdf::pdf;
 pub mod export3d;
 pub mod exporters;
 pub mod importers;
+pub mod page_image;
 pub mod simulation;

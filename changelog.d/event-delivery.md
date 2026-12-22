@@ -1,0 +1,1 @@
+- **Plugin events at an interval:** an external plugin can ask for its events at most once in a given time (`"interval"` of an `events` entry). Quick edits then come as one `events` request, in order, with the log number of each step and `since`, the last step it got before. A request the plugin fails is sent again with the next events, so none is lost.

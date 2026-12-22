@@ -23,6 +23,20 @@ impl App {
         }
         self.library_polled = now;
         let Some(seen) = self.session.poll_library() else { return };
+        self.tell_library_files(ctx, seen);
+    }
+
+    /// Check library files: every library file of the project folder read and hashed, those
+    /// another program changed applied as one undo step (roadmap 3.5 PR 3).
+    pub(super) fn check_library_files(&mut self, ctx: &egui::Context) {
+        match self.session.check_library(openecraft_core::engine::Origin::Editor) {
+            Some(seen) if seen.is_empty() => self.notify_ok(ctx, tr("No library file was changed by another program")),
+            Some(seen) => self.tell_library_files(ctx, seen),
+            None => self.notify_warning(ctx, tr("The library files cannot be checked now: the project is not in a project folder, or an edit is open")),
+        }
+    }
+
+    fn tell_library_files(&mut self, ctx: &egui::Context, seen: openecraft_session::session::LibraryFiles) {
         if !seen.applied.is_empty() {
             self.session.refresh_analysis(&self.plugins);
             self.notify_ok(ctx, tr_fmt!("Library files changed by another program were applied ({}): {}", seen.applied.len(), seen.applied.join(", ")));

@@ -99,13 +99,22 @@ specification, so map them in the machine's import profile). Wire numbers repeat
 connection looped through several devices, harnesses that reuse numbers, wires without
 a number), so every row names its harness and both ends; the Komax and Schleuniger
 formats also give each row a unique name, its harness and number in the list
-(`-WH1-3`), and carry the wire number as the marking.
+(`-WH1-3`), and carry the wire number as the marking. Every format carries the stable
+ID of each wire (`WireId`): a GUID derived from the project ID and the wire's connection
+(its two connection points and its cable core), which renumbering the wire or renaming its
+devices and cables keeps; it is empty in a project without an ID.
+
+Each exporter declares the characters its machine takes in wire names and markings
+(printable ASCII; the CSV formats without `;` and `"`). An export profile with other
+characters (`set_export_profile`, File › Export) writes the harness, the wire number, both
+ends, the name and the marking in those and lists what it changed; without a profile they are written
+as the project has them.
 
 | Exporter | Format | Columns |
 | --- | --- | --- |
-| `wire_komax` | CSV (`;`), first row the column names | `Nr;Wire;Harness;From;To;Color;CrossSection;Length;StripLeft;TerminalLeft;SealLeft;StripRight;TerminalRight;SealRight;Marking` |
-| `wire_schleuniger` | XML | `<WireProcessingList>` with a `<Wire Nr Name Harness From To Color CrossSection Length Marking>` per wire, holding `<Left Strip Terminal Seal/>` and `<Right Strip Terminal Seal/>` |
-| `wire_rittal` | CSV (`;`), first row the column names | `Nr;Wire;Color;CrossSection;Length;From;FerruleFrom;To;FerruleTo;Marking` |
+| `wire_komax` | CSV (`;`), first row the column names | `Nr;Wire;Harness;From;To;Color;CrossSection;Length;StripLeft;TerminalLeft;SealLeft;StripRight;TerminalRight;SealRight;Marking;WireId` |
+| `wire_schleuniger` | XML | `<WireProcessingList>` with a `<Wire Nr Name Harness From To Color CrossSection Length Marking WireId>` per wire, holding `<Left Strip Terminal Seal/>` and `<Right Strip Terminal Seal/>` |
+| `wire_rittal` | CSV (`;`), first row the column names | `Nr;Wire;Color;CrossSection;Length;From;FerruleFrom;To;FerruleTo;Marking;WireId` |
 
 `Left` / `From` is the `from` end of the processing list, `Right` / `To` its `to` end;
 `Length` is the cut length in mm, `CrossSection` in mm².

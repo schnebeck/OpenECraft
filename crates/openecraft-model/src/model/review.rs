@@ -140,7 +140,7 @@ pub struct ChangeRequest {
     /// Affected pages (ids).
     pub pages: Vec<u64>,
     /// Affected devices (tags).
-    pub devices: Vec<String>,
+    pub devices: Vec<super::device_ref::DeviceText>,
     /// Revision that implements the request.
     pub revision: String,
 }

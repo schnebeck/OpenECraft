@@ -157,3 +157,18 @@ fn machine_translate_is_a_typed_step_that_undoes() {
     let c = p.command("machine_translate").unwrap().clone();
     assert!(p.run(&c, &mut work, json!({ "language": "de" }).as_object().unwrap()).is_err());
 }
+
+#[test]
+fn suggest_translations_lists_the_matching_lines_of_both_dictionaries() {
+    let mut s = demo();
+    run(&mut s, "set_project_languages", json!({ "source": "en", "targets": "de" })).unwrap();
+    run(&mut s, "set_translation", json!({ "text": "Conveyor belt", "language": "de", "translation": "Förderband" })).unwrap();
+    let system = translation::dictionary_from_csv("en;de\nPower supply conveyor motor;Einspeisung Förderbandmotor\n").unwrap();
+    translation::with_system_dictionary(system, || {
+        let v = run(&mut s, "suggest_translations", json!({ "text": "conveyor" })).unwrap();
+        assert_eq!(v[0], json!({ "text": "Conveyor belt", "translations": { "de": "Förderband" }, "system": false }));
+        assert_eq!(v[1]["text"], "Power supply conveyor motor");
+        assert_eq!(v[1]["system"], true);
+        assert_eq!(run(&mut s, "suggest_translations", json!({ "text": "conveyor", "limit": 1 })).unwrap().as_array().unwrap().len(), 1);
+    });
+}

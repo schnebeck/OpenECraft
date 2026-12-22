@@ -162,13 +162,16 @@ pub fn verify_with(prj: &Project, an: &Analysis) -> Verification {
         push(Severity::Warning, tr("A symbol shows a tag other than the name of its device").to_string(), None, true);
     }
     if !cables_agree {
-        push(Severity::Warning, tr("A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable").to_string(), None, true);
+        push(Severity::Warning, tr("A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable").to_string(), None, true);
     }
     if !layout_agrees {
         push(Severity::Warning, tr("An enclosure or panel item shows a tag other than the name of its device").to_string(), None, true);
     }
     if !harnesses_agree {
         push(Severity::Warning, tr("A harness or a cable accessory shows a tag other than the name of its device").to_string(), None, true);
+    }
+    if !prj.side_refs_agree() {
+        push(Severity::Warning, tr("A list of devices outside the pages shows a tag other than the name of its device").to_string(), None, true);
     }
 
     // Device data.
@@ -282,20 +285,24 @@ pub fn repair(prj: &mut Project) -> Vec<String> {
         done.push(tr("Rows of the device tables moved under the ids of their device names").to_string());
     }
     let (devices, cables, layout, harnesses) = prj.refs_agree();
-    if !devices || !cables || !layout || !harnesses {
+    let side = prj.side_refs_agree();
+    if !devices || !cables || !layout || !harnesses || !side {
         prj.bind_devices();
     }
     if !devices {
         done.push(tr("Symbols bound to the device of their tag").to_string());
     }
     if !cables {
-        done.push(tr("Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag").to_string());
+        done.push(tr("Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag").to_string());
     }
     if !layout {
         done.push(tr("Enclosures and panel items bound to the device of their tag").to_string());
     }
     if !harnesses {
         done.push(tr("Harnesses and cable accessories bound to the device of their tag").to_string());
+    }
+    if !side {
+        done.push(tr("Lists of devices outside the pages bound to the device of their tag").to_string());
     }
 
     let tags = used_tags(prj);

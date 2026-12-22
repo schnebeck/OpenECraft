@@ -64,7 +64,7 @@ impl App {
                 }
                 egui::Grid::new("xref_intr_grid").num_columns(2).min_col_width(140.0).spacing([14.0, 6.0]).show(ui, |ui| {
                     ui.label(tr("Cross reference text"));
-                    ui.add(egui::TextEdit::singleline(&mut x.interruption_text).desired_width(240.0))
+                    ui.add(openecraft_ui::ui_kit::text_field(ui, &mut x.interruption_text, 240.0))
                         .on_hover_text(tr("An interruption point can have its own in its property Cross reference text"));
                     ui.end_row();
                 });

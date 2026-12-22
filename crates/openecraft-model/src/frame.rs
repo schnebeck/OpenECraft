@@ -5,7 +5,7 @@
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use crate::geom::{p, P, R};
 use crate::model::{PageKind, Project};
-pub use crate::model::frame::{ColumnNumbering, Labels, Paper, PlotFrame};
+pub use crate::model::frame::{ColumnNumbering, Labels, Ladder, Paper, PlotFrame};
 use crate::model::structure::Aspect;
 
 /// Width of the title block forms at scale 1 (they shrink on narrower frames).
@@ -136,6 +136,7 @@ impl Default for PlotFrame {
             bottom_strip: false,
             title_block: String::new(),
             title_height: 0.0,
+            ladder: None,
         }
     }
 }
@@ -293,6 +294,23 @@ impl PlotFrame {
         pos.x >= b.min.x && pos.x <= b.max.x && pos.y >= b.min.y && pos.y <= b.max.y
     }
 
+    /// The number of the rung of a ladder frame at `pos` on the page named `page`; none on
+    /// other frames.
+    pub fn rung(&self, page: &str, pos: P) -> Option<String> {
+        self.rung_label(page, self.column_index(pos), self.row_index(pos))
+    }
+
+    /// The number of the rung in `row` of the ladder in `column` on the page named `page`:
+    /// counted down the first column, then down the next, after the page name if the frame
+    /// numbers so, with as many digits as the last rung (at least 2: page 20, 2001).
+    pub fn rung_label(&self, page: &str, column: usize, row: usize) -> Option<String> {
+        let ladder = self.ladder?;
+        let first = ladder.first as usize;
+        let n = first + column * self.row_count() + row;
+        let width = (first + self.column_count() * self.row_count() - 1).to_string().len().max(2);
+        Some(if ladder.page_prefix { format!("{page}{n:0width$}") } else { n.to_string() })
+    }
+
     /// Designation of column `index` on a page whose columns start after `offset` others
     /// ([`column_offset`]).
     pub fn column_label(&self, index: usize, offset: usize) -> String {
@@ -324,20 +342,32 @@ pub fn has_strips(kind: PageKind) -> bool {
 
 /// The built-in frames.
 pub fn builtin() -> Vec<PlotFrame> {
-    BUILTIN.iter().map(|(name, paper, landscape, columns, rows)| PlotFrame::new(name, *paper, *landscape, *columns, *rows)).collect()
+    BUILTIN.iter().map(made).collect()
 }
 
-const BUILTIN: [(&str, Paper, bool, usize, usize); 9] = [
-    (tr_const!("A3 landscape"), Paper::A3, true, 10, 6),
-    (tr_const!("A3 portrait"), Paper::A3, false, 8, 10),
-    (tr_const!("A4 landscape"), Paper::A4, true, 8, 5),
-    (tr_const!("A4 portrait"), Paper::A4, false, 6, 8),
-    (tr_const!("A2 landscape"), Paper::A2, true, 12, 8),
-    (tr_const!("A1 landscape"), Paper::A1, true, 16, 10),
-    (tr_const!("A0 landscape"), Paper::A0, true, 20, 14),
-    (tr_const!("Letter landscape"), Paper::Letter, true, 8, 5),
-    (tr_const!("Tabloid landscape"), Paper::Tabloid, true, 10, 6),
+/// The built-in frame of a US project: ANSI B (11 x 17 in) with two ladders of 30 rungs
+/// numbered after the page (NFPA 79).
+pub const LADDER: &str = tr_const!("Tabloid ladder (NFPA)");
+
+/// Name, paper, landscape, columns, rows, ladder.
+type Builtin = (&'static str, Paper, bool, usize, usize, bool);
+
+const BUILTIN: [Builtin; 10] = [
+    (tr_const!("A3 landscape"), Paper::A3, true, 10, 6, false),
+    (tr_const!("A3 portrait"), Paper::A3, false, 8, 10, false),
+    (tr_const!("A4 landscape"), Paper::A4, true, 8, 5, false),
+    (tr_const!("A4 portrait"), Paper::A4, false, 6, 8, false),
+    (tr_const!("A2 landscape"), Paper::A2, true, 12, 8, false),
+    (tr_const!("A1 landscape"), Paper::A1, true, 16, 10, false),
+    (tr_const!("A0 landscape"), Paper::A0, true, 20, 14, false),
+    (tr_const!("Letter landscape"), Paper::Letter, true, 8, 5, false),
+    (tr_const!("Tabloid landscape"), Paper::Tabloid, true, 10, 6, false),
+    (LADDER, Paper::Tabloid, true, 2, 30, true),
 ];
+
+fn made(&(name, paper, landscape, columns, rows, ladder): &Builtin) -> PlotFrame {
+    PlotFrame { ladder: ladder.then(Ladder::default), ..PlotFrame::new(name, paper, landscape, columns, rows) }
+}
 
 pub fn is_builtin(name: &str) -> bool {
     BUILTIN.iter().any(|b| b.0 == name)
@@ -369,7 +399,7 @@ pub fn find(prj: &Project, name: &str) -> PlotFrame {
         return f.clone();
     }
     match BUILTIN.iter().find(|b| b.0 == name) {
-        Some((name, paper, landscape, columns, rows)) => PlotFrame::new(name, *paper, *landscape, *columns, *rows),
+        Some(b) => made(b),
         None => PlotFrame::default(),
     }
 }
@@ -509,10 +539,19 @@ fn scoped_offsets(prj: &Project) -> Option<Scoped> {
     SCOPES.read().unwrap_or_else(std::sync::PoisonError::into_inner).iter().find(|(k, _)| *k == key).map(|(_, s)| s.clone())
 }
 
-/// Column designation of a position on a page, counted after the numbering of its frame.
+/// Column designation of a position on a page, counted after the numbering of its frame; the
+/// rung on a ladder frame.
 pub fn column_of(prj: &Project, page_i: usize, pos: P) -> String {
     let frame = of_page(prj, page_i);
+    if let Some(rung) = frame.rung(&prj.pages[page_i].name, pos) {
+        return rung;
+    }
     frame.column_label(frame.column_index(pos), column_offset(prj, page_i, frame.column_numbering))
+}
+
+/// The rung numbers of the page's ladder frame name the page too ([`Ladder::page_prefix`]).
+pub fn rungs_name_page(prj: &Project, page_i: usize) -> bool {
+    of_page(prj, page_i).ladder.is_some_and(|l| l.page_prefix)
 }
 
 /// [`column_of`] as a cross reference shows it: none outside the border of the frame.
@@ -527,6 +566,10 @@ pub fn column_range(prj: &Project, page_i: usize) -> (String, String) {
         return Default::default();
     }
     let frame = of_page(prj, page_i);
+    let page = &prj.pages[page_i].name;
+    if let (Some(first), Some(last)) = (frame.rung_label(page, 0, 0), frame.rung_label(page, frame.column_count() - 1, frame.row_count() - 1)) {
+        return (first, last);
+    }
     let offset = column_offset(prj, page_i, frame.column_numbering);
     (frame.column_label(0, offset), frame.column_label(frame.column_count() - 1, offset))
 }
@@ -552,6 +595,12 @@ pub fn reference(prj: &Project, page_i: usize, pos: P) -> String {
 pub fn reference_named(prj: &Project, page_i: usize, page: &str, pos: P) -> String {
     let x = &prj.xref;
     let frame = of_page(prj, page_i);
+    // A rung names its place alone (and the page, if numbered after it): no row.
+    match (frame.rung(page, pos), frame.ladder) {
+        (Some(rung), Some(l)) if l.page_prefix => return format!("{}{rung}", x.prefix),
+        (Some(rung), _) => return format!("{}{page}{}{rung}", x.prefix, x.separator),
+        _ => {}
+    }
     let row = if x.row { format!("{}{}", x.effective_row_separator(), frame.row_of(pos)) } else { String::new() };
     let column = frame.column_label(frame.column_index(pos), column_offset(prj, page_i, frame.column_numbering));
     format!("{}{page}{}{column}{row}", x.prefix, x.separator)

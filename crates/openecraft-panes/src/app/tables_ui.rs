@@ -74,7 +74,10 @@ pub struct TablesOut {
 
 pub fn tables_pane(session: &mut Session, st: &mut TablesUi, ui: &mut egui::Ui) -> TablesOut {
     let kind = st.kind;
-    let all = tables::rows_in(&session.prj, &session.analysis.netlist, &session.analysis.open, kind, &st.units);
+    let all = {
+        let values = session.values();
+        tables::rows_with(&session.prj, &|o, k| values.get(o, k), &session.analysis.netlist, &session.analysis.open, kind, &st.units)
+    };
     let (rows, filter_error) = tables::filter_rows(&session.prj, kind, &all, &st.filter).map_or_else(|e| (Vec::new(), Some(e)), |rows| (rows, None));
     let columns = kind.columns();
     let prop_columns = tables::property_columns(&session.prj, kind, &st.units);
@@ -99,7 +102,7 @@ pub fn tables_pane(session: &mut Session, st: &mut TablesUi, ui: &mut egui::Ui) 
         openecraft_ui::ui_kit::toolbar(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(tr("Filter"));
-                ui.add(egui::TextEdit::singleline(&mut st.filter).desired_width(140.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.filter, 140.0));
                 filter_error.iter().for_each(|e| drop(ui.colored_label(crate::style::error(), e)));
                 ui.label(tr_fmt!("{} of {} rows", rows.len(), all.len()));
                 ui.separator();
@@ -121,9 +124,9 @@ pub fn tables_pane(session: &mut Session, st: &mut TablesUi, ui: &mut egui::Ui) 
                     }
                 });
                 ui.label(tr("Find"));
-                ui.add(egui::TextEdit::singleline(&mut st.find).desired_width(110.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.find, 110.0));
                 ui.label(tr("Replace with"));
-                ui.add(egui::TextEdit::singleline(&mut st.replace).desired_width(110.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut st.replace, 110.0));
                 if ui.add_enabled(!st.find.is_empty(), egui::Button::new(tr("Replace"))).on_hover_text(tr("In the filtered rows")).clicked() {
                     fill = Some(false);
                 }

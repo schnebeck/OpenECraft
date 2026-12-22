@@ -166,7 +166,6 @@ Edit catalogs	Redigera kataloger
 Edit directory {}	Redigera katalogtjänsten {}
 Edit group {}	Redigera grupp {}
 Edit part {}	Redigera artikel {}
-Edit parts	Redigera artiklar
 Edit user {}	Redigera användaren {}
 Electrical engineering - special items	Elektroteknik – specialkomponenter
 Electrically-operated mechanical devices	Elektriskt manövrerade mekaniska anordningar
@@ -201,7 +200,6 @@ Field distribution device	Fältfördelare
 Files and history ({} files)	Filer och historik ({} filer)
 Files larger than {} MB are not stored: {}	Filer större än {} MB sparas inte: {}
 Filter fan	Filterfläkt
-Filter projects…	Filtrera projekt…
 Filter sessions…	Filtrera sessioner…
 Filters	Filter
 Fixed displacement pumps	Konstantpumpar
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Inga tilldelningar: användarnas roller 
 No grants: users have the rights of their role	Inga tilldelningar: användarna har sin rolls rättigheter
 No groups	Inga grupper
 No open sessions	Inga öppna sessioner
-No projects found	Inga projekt hittades
 No settings file for the level {}	Ingen inställningsfil för nivån {}
 No users	Inga användare
 Nobody works on a project	Ingen arbetar med något projekt
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Upprepa lösenordet
 Replace the roles and grants with those of the file?	Vill du ersätta rollerna och tilldelningarna med dem i filen?
 Replaced by {}	Ersatt av {}
+Required accessories: {}	Obligatoriska tillbehör: {}
 Resistors	Resistorer
 Restore from a file	Återställ från en fil
 Return flushing filters, all-autom.	Backspolningsfilter, helautomatiska
@@ -672,7 +670,6 @@ you	du
 {} has no checksum in SHA256SUMS	{} har ingen kontrollsumma i SHA256SUMS
 {} parts in {} catalogs, revision {}	{} artiklar i {} kataloger, revision {}
 {} parts, {} catalogs, {}	{} artiklar, {} kataloger, {}
-{} projects	{} projekt
 {} – save to upload it	{} – spara för att ladda upp den
 {}: a logo has at most 512 kB	{}: en logotyp är högst 512 kB
 {}: the catalog is no longer open	{}: katalogen är inte längre öppen

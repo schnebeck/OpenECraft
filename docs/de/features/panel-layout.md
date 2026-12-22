@@ -1246,7 +1246,10 @@ Hersteller.
 
 Ein Unternehmen ergänzt eigene Profile als JSON-Dateien (`import_grid_profiles`; ein
 Profil oder eine Liste, anstelle eines mitgelieferten derselben ID) und teilt sie auf
-dem Artikelserver als Bibliothek `grid_operators`. Befehle: `grid_settings` (mit
+dem Artikelserver als Bibliothek `grid_operators`. Ein Profil trägt Regeln über seine
+festen Felder hinaus als Prüfungen eines Regelwerks (`checks`, geschrieben wie in einem
+Kundenregelwerk, etwa mit dem Bereich `Enclosure`); die Prüfung *Regeln des
+Netzbetreibers* führt die des Landesprofils aus, dann die des Netzbetreibers. Befehle: `grid_settings` (mit
 `operator_name` für einen Netzbetreiber ohne Profil), `grid_operators` (auch nach
 Postleitzahl oder Ort), `grid_requirements`, `import_grid_profiles`,
 `export_grid_profiles`, `module_fill`, `parts_company_forms --library grid_operators`,

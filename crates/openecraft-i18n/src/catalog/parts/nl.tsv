@@ -166,7 +166,6 @@ Edit catalogs	Catalogi bewerken
 Edit directory {}	Directoryservice {} bewerken
 Edit group {}	Groep {} bewerken
 Edit part {}	Artikel {} bewerken
-Edit parts	Artikelen bewerken
 Edit user {}	Gebruiker {} bewerken
 Electrical engineering - special items	Elektrotechniek - speciale onderdelen
 Electrically-operated mechanical devices	Elektrisch bediende mechanische apparaten
@@ -201,7 +200,6 @@ Field distribution device	Veldverdeler
 Files and history ({} files)	Bestanden en geschiedenis ({} bestanden)
 Files larger than {} MB are not stored: {}	Bestanden groter dan {} MB worden niet opgeslagen: {}
 Filter fan	Filterventilator
-Filter projects…	Projecten filteren…
 Filter sessions…	Sessies filteren…
 Filters	Filters
 Fixed displacement pumps	Constantpompen
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Geen toekenningen: de rollen van de gebr
 No grants: users have the rights of their role	Geen toekenningen: gebruikers hebben de rechten van hun rol
 No groups	Geen groepen
 No open sessions	Geen open sessies
-No projects found	Geen projecten gevonden
 No settings file for the level {}	Geen instellingenbestand voor het niveau {}
 No users	Geen gebruikers
 Nobody works on a project	Niemand werkt aan een project
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Wachtwoord herhalen
 Replace the roles and grants with those of the file?	De rollen en toekenningen vervangen door die van het bestand?
 Replaced by {}	Vervangen door {}
+Required accessories: {}	Verplichte toebehoren: {}
 Resistors	Weerstanden
 Restore from a file	Herstellen uit een bestand
 Return flushing filters, all-autom.	Terugspoelfilters, volautomatisch
@@ -672,7 +670,6 @@ you	u
 {} has no checksum in SHA256SUMS	{} heeft geen controlesom in SHA256SUMS
 {} parts in {} catalogs, revision {}	{} artikelen in {} catalogi, revisie {}
 {} parts, {} catalogs, {}	{} artikelen, {} catalogi, {}
-{} projects	{} projecten
 {} – save to upload it	{} – opslaan om te uploaden
 {}: a logo has at most 512 kB	{}: een logo is hoogstens 512 kB
 {}: the catalog is no longer open	{}: de catalogus is niet meer geopend

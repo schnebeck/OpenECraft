@@ -1,0 +1,1 @@
+- **Property values at levels no longer allowed:** the check "Property values at levels no longer allowed" lists, per property and level, the values a user property keeps at a level its definition no longer allows; its quick fix and the command `remove_disallowed_values` remove them in one undo step.

@@ -13,6 +13,18 @@ width); its texts, the cross references and the path numbers follow them.
 In the plot frame tab, **Path areas** › **Set one by one** turns the even columns
 and rows into areas whose edges and sizes can be changed and are shown over the
 preview; **Even** goes back to the grid.
+The check *Path areas of the plot frames* (`plot_frame_areas`) warns about areas that
+overlap, lie outside the border or have no width or height.
+
+The built-in cover sheet (title, description and a box with company, creator, date, revision
+and number of pages) is edited like any page: *Edit cover sheet layout* in the *Page templates*
+tab of the *Forms and frames* pane, shown while a cover sheet is open (command `edit_cover_layout`),
+puts its texts and its box on the page as items to move, change or delete and switches the
+built-in layout off for that page (page property *Cover sheet layout*); the texts keep
+special texts such as `{company}` as their values, so they still follow the project. The copy
+button of a row of the *Page templates* tab makes a template of the project from any page
+template, a built-in one too (command `copy_page_template`); a copy of the cover sheet gets
+the same items, so a company's own cover sheet is laid out once and inserted from there.
 
 ## Device-oriented engineering
 
@@ -541,7 +553,7 @@ placement* (*Display* in the properties) like that of the other symbols.
 ## Text mode
 
 *Edit › Text mode* (Shift + T) shows every text of the selected symbols and wires in a
-dashed frame (with nothing selected it does not begin): the tag block, the placed
+dashed frame: the tag block, the placed
 properties, the connection point designations, the texts of interruption points, the
 contact image, the placed wire labels (number, colour, cross-section, core, cable) and the
 cable core texts. A field without a value is framed too and shows its name in grey above it; a
@@ -551,13 +563,15 @@ turn it by its turning handle (as the handle of a symbol: steps of 15°, 1° wit
 narrower or wider by its side grips, and the text wraps at the box. The bar below it
 sets the text height, bold and italic, the alignment, the angle, the layer and the box
 width, as far as the text keeps them, and *Reset* takes it back to its automatic place.
+A click on another symbol or wire shows its texts instead, a click beside every object none;
 Ctrl + click on another symbol or wire shows its texts too. Ctrl + click or a frame gives several fields a handle, which then move and are formatted
 together; the arrow keys move them so that the baseline of the first line lands on the next
 grid line, Alt + arrow by 0.1 mm; Tab and Shift + Tab move the handle to the next and the previous text in
 reading order. While texts are dragged a thin line leads from each to its symbol or
 wire: a placed wire label goes to the middle of the straight wire of its connection
-nearest to where it is dropped, also to another wire of the same connection. Esc or a
-click beside the texts ends text mode. The places are saved with the project, so every
+nearest to where it is dropped, also to another wire of the same connection. Text mode is
+switched on and off: it also begins with nothing selected and stays on until Esc or
+*Edit › Text mode* ends it (another tool ends it too). The places are saved with the project, so every
 print and export shows them.
 
 Several fields with a handle move, turn (each about its own place, by the same angle), get
@@ -570,7 +584,7 @@ their automatic place and settings.
 
 Text mode works in the front view of the panel layout too (*Edit › Text mode*, Shift + T,
 or *Text mode* in the context menu of the selection): it frames the labels of the selected
-items (the tag of a device, the cross-section and cut length of a rail, duct or busbar, the
+items, then of the item clicked (the tag of a device, the cross-section and cut length of a rail, duct or busbar, the
 part number of an accessory), which are dragged on the grid of the layout, turned, sized,
 given a box width, formatted, discarded and reset in the same way; the pages of the layout
 draw them so.

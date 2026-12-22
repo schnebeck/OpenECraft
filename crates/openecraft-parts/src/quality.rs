@@ -4,6 +4,12 @@
 //! ones (#1071), so a new check belongs here and not at one of the callers. [`problems`] checks
 //! one part; [`check_parts`] a set of them (a catalog, a parts folder, an import) and adds the
 //! checks that need the others and the warnings.
+//!
+//! The licence is asked for the shared parts of OpenECraft only (`shared`): the catalogs shipped
+//! in its repository and what is offered to them. Whoever runs a server or keeps parts of their
+//! own decides alone what they hold. A catalog id does not tell them apart (every server has the
+//! bundled `abb` and adds parts of its own to it), so the caller says which it is: the tests over
+//! the bundled catalogs, a parts server set up for the shared parts, `check_parts` when asked.
 
 use crate::Part;
 use serde::Serialize;
@@ -117,13 +123,14 @@ fn fill(template: &str, args: &[String]) -> String {
 /// The quality gate over a set of parts, with the index of the part each finding is about:
 /// [`problems`] of every part, a manufacturer checked against the names of the EPLAN codes
 /// ([`crate::tidy::MANUFACTURERS`]) and the most used spelling of the set, a number given twice
-/// or in another case, and the [`warnings`].
-pub fn check_parts(parts: &[Part]) -> Vec<(usize, Finding)> {
+/// or in another case, and the [`warnings`]. `shared`: they are (offered to) the shared parts of
+/// OpenECraft, which state their licence.
+pub fn check_parts(parts: &[Part], shared: bool) -> Vec<(usize, Finding)> {
     let known = spellings(parts);
     let mut seen: BTreeMap<String, (usize, &str)> = BTreeMap::new();
     let mut out = Vec::new();
     for (i, part) in parts.iter().enumerate() {
-        out.extend(texts(part, &known).into_iter().map(|(text, args)| (i, Finding::error("part", text, args))));
+        out.extend(texts(part, &known, shared).into_iter().map(|(text, args)| (i, Finding::error("part", text, args))));
         let number = part.number.trim();
         if !number.is_empty() {
             match seen.get(&number.to_lowercase()) {
@@ -235,18 +242,21 @@ fn highest_power(text: &str) -> Option<f64> {
 }
 
 /// What keeps `part` from being accepted, in English; empty if nothing does.
-/// `manufacturers`: the names in use, for one spelling of each.
-pub fn problems(part: &Part, manufacturers: &[String]) -> Vec<String> {
-    texts(part, manufacturers).into_iter().map(|(text, args)| fill(text, &args)).collect()
+/// `manufacturers`: the names in use, for one spelling of each; `shared` as in [`check_parts`].
+pub fn problems(part: &Part, manufacturers: &[String], shared: bool) -> Vec<String> {
+    texts(part, manufacturers, shared).into_iter().map(|(text, args)| fill(text, &args)).collect()
 }
 
 /// [`problems`] as texts of [`TEXTS`] with their values.
-fn texts(part: &Part, manufacturers: &[String]) -> Vec<(&'static str, Vec<String>)> {
+fn texts(part: &Part, manufacturers: &[String], shared: bool) -> Vec<(&'static str, Vec<String>)> {
     let mut out = Vec::new();
-    for (text, value) in [(MISSING_NUMBER, &part.number), (MISSING_DESCRIPTION, &part.description), (MISSING_MANUFACTURER, &part.manufacturer), (MISSING_LICENCE, &part.licence)] {
+    for (text, value) in [(MISSING_NUMBER, &part.number), (MISSING_DESCRIPTION, &part.description), (MISSING_MANUFACTURER, &part.manufacturer)] {
         if value.trim().is_empty() {
             out.push((text, Vec::new()));
         }
+    }
+    if shared && part.licence.trim().is_empty() {
+        out.push((MISSING_LICENCE, Vec::new()));
     }
     if let Some(known) = other_spelling(&part.manufacturer, manufacturers) {
         out.push((SPELLING, vec![part.manufacturer.clone(), known.to_string()]));

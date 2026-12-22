@@ -179,8 +179,13 @@ Public descriptions only; the exact content of each is **not confirmed**.
   it (`pdf.rs`).
 - **Notation of structure identifiers.** `Structures::notation` (`crates/openecraft-model/src/structure/notation.rs`)
   holds the prefixes and level separators that differ from EPLAN's defaults, and `notation::check` refuses one that
-  breaks the rules above; the commands `structure_notation` and `set_structure_notation` read and set it. Tags are
-  not yet written or read in it (plan 4.6, PR 3).
+  breaks the rules above; the commands `structure_notation` and `set_structure_notation` read and set it. Tags stay
+  stored in the default notation: `Notation::show` writes them in the project's notation where pages draw them (tag
+  lines, the tag fields of symbols, cross references, cable labels, installation plans, panel layouts, so SVG, PDF
+  and DXF too), in the navigator and in the properties, whose device field reads a typed tag back with
+  `Notation::read`. The characters of the notation are reserved where an identifier or a tag is typed
+  (`check_identifier_in`, `ops::check_tag_in`) and listed by the check `structure` where stored ones hold them.
+  Commands, reports and files keep the default notation.
 - **Symbol sets.** The shipped symbols are library files of their standards in `crates/openecraft-model/library/`
   (roadmap 3.32): `iec` (IEC 60617, single-line included), `nfpa` (the NFPA drawings, 19 of them under the key of
   their IEC twin with the same connection points), `ch` (the square terminals under the IEC keys `term`, `term_pe`,

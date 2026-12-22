@@ -361,7 +361,8 @@ fn grid_operator_profiles_are_shared_on_the_parts_server() {
     run(&mut s, "new_project", json!({})).unwrap();
     assert!(run(&mut s, "parts_company_forms", json!({ "library": "grid_operators" })).unwrap_err().contains("no grid operator profiles"));
     assert!(run(&mut s, "parts_company_forms", json!({ "library": "grid_operators", "publish": true })).unwrap_err().contains("no grid operator profiles"));
-    let mine = json!([{ "id": "de-local", "name": "Local grid", "country": "DE", "rules": { "apz": false } }]);
+    let check = json!({ "scope": "Enclosure", "require": { "field": "apz", "op": "Equals", "value": "yes" }, "message": "APZ" });
+    let mine = json!([{ "id": "de-local", "name": "Local grid", "country": "DE", "rules": { "apz": false }, "checks": [check] }]);
     run(&mut s, "import_grid_profiles", json!({ "json": mine.to_string() })).unwrap();
     run(&mut s, "parts_company_forms", json!({ "library": "grid_operators", "publish": true })).unwrap();
     assert!(srv.libraries.borrow()["grid_operators"].contains("de-local"));
@@ -369,6 +370,7 @@ fn grid_operator_profiles_are_shared_on_the_parts_server() {
     let got = run(&mut s, "parts_company_forms", json!({ "library": "grid_operators" })).unwrap();
     assert_eq!(got["imported"], json!(["de-local"]));
     assert_eq!(s.project().unwrap().grid.profiles[0].name, "Local grid");
+    assert_eq!(s.project().unwrap().grid.profiles[0].checks[0].message, "APZ");
 }
 
 #[test]
@@ -691,7 +693,8 @@ fn project_changes_of_the_parts_tools_are_one_named_step() {
     refused(&mut s, "parts_company_forms", json!({ "library": "grid_operators" }));
     run(&mut s, "set_title_block", json!({ "name": "Company", "based_on": "Compact" })).unwrap();
     run(&mut s, "parts_company_forms", json!({ "publish": true })).unwrap();
-    let mine = json!([{ "id": "de-local", "name": "Local grid", "country": "DE", "rules": { "apz": false } }]);
+    let check = json!({ "scope": "Enclosure", "require": { "field": "apz", "op": "Equals", "value": "yes" }, "message": "APZ" });
+    let mine = json!([{ "id": "de-local", "name": "Local grid", "country": "DE", "rules": { "apz": false }, "checks": [check] }]);
     run(&mut s, "import_grid_profiles", json!({ "json": mine.to_string() })).unwrap();
     run(&mut s, "parts_company_forms", json!({ "library": "grid_operators", "publish": true })).unwrap();
 
@@ -879,6 +882,12 @@ fn check_parts_of_a_folder_and_a_catalog_file() {
     assert_eq!((last["errors"].clone(), last["findings"][0]["check"].clone()), (json!(1), json!("number_case")));
     // One check alone.
     assert_eq!(run(&mut s, "check_parts", json!({ "path": path, "check": "part" })).unwrap()["findings"], json!([]));
+    // Only parts meant for the shared parts of OpenECraft need a licence.
+    let own = temp_dir("check-parts-own");
+    parts_folder::write(&openecraft_core::fsys::Native, &own, &[Part { licence: String::new(), ..good }]).unwrap();
+    let own = own.to_string_lossy().to_string();
+    assert_eq!(run(&mut s, "check_parts", json!({ "path": own })).unwrap()["errors"], json!(0));
+    assert!(run(&mut s, "check_parts", json!({ "path": own, "shared": true })).unwrap_err().contains("licence"));
     // A folder without parts/ (one level too deep) and a check that does not exist fail instead
     // of passing with nothing checked.
     let deep = dir.join("parts").to_string_lossy().to_string();

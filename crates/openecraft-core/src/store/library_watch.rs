@@ -50,6 +50,16 @@ impl Watch {
     /// last read or wrote: changed or added since the last look (a file that kept its size and
     /// times is not read), and removed. Nothing before the folder was read.
     pub fn scan(&mut self, fs: &Fs, manifest: &Path) -> Changes {
+        self.look(fs, manifest, false)
+    }
+
+    /// [`Watch::scan`] that reads and hashes every library file, also one whose size and times
+    /// are as before: the check on request (roadmap 3.5 PR 3), which a stat-equal edit does not escape.
+    pub fn scan_all(&mut self, fs: &Fs, manifest: &Path) -> Changes {
+        self.look(fs, manifest, true)
+    }
+
+    fn look(&mut self, fs: &Fs, manifest: &Path, all: bool) -> Changes {
         let at = (fs.id(), manifest.to_path_buf());
         let first = self.at.as_ref() != Some(&at);
         if first {
@@ -66,7 +76,7 @@ impl Watch {
         let resolution = stamps::resolution(listed.iter().map(|(_, _, stat)| stat));
         let mut stats = BTreeMap::new();
         for (rel, path, stat) in listed {
-            let same = unchanged(self.stats.get(&rel), seen.get(&rel), &stat, resolution);
+            let same = !all && unchanged(self.stats.get(&rel), seen.get(&rel), &stat, resolution);
             stats.insert(rel.clone(), stat);
             if same {
                 continue;
@@ -88,6 +98,45 @@ impl Watch {
 /// the process last read or wrote it (`seen`: a stamp that holds, never a racy one).
 fn unchanged(last: Option<&Stat>, seen: Option<&Stamp>, stat: &Stat, resolution: Duration) -> bool {
     last == Some(stat) || seen.is_some_and(|stamp| stamp.holds(stat, resolution))
+}
+
+/// The command of the undo step that reads changed library files back.
+pub const LIBRARY_FILES: &str = "library_files";
+
+/// What a look at the library files applied and refused.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LibraryFiles {
+    /// The items changed, added or removed (`<kind>:<key>`) in one undo step.
+    pub applied: Vec<String>,
+    /// A message for every file not applied.
+    pub invalid: Vec<String>,
+}
+
+impl LibraryFiles {
+    pub fn is_empty(&self) -> bool {
+        self.applied.is_empty() && self.invalid.is_empty()
+    }
+}
+
+/// The `changes` of the folder of `manifest` on `fs` read into `prj` ([`apply`]) and made one
+/// undo step by `step`, which gets the project with them and tells whether it changed anything.
+/// The files taken are marked seen before the step, so that the fold it makes writes over them,
+/// and forgotten again when it fails, so that the next save keeps them.
+pub fn take_changes(fs: &Fs, manifest: &Path, prj: &Project, changes: &Changes, step: impl FnOnce(Project) -> Result<bool, String>) -> LibraryFiles {
+    let applied = apply(prj, changes);
+    let mut out = LibraryFiles { applied: Vec::new(), invalid: applied.invalid };
+    if let Some(next) = applied.project {
+        see(fs, manifest, &applied.taken, false);
+        match step(next) {
+            Ok(true) => out.applied = applied.items,
+            Ok(false) => {}
+            Err(e) => {
+                see(fs, manifest, &applied.taken, true);
+                out.invalid.push(e);
+            }
+        }
+    }
+    out
 }
 
 /// What [`apply`] made of the changes.

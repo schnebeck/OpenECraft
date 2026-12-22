@@ -103,12 +103,12 @@ impl WireLabel {
     }
 }
 
-/// Mark of a wire, keyed by its two ends.
+/// Mark of a wire, keyed by its two ends (connection points `tag:pin`, bound to their devices by id in memory).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct WiringMark {
-    pub from: String,
-    pub to: String,
+    pub from: super::device_ref::DeviceText,
+    pub to: super::device_ref::DeviceText,
     pub mark: Mark,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub note: String,

@@ -38,7 +38,7 @@ fn a_packed_folder_unpacks_to_the_same_parts_and_passes_the_gate() {
     assert!(names.iter().all(|n| !n.starts_with(".cache")), "{names:?}");
     assert!(names.contains(&"catalog.json".to_string()) && names.contains(&"files/ACME/K1/sheet.pdf".to_string()), "{names:?}");
     let unpacked = unpack(&bytes).unwrap();
-    assert_eq!(unpacked.check(), Vec::new());
+    assert_eq!(unpacked.check(true), Vec::new());
     assert_eq!(unpacked.catalog().map(|c| (c.id, c.licence)), Some(("acme".into(), "CC0".into())));
     let parts = unpacked.parts();
     assert_eq!(parts.iter().map(|(_, p)| p.number.as_str()).collect::<Vec<_>>(), ["ACME.K1", "ACME.k2"]);
@@ -73,7 +73,7 @@ fn a_part_that_fails_the_gate_is_named_by_its_file() {
     let (fs, dir) = folder(&[part("ACME.K1"), Part { description: String::new(), ..part("ACME.K2") }]);
     fs.write(&dir.join("parts/ACME/K3.json"), b"{ \"broken\": ").unwrap();
     let unpacked = unpack(&pack(&fs, dir, "2026-12-20").unwrap()).unwrap();
-    let found: Vec<(String, String, &str)> = unpacked.check().into_iter().map(|f| (f.file, f.number, f.finding.check)).collect();
+    let found: Vec<(String, String, &str)> = unpacked.check(true).into_iter().map(|f| (f.file, f.number, f.finding.check)).collect();
     assert_eq!(found, vec![("parts/ACME/K3.json".into(), String::new(), "read"), ("parts/ACME/K2.json".into(), "ACME.K2".into(), "part")]);
     assert_eq!(unpacked.parts().len(), 2);
 }
@@ -95,12 +95,10 @@ fn a_default_licence_is_given_only_to_a_catalog_that_names_none() {
 }
 
 #[test]
-fn parts_in_no_folder_are_checked_as_written_with_the_licence_of_their_catalog() {
+fn parts_in_no_folder_are_checked_as_written() {
     let clash = part("ACME.K1.MESH");
     let bad_picture = Part { picture: "not base64 !".into(), ..part("ACME.K2") };
-    let no_licence = part("ACME.K3");
-    let found = |licence| parts_folder::check_unwritten(&[clash.clone(), bad_picture.clone(), no_licence.clone()], licence).unwrap().into_iter().map(|(i, f)| (i, f.finding.check)).collect::<Vec<_>>();
-    assert_eq!(found("CC0"), vec![(0, "clash"), (1, "read")]);
-    // Without a licence of the catalog the part has none.
-    assert_eq!(found(""), vec![(0, "clash"), (1, "read"), (2, "part")]);
+    // Only the files: a part without a licence passes.
+    let found: Vec<_> = parts_folder::check_unwritten(&[clash, bad_picture, part("ACME.K3")]).unwrap().into_iter().map(|(i, f)| (i, f.finding.check)).collect();
+    assert_eq!(found, vec![(0, "clash"), (1, "read")]);
 }

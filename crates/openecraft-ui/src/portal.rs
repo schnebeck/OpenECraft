@@ -458,7 +458,7 @@ pub fn browser(ui: &mut egui::Ui, b: &mut Browser, client: &mut ServerClient, lo
 
     // Search line and account
     ui.horizontal_wrapped(|ui| {
-        let edit = ui.add(egui::TextEdit::singleline(&mut b.text).desired_width(260.0).hint_text(tr("Search parts")));
+        let edit = ui.add(crate::ui_kit::text_field(ui, &mut b.text, 260.0).hint_text(tr("Search parts")));
         if icons::text_button(ui, Icon::Find, tr("Search")).clicked() || edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             b.restart();
         }

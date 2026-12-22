@@ -60,6 +60,8 @@ openecraft-remote = { path = "../crates/openecraft-remote", features = ["test-su
 openecraft-panes = { path = "../crates/openecraft-panes", features = ["test-support"] }
 # The deferred runner of the compare pane's job test.
 openecraft-jobs = { path = "../crates/openecraft-jobs" }
+# The time limits of the tests of a PLC outside the simulation.
+openecraft-base = { path = "../crates/openecraft-base" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 env_logger = "0.11"

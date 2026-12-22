@@ -61,6 +61,7 @@ A limit of the glare rating lies between 10 and 40; 0 takes that of the use	Häi
 A line type needs a name	Viivatyypillä on oltava nimi
 A link joins building entries of two different rooms	Yhteys yhdistää kahden eri tilan läpiviennit
 A link joins two building entries	Yhteys yhdistää kaksi rakennuksen läpivientiä
+A list of devices outside the pages shows a tag other than the name of its device	Sivujen ulkopuolinen laiteluettelo näyttää muun tunnuksen kuin laitteensa nimen
 A luminaire turns in steps of 90°	Valaisin kääntyy 90°:n askelin
 A name expected at the end of the program	Ohjelman lopussa odotetaan nimeä
 A name expected instead of {}	Odotetaan nimeä eikä {}
@@ -113,7 +114,7 @@ A view cannot list this kind of object yet	Näkymä ei voi vielä luetella täll
 A view of numbering units needs the analysis of the project	Numerointiyksiköiden näkymä edellyttää projektin analysointia
 A whole building in two rooms: the supply cable and the water main come in through building entries to the house connection box and the remote controlled valve; main distribution with busbars, Hager NH fuse switch disconnectors of three sizes and energy meters; cables and the water pipe pass a wall penetration into the technical room with PLC and pump cabinets, tanks and booster pumps, a compressor with air receiver and dryers and oilers at the outlets, a heat pump with buffer tank and hot water circulation, temperature, pressure and level sensors, a PV system with generator junction box, Victron MultiPlus-II and Inverter RS on the wall, Cerbo GX and Pylontech batteries in a 19-inch rack.	Koko rakennus kahdessa tilassa: syöttökaapeli ja päävesijohto tulevat rakennuksen läpivientien kautta liittymiskaappiin ja kauko-ohjattuun venttiiliin; pääkeskus virtakiskoilla, kolmen kokoisilla Hager NH -varokekuormaerottimilla ja energiamittareilla; kaapelit ja vesiputki kulkevat seinäläpiviennin kautta tekniseen tilaan, jossa on PLC- ja pumppukeskuskaapit, säiliöt ja paineenkorotuspumput, kompressori paineilmasäiliöineen sekä kuivaimet ja voitelulaitteet ulosotoissa, lämpöpumppu puskurisäiliöllä ja lämpimän käyttöveden kierrolla, lämpötila-, paine- ja pinta-anturit, aurinkosähköjärjestelmä generaattorikytkentäkoteloineen, Victron MultiPlus-II ja Inverter RS seinällä sekä Cerbo GX ja Pylontech-akut 19 tuuman räkissä.
 A whole number expected instead of {}	Odotetaan kokonaislukua eikä {}
-A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Johto, kaapelisymboli, yhteysmäärittely tai kaapelimäärittely näyttää muun tunnuksen kuin kaapelinsa nimen
+A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	Johto, kaapelisymboli, yhteysmäärittely, kaapelimäärittely, väyläyhteys tai kenttäkaapeli näyttää muun tunnuksen kuin kaapelinsa nimen
 A0 landscape	A0 vaaka
 A1 landscape	A1 vaaka
 A2 landscape	A2 vaaka
@@ -633,6 +634,7 @@ Designer	Suunnittelija
 Desk	Työpöytä
 Developed length (mm)	Oikaistu pituus (mm)
 Device connection box	Laitteen liitäntärasia
+Device connection box three-phase	Laitteen liitäntärasia kolmivaiheinen
 Device connection diagram	Laitteen liitäntäkaavio
 Device connection outlet	Laiteliitäntärasia
 Device data of {} without symbol or panel item	Laitteen {} laitetiedot ilman symbolia tai asennusosaa
@@ -745,7 +747,9 @@ Earth electrode	Maadoituselektrodi
 Earth rod	Maadoitussauva
 East-west on a flat roof	Itä-länsi tasakatolla
 Edit pages	Muokkaa sivuja
+Edit parts	Muokkaa osia
 Edit project data	Muokkaa projektitietoja
+Edit the library	Muokkaa kirjastoa
 Efficiency	Hyötysuhde
 Efficiency class	Hyötysuhdeluokka
 Electrical data	Sähköiset tiedot
@@ -931,6 +935,8 @@ Fullest stretch (mm)	Eniten täytetty osuus (mm)
 Function and device	Toiminto ja laite
 Function and location	Toiminto ja sijainti
 Function category	Toimintoluokka
+Function definition {} has the item number {} of the built-in definition {}	Toimintomäärityksellä {0} on toimitetun määrityksen {2} nimikenumero {1}
+Function definitions {} and {} have the same item number {}	Toimintomäärityksillä {} ja {} on sama nimikenumero {}
 Function designation	Toimintotunnus
 Function of the page	Sivun toiminto
 Function text shown	Näytetty toimintoteksti
@@ -1206,6 +1212,12 @@ Isometric	Isometrinen
 It holds data of a newer version of OpenECraft: open the project again	Se sisältää uudemman OpenECraft-version tietoja: avaa projekti uudelleen
 Item	Kohde
 Item ID	Nimikkeen ID
+Item number {} has {} segments, the numbering scheme of its kind has {}	Nimikenumerossa {} on {} segmenttiä, sen lajin numerointikaavassa on {}
+Item number {} of function definition {} does not fit the numbering scheme of function definitions	Toimintomäärityksen {1} nimikenumero {0} ei sovi toimintomääritysten numerointikaavaan
+Item number {} of function definition {} names {} connection points, the definition has {}	Toimintomäärityksen {1} nimikenumero {0} ilmoittaa {2} liitäntäpistettä, määrityksellä on {3}
+Item number {} of symbol {} does not fit the numbering scheme of symbols	Symbolin {1} nimikenumero {0} ei sovi symbolien numerointikaavaan
+Item number {} of symbol {} names {} connection points, the symbol has {}	Symbolin {1} nimikenumero {0} ilmoittaa {2} liitäntäpistettä, symbolilla on {3}
+Item numbers of the project's symbols and function definitions	Projektin symbolien ja toimintomääritysten nimikenumerot
 Items	Kohteet
 Items from standards further down the list	Kohteet listassa alempana olevista standardeista
 JIS (JIS C 0617)	JIS (JIS C 0617)
@@ -1214,6 +1226,8 @@ Jumper kind	Siltatyyppi
 Jumpers	Sillat
 Junction	Liitospiste
 Junction box	Jakorasia
+Junction box with terminals	Jakorasia liittimillä
+Junction box with terminals three-phase	Jakorasia liittimillä kolmivaiheinen
 Keep a backup of a project file when it is saved	Säilytä projektitiedoston varmuuskopio tallennettaessa
 Keep free	Pidä vapaana
 Kelvin	Kelvin
@@ -1288,6 +1302,7 @@ Link {} joins two building entries of the same room	Yhteys {} yhdistää saman t
 Link {}: a building entry it joins no longer exists	Yhteys {}: yhdistettyä rakennuksen läpivientiä ei enää ole
 Liquid level	Pinnankorkeus
 List of values	Arvoluettelo
+Lists of devices outside the pages bound to the device of their tag	Sivujen ulkopuoliset laiteluettelot sidottu tunnuksensa laitteeseen
 Literal braces	Aaltosulkeet (kirjaimellisesti)
 Litre per minute	Litra minuutissa
 Litre per second	Litra sekunnissa
@@ -1433,6 +1448,7 @@ Motion detector	Liiketunnistin
 Motion {} of the simulation: no device {} in the circuit	Simulaation liike {}: virtapiirissä ei ole laitetta {}
 Motion {} of the simulation: nothing moves it	Simulaation liike {}: mikään ei liikuta sitä
 Motor (NFPA)	Moottori (NFPA)
+Motor (blind, window drive)	Moottori (kaihdin-, ikkunakäyttö)
 Motor (single-line)	Moottori (yksiviivakaavio)
 Motor 1-phase	Moottori 1-vaiheinen
 Motor 1-phase with auxiliary winding	Moottori, 1-vaiheinen, apukäämillä
@@ -1519,6 +1535,7 @@ Names section {}, which the files do not have	Viittaa osioon {}, jota tiedostois
 Names snapshot {}, which the files do not have	Viittaa tilannevedokseen {}, jota tiedostoissa ei ole
 Names structure identifier row {}, which the files do not have	Viittaa rakennetunnusten riviin {}, jota tiedostoissa ei ole
 Names {}, which the files do not have	Viittaa kohteeseen {}, jota tiedostoissa ei ole
+Needs the right {}	Vaatii oikeuden {}
 Net {}	Verkko {}
 Nets	Verkot
 Network (m)	Verkko (m)
@@ -2174,6 +2191,7 @@ Room 001	Tila 001
 Room 002	Tila 002
 Room 101	Tila 101
 Room floor	Huoneen lattia
+Room thermostat	Huonetermostaatti
 Room {} asks for a daylight factor of {} % and has no window to the sky	Tila {} vaatii päivänvalokertoimen {} % eikä siinä ole ikkunaa taivaalle
 Room {} asks for a daylight factor of {} %: half of its working plane reaches {} %	Tila {} vaatii päivänvalokertoimen {} %: puolet sen työtasosta saavuttaa {} %
 Room {} has a use for the lighting calculation but no luminaires	Tilalla {} on käyttötarkoitus valaistuslaskentaa varten mutta ei valaisimia
@@ -2510,6 +2528,7 @@ Switching output	Kytkentälähtö
 Symbol {} belongs to no device: it is no placement of a function	Symboli {} ei kuulu mihinkään laitteeseen: se ei ole toiminnon sijoitus
 Symbols as single lines and texts instead of blocks with their device tags and connection points as attributes	Symbolit erillisinä viivoina ja teksteinä lohkojen sijaan, joissa laitetunnukset ja liitäntäpisteet ovat attribuutteja
 Symbols bound to the device of their tag	Symbolit sidottu tunnuksensa mukaiseen laitteeseen
+Symbols {} and {} have the same item number {}	Symboleilla {} ja {} on sama nimikenumero {}
 Syntax error in the formula at {}	Syntaksivirhe kaavassa kohdassa {}
 System whose IDs the file gets, e.g. erp (default: openecraft, the IDs of this project, to import the file again after it was edited elsewhere)	Järjestelmä, jonka ID:t tiedostoon kirjoitetaan, esim. erp (oletus: openecraft, tämän projektin ID:t, jotta tiedosto voidaan tuoda uudelleen muualla muokkaamisen jälkeen)
 T-junction on page {} does not fit its wires: it needs one wire in its direction, two across and no connection point there	Sivun {} T-haara ei sovi johtimiinsa: se tarvitsee yhden johtimen suunnassaan, kaksi poikittain eikä liitäntäpistettä siinä
@@ -3056,7 +3075,7 @@ Wire {}	Johdin {}
 Wire {} – {} changed after it was wired	Johtoa {} – {} on muutettu johdotuksen jälkeen
 Wires at connection points	Johdot liitäntäpisteissä
 Wires at terminal clamps	Johtimet riviliittimien liitäntäkohdissa
-Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag	Johdot, kaapelisymbolit, yhteysmäärittelyt ja kaapelimäärittelyt sidottu tunnuksensa kaapeliin
+Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag	Johdot, kaapelisymbolit, yhteysmäärittelyt, kaapelimäärittelyt, väyläyhteydet ja kenttäkaapelit sidottu tunnuksensa kaapeliin
 Wires, cables and tubes	Johdot, kaapelit ja putket
 Wiring machine	Johdinkäsittelykone
 Wiring machine job list (CSV)	Johdinkäsittelykoneen työluettelo (CSV)
@@ -3080,6 +3099,7 @@ XLPE / EPR (90 °C)	XLPE / EPR (90 °C)
 Year of construction	Valmistusvuosi
 Yes / no	Kyllä / ei
 Zener diode	Zener-diodi
+a part file with variants belongs in a parts folder, not in a project	osatiedosto, jossa on variantteja, kuuluu osakansioon, ei projektiin
 above	ylhäällä
 accepted	hyväksytty
 added	lisätty
@@ -3199,15 +3219,18 @@ the file belongs to no part (a part file of the same name, or the folder of its 
 the file cannot be read: {}	tiedostoa ei voi lukea: {}
 the file holds a part but has the name of the 3D model of the part beside it	tiedosto sisältää osan, mutta sen nimi on vieressä olevan osan 3D-mallin nimi
 the file holds no part	tiedosto ei sisällä osaa
+the file holds the variant ID {} twice	tiedostossa on varianttitunnus {} kahdesti
 the file is no 3D model: {}	tiedosto ei ole 3D-malli: {}
 the file is not written as a project writes it (one property per line)	tiedostoa ei ole kirjoitettu projektin käyttämässä muodossa (yksi ominaisuus riviä kohden)
 the file of the part '{}' is {}	osan '{}' tiedosto on {}
 the file of the part '{}' would have the name of a 3D model ({})	osan '{}' tiedostolla olisi 3D-mallin nimi ({})
 the file {} of the part '{}' is not in its folder {} of the parts folder	osan '{1}' tiedosto {0} ei ole omassa kansiossaan {2} osakansiossa
+the part '{}' cannot be written	osaa '{}' ei voi kirjoittaa
 the part file names a file of the folder: the files of a part are found by its folder	osatiedosto mainitsee kansion tiedoston: osan tiedostot löytyvät sen kansion perusteella
 the parts '{}' and '{}' would have the same file {}	osilla '{}' ja '{}' olisi sama tiedosto {}
 the picture of the part '{}' is no base64	osan '{}' kuva ei ole base64-muodossa
 the picture or the 3D model is in the part file: it belongs in a file beside it	kuva tai 3D-malli on osatiedoston sisällä: sen kuuluu olla erillisessä tiedostossa sen vieressä
+the variant {} of the file cannot be read: {}	tiedoston varianttia {} ei voi lukea: {}
 through cable passages into the neighbouring enclosure	kaapelin läpivientiaukkojen kautta viereiseen koteloon
 turquoise	turkoosi
 unlimited	rajoittamaton
@@ -3254,6 +3277,7 @@ yellow	keltainen
 {} device, cable and harness names saved as rows	{} laite-, kaapeli- ja johtosarjanimeä tallennettu riveinä
 {} devices or cables have the tag of a device or cable in another structure and were left without a tag	{} laitteella tai kaapelilla on toisessa rakenteessa olevan laitteen tai kaapelin tunnus, ja ne jäivät ilman tunnusta
 {} devices were linked to their parts	{} laitetta linkitettiin osiinsa
+{} did not come back as it was written: nothing was removed	{} ei palautunut sellaisena kuin se kirjoitettiin: mitään ei poistettu
 {} differences taken over	{} eroa otettu käyttöön
 {} does not fit {}: choose a part of its kind	{} ei sovi kohteeseen {}: valitse sen lajia vastaava osa
 {} does not lead to a set of objects	{} ei johda kohdejoukkoon
@@ -3365,6 +3389,7 @@ yellow	keltainen
 {} is not on the same level as {}	{} ei ole samalla tasolla kuin {}
 {} is not part of a date pattern	{} ei kuulu päivämäärämalliin
 {} is not placed in the plant layout	{} ei ole sijoitettu laitoksen sijoituskuvaan
+{} is not written: it holds variants or a newer format that cannot be read ({})	tiedostoa {} ei kirjoiteta: siinä on variantteja tai uudempi muoto, jota ei voi lukea ({})
 {} is on page {}, which is released: renaming it would change the page	{} on vapautetulla sivulla {}: uudelleennimeäminen muuttaisi sivua
 {} is pinned at the project's revision: unpin it first (pin_library_revision with unpin)	{} on kiinnitetty projektin revisioon: irrota se ensin (pin_library_revision ja unpin)
 {} is placed at the missing node {}	{} on sijoitettu puuttuvaan solmuun {}

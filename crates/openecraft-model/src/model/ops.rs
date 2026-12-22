@@ -273,19 +273,14 @@ impl Clip {
         let cards: Vec<(String, PlcCard)> = tags.iter().filter_map(|t| project.plc_cards.get(*t).map(|c| (t.to_string(), c.clone()))).collect();
         self.strips.extend(strips);
         self.plugs.extend(plugs);
+        // The clip names stations and bus systems: their IDs mean nothing in the project it is pasted into.
         for (tag, card) in cards {
-            if let Some(station) = project.plc.stations.iter().find(|s| !card.station.is_empty() && s.name == card.station) {
+            if let Some(station) = project.plc.station_by_id(card.station) {
                 if !self.plc_stations.iter().any(|s| s.name == station.name) {
-                    // The clip names the bus system: its ID means nothing in the project it is pasted into.
-                    let mut station = station.clone();
-                    if station.bus != 0 {
-                        station.network_name = project.plc.bus_name(station.bus).to_string();
-                        station.bus = 0;
-                    }
-                    self.plc_stations.push(station);
+                    self.plc_stations.push(project.plc.named(station));
                 }
             }
-            self.plc_cards.entry(tag).or_insert(card);
+            self.plc_cards.entry(tag).or_insert_with(|| project.plc.card_named(&card));
         }
     }
 

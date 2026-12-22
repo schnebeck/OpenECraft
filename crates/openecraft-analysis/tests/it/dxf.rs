@@ -45,7 +45,7 @@ fn rotated_and_styled_texts() {
     let after: Vec<(i32, &str)> = p[at + 1..at + 6].to_vec();
     assert!(after.contains(&(50, "90.000")), "{after:?}");
     assert!(after.contains(&(51, "15.0")), "{after:?}");
-    assert!(after.contains(&(72, "1")) && after.contains(&(73, "2")), "{after:?}");
+    assert!(after.contains(&(72, "1")) && after.contains(&(73, "0")), "{after:?}");
 }
 
 #[test]

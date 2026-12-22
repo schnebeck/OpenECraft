@@ -144,6 +144,7 @@ fn every_size_of_the_model_is_known() {
         ("model/forms.rs", 4),             // Stamp, ReportForm::text_size, FormItem::Text; FormItem::Qr is no text
         ("model/graphics.rs", 1),          // Layer::text_size
         ("model/report_blocks.rs", 1),     // PageTable::text_size
+        ("model/revision_style.rs", 1),    // MarkerLook: the height of the revision triangle, no text size
         ("model/wiring.rs", 1),            // WireLabel
         ("props/layout.rs", 1),            // a laid out line, not stored
         ("symbols.rs", 3),                 // PropertyBlock, Prim::Text, Prim::Field

@@ -35,6 +35,7 @@ A let line is a variable, not an element	let 行は変数であり、要素で�
 A letter code has the letters A to Z only: {}	英字コードに使えるのは A から Z の文字だけです: {}
 A level, a sort and an input of a view need a format	ビューのレベル、並べ替え、入力には書式が必要です
 A limit of the glare rating lies between 10 and 40; 0 takes that of the use	グレア評価の上限は10～40です。0は用途の値になります
+A list of devices outside the pages shows a tag other than the name of its device	ページ外のデバイス一覧に、そのデバイスの名前と異なるタグが表示されています
 A luminaire turns in steps of 90°	照明器具は90°単位で回転します
 A name expected at the end of the program	プログラムの末尾に名前が必要です
 A name expected instead of {}	{} ではなく名前が必要です
@@ -69,7 +70,7 @@ A value expected instead of {}	{} ではなく値が必要です
 A variable needs a name	変数には名前が必要です
 A view cannot list this kind of object yet	ビューはこの種類のオブジェクトをまだ一覧表示できません
 A whole number expected instead of {}	{} ではなく整数が必要です
-A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	電線、ケーブルシンボル、接続定義またはケーブル定義に、そのケーブルの名前と異なるタグが表示されています
+A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	電線、ケーブルシンボル、接続定義、ケーブル定義、バス接続またはフィールドケーブルに、そのケーブルの名前と異なるタグが表示されています
 A0 landscape	A0 横
 A1 landscape	A1 横
 A2 landscape	A2 横
@@ -489,6 +490,7 @@ Description of the page's location (structure management)	ページの取付場�
 Designer	設計者
 Desk	机
 Device connection box	機器接続ボックス
+Device connection box three-phase	三相機器接続ボックス
 Device connection diagram	デバイス接続図
 Device data of {} without symbol or panel item	シンボルまたは盤アイテムのない {} のデバイスデータ
 Device description file	デバイス記述ファイル
@@ -589,7 +591,9 @@ Earth electrode	接地極
 Earth rod	接地棒
 East-west on a flat roof	陸屋根に東西向き
 Edit pages	ページの編集
+Edit parts	部品の編集
 Edit project data	プロジェクトデータの編集
+Edit the library	ライブラリの編集
 Efficiency	効率
 Efficiency class	効率クラス
 Electrical data	電気データ
@@ -980,6 +984,8 @@ JIS (JIS C 0617)	JIS (JIS C 0617)
 Joule	ジュール
 Jumpers	ジャンパー
 Junction box	ジャンクションボックス
+Junction box with terminals	端子付きジャンクションボックス
+Junction box with terminals three-phase	端子付き三相ジャンクションボックス
 Keep free	空けておく
 Kelvin	ケルビン
 Key switch NC	キースイッチ b接点
@@ -1040,6 +1046,7 @@ Line reactor	入力リアクトル
 Linear motor 3-phase	三相リニアモーター
 Lines of the type {} are drawn dashed.	種類 {} の線は破線で描かれます。
 List of values	値のリスト
+Lists of devices outside the pages bound to the device of their tag	ページ外のデバイス一覧をタグのデバイスに結び付けました
 Literal braces	波かっこ (リテラル)
 Litre per minute	リットル/分
 Litre per second	リットル/秒
@@ -1243,6 +1250,7 @@ Names panel item {}, which the files do not have	ファイルにない盤内部�
 Names section {}, which the files do not have	ファイルにないセクション {} を参照しています
 Names structure identifier row {}, which the files do not have	ファイルにない構造識別子の行 {} を参照しています
 Names {}, which the files do not have	ファイルにない {} を参照しています
+Needs the right {}	権限 {} が必要です
 Net {}	ネット {}
 Nets	ネット
 Network (m)	ネットワーク (m)
@@ -2465,7 +2473,7 @@ Wire number {} is used for {} different potentials	電線番号 {} が {} 個の
 Wire refers to unknown connection class {}	接続が不明な接続クラス {} を参照しています
 Wire {} – {} changed after it was wired	電線 {} – {} は配線後に変更されました
 Wires at connection points	接続ポイントの電線
-Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag	電線、ケーブルシンボル、接続定義、ケーブル定義をタグのケーブルに結び付けました
+Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag	電線、ケーブルシンボル、接続定義、ケーブル定義、バス接続、フィールドケーブルをタグのケーブルに結び付けました
 Wires, cables and tubes	電線、ケーブル、チューブ
 Wiring machine	電線加工機
 Wiring machine job list (CSV)	電線加工機用ジョブリスト (CSV)

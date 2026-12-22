@@ -7,7 +7,7 @@ use super::{add_ctx_commands, info, CtxSpec};
 use openecraft_core::model::Project;
 use openecraft_core::fsys::FileSystem;
 use openecraft_core::storage::library;
-use openecraft_core::store::{self, history::LibraryHistory, library_sync};
+use openecraft_core::store::{self, history::LibraryHistory, library_sync, library_watch};
 use std::path::Path;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use serde_json::{json, Value};
@@ -107,6 +107,18 @@ pub const SYNC: FolderTool = FolderTool {
         optional("update_placements", Kind::Bool, tr_const!("Also update the placements of the 3D macros the sync changes (the answer lists them as panel_macros)")),
     ],
 };
+
+/// The library files of the project folder read back on request (3.5 PR 3).
+pub const FILES: FolderTool = FolderTool {
+    name: "apply_library_files",
+    help: tr_const!("Reads the library files of the project folder that another program changed, added or removed (a text editor, a copy, a pull) back into the project as one undo step library_files; every file is read and compared by its hash. The answer lists the items applied as <kind>:<key> and a message for every file not applied (no library item of its folder, or one the project cannot read), which stays in the folder as it is"),
+    params: &[],
+};
+
+/// The answer of [`FILES`]: the items applied and the files refused.
+pub fn files_answer(looked: &library_watch::LibraryFiles) -> Value {
+    json!({ "applied": looked.applied, "invalid": looked.invalid })
+}
 
 /// The answer of [`HISTORY`] for the project `prj` and the history of its folder (none: not in one).
 pub fn history(prj: &Project, folder: Option<&LibraryHistory>, a: &Args) -> Result<Value, String> {

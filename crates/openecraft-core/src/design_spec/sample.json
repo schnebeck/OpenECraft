@@ -1,11 +1,14 @@
 {
   "name": "Conveyor line 3",
-  "description": "Infeed conveyor, lift table and extraction fan",
+  "description": "Infeed conveyor, lift table, extraction fan, air blast and hall supply",
   "company": "OpenECraft",
   "date": "2026-12-19",
   "loads": [
     { "tag": "M1", "description": "Infeed conveyor", "starter": "direct_on_line", "power_kw": 2.2 },
     { "tag": "M2", "description": "Lift table", "starter": "reversing", "power_kw": 1.5 },
-    { "tag": "M3", "description": "Extraction fan", "starter": "star_delta", "power_kw": 11 }
+    { "tag": "M3", "description": "Extraction fan", "starter": "star_delta", "power_kw": 11 },
+    { "tag": "V1", "description": "Air blast", "kind": "valve" },
+    { "tag": "SO1", "description": "Service outlets", "kind": "outlet" },
+    { "tag": "LT1", "description": "Hall lighting", "kind": "lighting" }
   ]
 }

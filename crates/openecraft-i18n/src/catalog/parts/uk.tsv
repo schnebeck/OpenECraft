@@ -166,7 +166,6 @@ Edit catalogs	Редагувати каталоги
 Edit directory {}	Змінити службу каталогів {}
 Edit group {}	Змінити групу {}
 Edit part {}	Змінити виріб {}
-Edit parts	Редагувати вироби
 Edit user {}	Редагувати користувача {}
 Electrical engineering - special items	Електротехніка – спеціальні вироби
 Electrically-operated mechanical devices	Механічні пристрої з електричним приводом
@@ -201,7 +200,6 @@ Field distribution device	Польовий розподільник
 Files and history ({} files)	Файли та журнал (файлів: {})
 Files larger than {} MB are not stored: {}	Файли, більші за {} МБ, не зберігаються: {}
 Filter fan	Фільтрувальний вентилятор
-Filter projects…	Фільтрувати проєкти…
 Filter sessions…	Фільтрувати сеанси…
 Filters	Фільтри
 Fixed displacement pumps	Насоси постійної подачі
@@ -314,7 +312,6 @@ No grants: the roles of the users apply	Немає призначень: дію�
 No grants: users have the rights of their role	Немає призначень: користувачі мають права своєї ролі
 No groups	Немає груп
 No open sessions	Немає відкритих сеансів
-No projects found	Проєктів не знайдено
 No settings file for the level {}	Немає файлу налаштувань для рівня {}
 No users	Немає користувачів
 Nobody works on a project	Ніхто не працює над проєктами
@@ -434,6 +431,7 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Повторіть пароль
 Replace the roles and grants with those of the file?	Замінити ролі та призначення даними з файлу?
 Replaced by {}	Замінено на {}
+Required accessories: {}	Обов'язкові аксесуари: {}
 Resistors	Резистори
 Restore from a file	Відновити з файлу
 Return flushing filters, all-autom.	Фільтри зворотного промивання, повністю автомат.
@@ -672,7 +670,6 @@ you	ви
 {} has no checksum in SHA256SUMS	Для {} немає контрольної суми в SHA256SUMS
 {} parts in {} catalogs, revision {}	Виробів: {}, каталогів: {}, ревізія {}
 {} parts, {} catalogs, {}	Виробів: {}, каталогів: {}, {}
-{} projects	Проєктів: {}
 {} – save to upload it	{} – збережіть, щоб вивантажити
 {}: a logo has at most 512 kB	{}: логотип не більше 512 кБ
 {}: the catalog is no longer open	{}: каталог більше не відкрито

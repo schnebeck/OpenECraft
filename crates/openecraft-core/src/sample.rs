@@ -217,7 +217,7 @@ pub(crate) fn bare_large_conductors(prj: &mut Project) {
         if c.cross_section.trim_end_matches("mm²").trim().parse::<f32>().is_ok_and(|cs| cs > 16.0) {
             let (a, b) = (crate::netlist::pin_designation(prj, c.a), crate::netlist::pin_designation(prj, c.b));
             for (at, to) in [(a.clone(), b.clone()), (b, a)] {
-                prj.layout.terminations.push(WireTermination { at, to, kind: Termination::Bare });
+                prj.layout.terminations.push(WireTermination { at: at.into(), to: to.into(), kind: Termination::Bare });
             }
         }
     }
