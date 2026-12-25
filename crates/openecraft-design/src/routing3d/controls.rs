@@ -233,7 +233,7 @@ pub fn add_control(prj: &mut Project, routing: &Routing, key: &str, at: V3) -> R
     }
     let it = super::manual::led(routing, key)?;
     let mut place = place_on(prj, it, at)?;
-    if !super::manual::beside_joints(&prj.layout, key, place.index) && super::manual::settle(prj, routing, key) {
+    if !super::manual::beside_joints(&prj.layout, key, place.index) && super::manual::make_own(prj, routing, key, place.index) {
         place = place_on(prj, it, at)?;
     }
     if place.door {
@@ -281,7 +281,10 @@ pub(super) fn place_on(prj: &Project, it: &super::RoutedItem, at: V3) -> Result<
         q
     };
     // Where the points it has lie along the route (where it passes them).
-    let index = control_points(prj, &it.key).iter().enumerate().filter(|(i, p)| it.controls.get(*i).copied().or(Some(**p)).and_then(|p| along(&stretches, p)).is_some_and(|b| b.0 < s)).count();
+    // (Its points may have changed since it was routed.)
+    let set = control_points(prj, &it.key);
+    let passed = if set.len() == it.controls.len() { &it.controls[..] } else { &[] };
+    let index = set.iter().enumerate().filter(|(i, p)| passed.get(*i).copied().or(Some(**p)).and_then(|p| along(&stretches, p)).is_some_and(|b| b.0 < s)).count();
     Ok(Place { index, enclosure: if door { k } else { enclosure_at(prj, &pos, k, q) }, at: q, door })
 }
 
@@ -309,7 +312,7 @@ pub fn move_control(prj: &mut Project, key: &str, index: usize, at: V3) -> Resul
         None => ControlPoint { enclosure: prj.layout.enclosures[k].id, at: sub(at, pos[k]), ..Default::default() },
     };
     if let Some(p) = prj.layout.controls.iter_mut().find(|c| c.key == key).and_then(|c| c.points.get_mut(index)) {
-        *p = ControlPoint { slant: p.slant, joint: p.joint, ..point };
+        *p = ControlPoint { slant: p.slant, auto: p.auto, joint: p.joint, ..point };
     }
     Ok(())
 }
@@ -324,26 +327,30 @@ pub fn remove_control(prj: &mut Project, key: &str, index: Option<usize>) -> Res
         };
     };
     let c = &mut prj.layout.controls[ci];
-    let joined = c.joined();
     let n = match index {
         Some(i) if i < c.points.len() => {
             // The stretches on both of its sides become one: slanted where both were.
-            let slant = c.points[i].slant;
-            match c.points.get_mut(i + 1) {
-                Some(next) => next.slant &= slant,
-                None => c.slant_end &= slant,
-            }
-            c.points.remove(i);
+            let ControlPoint { slant, auto, joint, .. } = c.points[i];
+            let run = match c.points.get_mut(i + 1) {
+                Some(next) => (&mut next.slant, &mut next.auto),
+                None => (&mut c.slant_end, &mut c.auto_end),
+            };
+            *run.0 &= slant;
+            *run.1 &= auto;
+            let leader = c.follow.clone();
+            c.edit_points(|points| points.remove(i));
             // Beside the other route all its way again: no points of its own.
-            if joined && !c.joined() {
+            if joint.is_some() && !c.joined() {
                 c.points.clear();
-                c.slant_end = false;
+                (c.slant_end, c.auto_end, c.follow) = (false, false, leader);
             }
             1
         }
         Some(i) => return Err(tr_fmt!("Route {} has no control point {}", key, i + 1)),
         None => {
             let followed = usize::from(c.follow.take().is_some());
+            c.further.clear();
+            (c.slant_end, c.auto_end) = (false, false);
             std::mem::take(&mut c.points).len().max(followed)
         }
     };

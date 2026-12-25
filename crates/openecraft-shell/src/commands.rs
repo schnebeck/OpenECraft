@@ -336,6 +336,7 @@ pub enum Cmd {
     LayoutRouteByHand,
     LayoutFollowRoute,
     LayoutSlantRoute,
+    LayoutAutomaticStretch,
     LayoutRouteAutomatically,
     LayoutAccessory,
     Layout3dMacro,
@@ -1138,6 +1139,9 @@ pub static ALL: &[Def] = &[
     d(C::LayoutSlantRoute, "layout_slant_route", tr_const!("Slanted"), I::SlantRoute)
         .toggle()
         .tip(tr_const!("While a route is laid by hand the next stretches run straight at any angle instead of in right angles, otherwise the stretch to the control point selected does")),
+    d(C::LayoutAutomaticStretch, "layout_automatic_stretch", tr_const!("Automatic stretch"), I::AutomaticStretch)
+        .toggle()
+        .tip(tr_const!("While a route is laid by hand the automatic routing lays the next stretches, through the cable ducts where that is best, otherwise the stretch to the control point selected: the route is laid by hand before and after it")),
     d(C::LayoutRouteAutomatically, "layout_route_automatically", tr_const!("Route automatically"), I::RouteAutomatically)
         .tip(tr_const!("Remove the control points of the wire, cable, hose or pipe selected and what it follows: the automatic routing lays it again")),
     d(C::LayoutReservation, "layout_reservation", tr_const!("Reservation"), I::Reservation)
@@ -1364,6 +1368,7 @@ pub fn acts_in_layout_view(cmd: Cmd) -> bool {
             | C::LayoutRouteByHand
             | C::LayoutFollowRoute
             | C::LayoutSlantRoute
+            | C::LayoutAutomaticStretch
             | C::LayoutRouteAutomatically
             | C::LayoutFloorPlan
             | C::LayoutDrawWalls

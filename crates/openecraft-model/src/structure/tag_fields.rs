@@ -137,9 +137,7 @@ pub fn visit(prj: &mut Project, f: &mut dyn FnMut(Kind, &mut String)) {
     }
     for r in &mut prj.layout.controls {
         f(Kind::Route, r.key.parts_mut().0);
-        if let Some(t) = &mut r.follow {
-            f(Kind::Route, t.parts_mut().0);
-        }
+        r.leaders_mut().for_each(|t| f(Kind::Route, t.parts_mut().0));
     }
     for key in prj.layout.route_rules.iter_mut().filter_map(|r| r.wire_mut()) {
         f(Kind::Route, key.parts_mut().0);

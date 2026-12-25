@@ -1726,6 +1726,11 @@ tubo (o haga clic primero en él) y luego haga clic en las superficies por las q
   automático tiende solo ese tramo, se dibuja en naranja y se informa de ello; un punto de
   paso que está dentro de algo o demasiado cerca de un extremo del recorrido se omite y
   se informa.
+- **A mano y automático en un mismo recorrido:** con *Espacio de montaje › Tendido › Tramo
+  automático* (también en el menú contextual) el enrutado automático tiende el tramo entre
+  dos puntos de paso, por las canaletas donde las hay, y vuelve a encargarse en cada tramo
+  ajustado así. A mano antes y después, tantas veces como haga falta, en el armario y en la
+  puerta. Una línea discontinua marca estos tramos mientras el recorrido está seleccionado.
 - **Rayos:** del punto de paso seleccionado salen rayos a lo largo de los ejes de la
   envolvente. Cerca de uno de ellos el puntero queda atrapado y el punto se mueve
   exactamente a lo largo de ese eje, en la vista 3D también alejándose de la superficie.
@@ -1747,18 +1752,27 @@ clic: se acerca a él, va a su lado por el carril libre más cercano y lo deja c
 propio final. Cuando el otro se tiende de otra manera, lo acompaña. Un recorrido puede
 seguir a uno que a su vez sigue a otro, pero no en círculo. Cuando se elimina el recorrido seguido, el primero de los que lo seguían
 hereda sus puntos de paso y los demás siguen a ese; deshacer lo restablece todo. Un hilo
-que sigue a uno en las canaletas toma las mismas canaletas. *Seguir desde aquí* y *Seguir
-hasta aquí* en el menú contextual hacen que un recorrido vaya junto al otro solo en una
+que sigue a uno en las canaletas toma las mismas canaletas. *Seguir a … desde aquí* y *Seguir
+a … hasta aquí* en el menú contextual hacen que un recorrido vaya junto al otro solo en una
 parte de su camino. Los dos lugares son puntos de paso que se mueven como los demás; están
 donde el otro recorrido pasa más cerca de ellos, también cuando se tiende de otra manera.
-Los puntos de paso de antes y después son suyos. Uno en el tramo junto al otro recorrido
-pone fin al seguimiento: conserva su camino como puntos de paso. Un hilo o un cable a la
+Los puntos de paso de antes y después son suyos.
+
+Un recorrido puede seguir a varios otros uno tras otro, o al mismo varias veces: *Seguir
+otro recorrido desde aquí…* y *Seguir otro recorrido hasta aquí…* esperan un clic en el otro
+recorrido, donde este pasa a él o lo deja. Lo que queda entre dos de estas partes se tiende
+automáticamente, o a mano por puntos de paso que se ponen allí. Un punto de paso en una
+parte junto a otro recorrido pone fin al seguimiento solo en esa parte: conserva su camino
+como puntos de paso. *No seguir a … aquí* encarga esa parte al enrutado automático, *Dejar
+de seguir* convierte todo el camino en puntos de paso. Un hilo o un cable a la
 puerta puede seguir a otro en la puerta, en el armario o en ambos.
 
 Comandos: `add_control_point` y `move_control_point` admiten `face` (y `z`, cuánto está
 separado el punto de ella) o `duct` y `side`, `add_control_point` también `before` y `slant`; `set_route_slant`
-cambia un tramo, `follow_route` tiende un recorrido junto a su `leader`, en todo su
-camino o de `from` a `to` (sus propios puntos de paso de antes y después se conservan), y sin estos datos lo suelta. `show_route` muestra esquina por esquina cómo pasa un recorrido, con las caras y
+cambia un tramo, `set_route_automatic` encarga uno al enrutado automático o lo recupera,
+`follow_route` tiende un recorrido junto a su `leader`, en todo su
+camino o de `from` a `to` (sus propios puntos de paso de antes y después se conservan), con `also` como
+una parte más junto a los que ya sigue, y sin estos datos lo suelta. `show_route` muestra esquina por esquina cómo pasa un recorrido, con las caras y
 canaletas en las que pueden estar sus puntos; `lay_route` lo tiende en un paso por una
 lista de `points`, con `followers` a su lado, en la cuadrícula de los puntos de paso salvo
 con `exact`. Cada una de estas órdenes responde con la `route` resultante: longitud y

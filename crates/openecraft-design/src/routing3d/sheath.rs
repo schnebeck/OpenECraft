@@ -108,19 +108,24 @@ pub(super) fn cables_first(jobs: &[Job], order: &[usize], hands: &BTreeMap<Strin
     let by_hand: BTreeSet<&str> = super::manual::by_hand(hands).map(|(k, _)| k.as_str()).collect();
     let mine = |i: usize| by_hand.contains(jobs[i].key.as_str());
     let before = |i: usize| {
-        let leader = hands.get(&jobs[i].key).and_then(|h| h.leader.as_deref());
-        [leader, jobs[i].core.as_ref().map(|c| c.cable.as_str())].into_iter().flatten().filter_map(|k| at.get(k).copied())
+        let leaders = hands.get(&jobs[i].key).into_iter().flat_map(|h| &h.beside).map(|f| f.leader.as_str());
+        leaders.chain(jobs[i].core.as_ref().map(|c| c.cable.as_str())).filter_map(|k| at.get(k).copied())
     };
-    // A route with all it waits for, the farthest first.
+    // A route with all it waits for, each after those it waits for itself.
     let with_those_before = |i: usize| {
-        let mut waits = vec![i];
-        let mut n = 0;
-        while n < waits.len() {
-            let more: Vec<usize> = before(waits[n]).filter(|k| !waits.contains(k)).collect();
-            waits.extend(more);
-            n += 1;
+        let mut waits: Vec<usize> = Vec::new();
+        let mut seen = BTreeSet::new();
+        let mut open = vec![(i, false)];
+        while let Some((k, ready)) = open.pop() {
+            if ready {
+                waits.push(k);
+                continue;
+            }
+            if seen.insert(k) {
+                open.push((k, true));
+                open.extend(before(k).map(|b| (b, false)));
+            }
         }
-        waits.reverse();
         waits
     };
     let (first, rest): (Vec<Vec<usize>>, Vec<Vec<usize>>) = order.iter().map(|&i| with_those_before(i)).partition(|w| w.iter().all(|&k| mine(k)));

@@ -439,7 +439,7 @@ fn an_earthing_line_selected_takes_the_selection_colour_without_a_new_scene() {
 fn the_cores_of_a_stripped_cable_come_out_of_its_sheath() {
     let mut prj = openecraft_core::sample::demo_project();
     let an = Analysis::build(&prj);
-    let mark = openecraft_core::model::routing3d::ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [100.0, 755.0, 40.0], on: None, slant: false, joint: None };
+    let mark = openecraft_core::model::routing3d::ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [100.0, 755.0, 40.0], on: None, ..Default::default() };
     openecraft_core::routing3d::manual::strip(&mut prj, &an.routing, "-W1", 0, Some(mark)).unwrap();
     let an = Analysis::build(&prj);
     let mut ui = PanelUi { show_wires: true, ..Default::default() };

@@ -157,7 +157,7 @@ fn the_cores_of_a_cable_tell_where_it_ends_towards() {
 fn a_cable_is_laid_before_its_cores() {
     let core = CoreOf { cable: "-W1".into(), core: "1".into(), color: String::new(), end: 1 };
     let jobs = [job("-W2", None), job("-W1", None), job("-X1:1|-X2:1", Some(core.clone())), job("-X1:2|-X2:2", Some(core)), job("-W3", None)];
-    let hand = |key: &str, leader: Option<&str>| (key.to_string(), manual::Hand { leader: leader.map(Into::into), slant_end: true, ..Default::default() });
+    let hand = |key: &str, leader: Option<&str>| (key.to_string(), manual::Hand { beside: leader.map(|l| manual::Follow { leader: l.into(), from: None, to: None }).into_iter().collect(), slant_end: true, ..Default::default() });
     let order = |hands: &[(String, manual::Hand)]| {
         let hands: BTreeMap<String, manual::Hand> = hands.iter().cloned().collect();
         cables_first(&jobs, &manual::order(&jobs.iter().map(|j| j.key.as_str()).collect::<Vec<_>>(), &hands), &hands)
@@ -167,6 +167,12 @@ fn a_cable_is_laid_before_its_cores() {
     assert_eq!(order(&[hand("-X1:1|-X2:1", None), hand("-W3", None)]), [4, 1, 2, 0, 3]);
     // The cable follows another one, which is laid before it.
     assert_eq!(order(&[hand("-X1:1|-X2:1", None), hand("-W1", Some("-W3"))]), [4, 1, 2, 0, 3]);
+    // It follows two others, the second of which follows the first.
+    let both = ["-W2", "-W3"].map(|l| manual::Follow { leader: l.into(), from: None, to: None }).to_vec();
+    let laid = order(&[hand("-X1:1|-X2:1", None), ("-W1".to_string(), manual::Hand { beside: both, ..Default::default() }), hand("-W3", Some("-W2"))]);
+    let at = |i: usize| laid.iter().position(|n| *n == i).unwrap();
+    let of = |key: &str| at(jobs.iter().position(|j| j.key == key).unwrap());
+    assert!(of("-W2") < of("-W3") && of("-W3") < of("-W1") && of("-W1") < of("-X1:1|-X2:1"), "{laid:?}");
 }
 
 /// Where the cable ends heading into something its cores are laid all the same, and it is told.

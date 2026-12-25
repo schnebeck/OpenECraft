@@ -16,17 +16,17 @@
 //! ([`super::controls::route_through`]).
 
 use super::grid::{self, Request, Space, Way, PASSED};
-use super::over_door::DoorLine;
+use super::over_door::{DoorLine, Way as Part};
 use super::{RoutedItem, RouteKind, Routing, RoutingRules};
 use crate::issue::Issue;
-use crate::model::routing3d::{ControlPoint, Joint, RouteControl, Surface};
+use crate::model::routing3d::{Beside as BesideRoute, ControlPoint, Joint, MarkedPoint, RouteControl, Surface};
 use crate::model::{Layout, Project};
 use crate::netlist::Connection;
 use crate::panel::{OpenWire, RoutedWire};
 use crate::panel::{self, Enclosure, EnclosureExt, Face, ItemKind, PanelItem};
 use crate::parts::vec3::{add, cross, dist, dot, length, norm, scale, sub, V3};
 use openecraft_i18n::{tr, tr_fmt};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Air (mm) between a route and the surface or the route it is laid along.
 pub const LAID_GAP: f32 = 1.0;
@@ -70,18 +70,53 @@ const PIECE: f32 = 25.0;
 pub struct Hand {
     pub points: Vec<ControlPoint>,
     pub slant_end: bool,
-    /// The route it runs beside: all its way without `points`, otherwise between those with a
-    /// joint.
-    pub leader: Option<String>,
+    pub auto_end: bool,
+    /// The routes it runs beside: one all its way without `points`, otherwise each between two
+    /// of those with a joint.
+    pub beside: Vec<Follow>,
     /// The points are those of a route that is gone ([`RouteControl::follow`]).
     pub inherited: bool,
+}
+
+/// A stretch of a route laid by hand beside the route `leader`: between the control points of
+/// these numbers, from its start and up to its end without.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Follow {
+    pub leader: String,
+    pub from: Option<usize>,
+    pub to: Option<usize>,
+}
+
+impl Follow {
+    fn whole(leader: String) -> Follow {
+        Follow { leader, from: None, to: None }
+    }
+
+    /// The control point of this number is where it goes over to the other route or leaves it.
+    pub fn joins(&self, number: usize) -> bool {
+        [self.from, self.to].contains(&Some(number))
+    }
+
+    /// [`Self::joins`], and it is no joint of the stretch before or after this one that this one
+    /// ends or begins at.
+    pub fn owns(&self, points: &[ControlPoint], number: usize) -> bool {
+        let joint = points.get(number).and_then(|p| p.joint);
+        joint == Some(Joint::From) && self.from == Some(number) || joint == Some(Joint::To) && self.to == Some(number)
+    }
+
+    /// For a route that starts or ends (`door`) at a device on the door: it follows the other
+    /// one in the cabinet, not on the door only.
+    pub fn inside(&self, points: &[ControlPoint], door: [bool; 2]) -> bool {
+        let on_door = |n: Option<usize>| n.and_then(|n| points.get(n)).is_some_and(ControlPoint::on_door);
+        !(door[0] && on_door(self.to) || door[1] && on_door(self.from))
+    }
 }
 
 impl Hand {
     /// The points alone are led by the automatic routing, as control points free in space
     /// always were.
     fn is_free(&self) -> bool {
-        self.leader.is_none() && !self.inherited && !self.slant_end && self.points.iter().all(|p| p.on.is_none() && !p.slant)
+        self.beside.is_empty() && !self.inherited && !self.slant_end && self.points.iter().all(|p| p.on.is_none() && !p.slant)
     }
 }
 
@@ -99,38 +134,39 @@ pub fn in_space(layout: &Layout, key: &str) -> bool {
 /// [`in_space`] for a wire that starts or ends (`door`) at a device on the door.
 pub(super) fn in_cabinet(layout: &Layout, key: &str, door: [bool; 2]) -> bool {
     let mut seen: Vec<&str> = Vec::new();
-    let mut at = control(layout, key);
-    while let Some(c) = at.filter(|c| !seen.contains(&c.key.as_str())) {
+    let mut next: Vec<&RouteControl> = control(layout, key).into_iter().collect();
+    while let Some(c) = next.pop().filter(|c| !seen.contains(&c.key.as_str())) {
         if c.points.iter().any(|p| !p.on_door()) {
             return true;
         }
-        if seen.is_empty() && !follows_inside(&c.points, door) {
-            return false;
-        }
+        let first = seen.is_empty();
         seen.push(c.key.as_str());
-        at = c.follow.as_ref().and_then(|f| control(layout, f));
+        next.extend(follows(c).into_iter().filter(|f| !first || f.inside(&c.points, door)).filter_map(|f| control(layout, &f.leader)));
     }
     false
+}
+
+/// The stretches a route is to run beside another one on.
+fn follows(c: &RouteControl) -> Vec<Follow> {
+    c.beside().into_iter().map(|b| Follow { leader: b.route.to_string(), from: b.from, to: b.to }).collect()
+}
+
+/// It follows a route in the cabinet, not on the door only.
+fn follows_inside(c: &RouteControl, door: [bool; 2]) -> bool {
+    follows(c).iter().any(|f| f.inside(&c.points, door))
 }
 
 /// What is set by hand for the wire leads it in the cabinet or along its cable ducts, not on the
 /// door only: routing rules that lead it take the place of that.
 fn leads_inside(layout: &Layout, w: &RoutedWire) -> bool {
     let (key, door) = (super::wire_key(w), [w.door.0.is_some(), w.door.1.is_some()]);
-    in_cabinet(layout, &key, door) || control(layout, &key).is_some_and(|c| c.follow.is_some() && follows_inside(&c.points, door))
+    in_cabinet(layout, &key, door) || control(layout, &key).is_some_and(|c| follows_inside(c, door))
 }
 
 /// The problems of the routing rules ([`panel::route_rules::problems`]).
 pub fn rule_problems(prj: &Project, wiring: &[RoutedWire], routing: &super::Routing) -> Vec<Issue> {
     let cables: Vec<_> = routing.items.iter().filter(|i| i.kind == super::RouteKind::Cable).map(|i| panel::route_rules::RuledCable { tag: &i.key, class: i.class, enclosures: &i.enclosures, ruled: &i.ruled }).collect();
     panel::route_rules::problems(prj, wiring, &cables, &|w| leads_inside(&prj.layout, w))
-}
-
-/// A wire that starts or ends (`door`) at a device on the door and follows another route
-/// between the joints of `points` follows it in the cabinet, not on the door only.
-pub(super) fn follows_inside(points: &[ControlPoint], door: [bool; 2]) -> bool {
-    let on_door = |j: Joint| points.iter().any(|p| p.joint == Some(j) && p.on_door());
-    !(door[0] && on_door(Joint::To) || door[1] && on_door(Joint::From))
 }
 
 /// How the routes of `layout` with something set by hand are laid; `exists`: there is a
@@ -145,22 +181,22 @@ pub fn hands(layout: &Layout, exists: &dyn Fn(&str) -> bool) -> BTreeMap<String,
         let mut seen = vec![c.key.as_str()];
         let mut at = c;
         let mut hand = Hand::default();
-        let own = Hand { points: c.points.clone(), slant_end: c.slant_end, ..Default::default() };
+        let own = Hand { points: c.points.clone(), slant_end: c.slant_end, auto_end: c.auto_end, ..Default::default() };
         loop {
             // Between its own points: they lead it also where the other route is gone.
-            if let Some(f) = c.follow.as_ref().filter(|_| c.joined()) {
-                let leader = Some(f.to_string()).filter(|f| exists(f) && *f != c.key.as_str());
-                hand = Hand { inherited: leader.is_none(), leader, ..own.clone() };
+            if c.joined() {
+                let beside: Vec<Follow> = follows(c).into_iter().filter(|f| exists(&f.leader) && f.leader != c.key.as_str()).collect();
+                hand = Hand { inherited: beside.is_empty(), beside, ..own.clone() };
                 break;
             }
             let Some(f) = at.follow.as_ref().filter(|f| !seen.contains(&f.as_str())) else {
                 // The end of the chain: the points of a route that is gone, or its own.
                 if at.key != c.key && !at.points.is_empty() {
                     match heirs.get(at.key.as_str()) {
-                        Some(heir) => hand.leader = Some(heir.clone()),
+                        Some(heir) => hand.beside = vec![Follow::whole(heir.clone())],
                         None => {
                             heirs.insert(at.key.as_str(), c.key.to_string());
-                            hand = Hand { points: at.points.clone(), slant_end: at.slant_end, leader: None, inherited: true };
+                            hand = Hand { points: at.points.clone(), slant_end: at.slant_end, auto_end: at.auto_end, beside: Vec::new(), inherited: true };
                         }
                     }
                 } else {
@@ -169,7 +205,7 @@ pub fn hands(layout: &Layout, exists: &dyn Fn(&str) -> bool) -> BTreeMap<String,
                 break;
             };
             if exists(f) {
-                hand.leader = Some(f.to_string());
+                hand.beside = vec![Follow::whole(f.to_string())];
                 break;
             }
             seen.push(f.as_str());
@@ -181,29 +217,39 @@ pub fn hands(layout: &Layout, exists: &dyn Fn(&str) -> bool) -> BTreeMap<String,
                 }
             }
         }
-        if hand.leader.is_some() || !hand.points.is_empty() {
+        if !hand.beside.is_empty() || !hand.points.is_empty() {
             out.insert(c.key.to_string(), hand);
         }
     }
     // Routes that follow each other in a circle are led by their own points.
     let keys: Vec<String> = out.keys().cloned().collect();
     for k in keys {
-        let mut seen = vec![k.clone()];
-        while let Some(l) = seen.last().and_then(|x| out.get(x)).and_then(|h| h.leader.clone()) {
-            if seen.contains(&l) {
-                if let Some(h) = out.get_mut(&k) {
-                    h.leader = None;
-                    if let Some(c) = control(layout, &k) {
-                        (h.points, h.slant_end) = (c.points.clone(), c.slant_end);
-                    }
-                }
-                break;
+        let round: Vec<String> = out[&k].beside.iter().map(|f| f.leader.clone()).filter(|l| comes_after(&out, l, &k)).collect();
+        if let Some(h) = out.get_mut(&k).filter(|_| !round.is_empty()) {
+            h.beside.retain(|f| !round.contains(&f.leader));
+            if let Some(c) = control(layout, &k) {
+                (h.points, h.slant_end, h.auto_end) = (c.points.clone(), c.slant_end, c.auto_end);
             }
-            seen.push(l);
         }
     }
-    out.retain(|_, h| h.leader.is_some() || !h.points.is_empty());
+    out.retain(|_, h| !h.beside.is_empty() || !h.points.is_empty());
     out
+}
+
+/// The route `key` is `leader` or follows it, if only by others between them.
+fn comes_after(hands: &BTreeMap<String, Hand>, key: &str, leader: &str) -> bool {
+    let mut seen: Vec<&str> = Vec::new();
+    let mut next = vec![key];
+    while let Some(k) = next.pop() {
+        if k == leader {
+            return true;
+        }
+        if !seen.contains(&k) {
+            seen.push(k);
+            next.extend(hands.get(k).into_iter().flat_map(|h| &h.beside).map(|f| f.leader.as_str()));
+        }
+    }
+    false
 }
 
 /// The routes laid by the rules of this module (not those led through points free in space).
@@ -212,24 +258,39 @@ pub fn by_hand(hands: &BTreeMap<String, Hand>) -> impl Iterator<Item = (&String,
 }
 
 /// The order `keys` are laid in: those laid by hand first, so that the others keep clear
-/// of them, and each after the route it follows; otherwise as given.
+/// of them, and each after the routes it follows; otherwise as given.
 pub fn order(keys: &[&str], hands: &BTreeMap<String, Hand>) -> Vec<usize> {
     let mine: BTreeMap<&str, &Hand> = by_hand(hands).map(|(k, h)| (k.as_str(), h)).collect();
     let mut followers: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    let mut waits: BTreeMap<usize, usize> = BTreeMap::new();
+    // (Parallel wires have one key: the first of them is followed.)
+    let mut first_of: BTreeMap<&str, usize> = BTreeMap::new();
     for (i, k) in keys.iter().enumerate() {
-        if let Some(l) = mine.get(k).and_then(|h| h.leader.as_deref()).filter(|l| keys.contains(l)) {
+        first_of.entry(k).or_insert(i);
+    }
+    for (i, k) in keys.iter().enumerate() {
+        let leaders: BTreeSet<&str> = mine.get(k).into_iter().flat_map(|h| &h.beside).map(|f| f.leader.as_str()).filter(|l| first_of.contains_key(l)).collect();
+        for l in leaders {
             followers.entry(l).or_default().push(i);
+            *waits.entry(i).or_default() += 1;
         }
     }
-    let waits: Vec<usize> = followers.values().flatten().copied().collect();
     let first = (0..keys.len()).filter(|&i| mine.contains_key(keys[i]));
     let rest = (0..keys.len()).filter(|&i| !mine.contains_key(keys[i]));
     let mut out = Vec::with_capacity(keys.len());
-    for i in first.chain(rest).filter(|i| !waits.contains(i)) {
+    let roots: Vec<usize> = first.chain(rest).filter(|i| !waits.contains_key(i)).collect();
+    for i in roots {
         let mut next = vec![i];
         while let Some(i) = next.pop() {
             out.push(i);
-            next.extend(followers.get(keys[i]).into_iter().flatten().rev());
+            // Those that follow no other one that is still to come.
+            for &f in followers.get(keys[i]).filter(|_| first_of[keys[i]] == i).into_iter().flatten().rev() {
+                let left = waits.entry(f).or_default();
+                *left -= 1;
+                if *left == 0 {
+                    next.push(f);
+                }
+            }
         }
     }
     out
@@ -252,11 +313,15 @@ pub fn follow_ducts(prj: &Project, routed: &mut [RoutedWire], ends: &[(panel::Wi
     let order = order(&keys.iter().map(String::as_str).collect::<Vec<_>>(), &hands);
     let on_plate = |w: &RoutedWire| !w.on_door() && w.legs.is_empty() && !super::wire_in_3d(layout, w);
     for i in order {
-        let Some(l) = hands.get(&keys[i]).and_then(|h| h.leader.as_ref()).and_then(|l| keys.iter().position(|k| k == l)) else { continue };
-        if routed[i].ruled.led || !on_plate(&routed[i]) || !on_plate(&routed[l]) || routed[i].enclosure != routed[l].enclosure {
+        let Some(h) = hands.get(&keys[i]).filter(|_| !routed[i].ruled.led && on_plate(&routed[i])) else { continue };
+        // Of several those it follows in the cabinet.
+        let door = [routed[i].door.0.is_some(), routed[i].door.1.is_some()];
+        let leaders = h.beside.iter().filter(|f| h.beside.len() == 1 || f.inside(&h.points, door)).filter_map(|f| keys.iter().position(|k| *k == f.leader));
+        let leaders: Vec<usize> = leaders.filter(|&l| on_plate(&routed[l]) && routed[i].enclosure == routed[l].enclosure).collect();
+        if leaders.is_empty() {
             continue;
         }
-        let taken = routed[l].route.runs.clone();
+        let taken: Vec<panel::DuctRun> = leaders.into_iter().flat_map(|l| routed[l].route.runs.clone()).collect();
         let cost = |duct: u64, s: f32, t: f32| if taken.iter().any(|r| r.duct == duct && r.from < t + 1.0 && r.to > s - 1.0) { 1.0 } else { OTHER_DUCT };
         let r = panel::route_weighted(&layout.enclosures[routed[i].enclosure], ends[i].0, ends[i].1, &cost);
         let w = &mut routed[i];
@@ -276,12 +341,12 @@ pub fn follow_doors(prj: &Project, conns: &[Connection], wired: &mut panel::Wire
     let keys: Vec<String> = wired.routed.iter().map(super::wire_key).collect();
     let hands = hands(layout, &|k| keys.iter().any(|x| x == k));
     let order = order(&keys.iter().map(String::as_str).collect::<Vec<_>>(), &hands);
-    let mut lanes: BTreeMap<(usize, bool), usize> = BTreeMap::new();
+    let mut lanes: BTreeMap<(Option<usize>, bool), usize> = BTreeMap::new();
     for i in order {
         let Some(h) = hands.get(&keys[i]) else { continue };
-        let Some(l) = h.leader.as_ref().and_then(|l| keys.iter().position(|k| k == l)) else { continue };
-        let Some(control) = beside_on_door(layout, &DoorLine::of_wire(&wired.routed[i]), &DoorLine::of_wire(&wired.routed[l]), h, &mut |other_side| {
-            let n = lanes.entry((l, other_side)).or_default();
+        let at = |leader: &str| keys.iter().position(|k| k == leader);
+        let Some(control) = beside_on_door(layout, &DoorLine::of_wire(&wired.routed[i]), &|l| at(l).map(|l| DoorLine::of_wire(&wired.routed[l])), h, &mut |l, other_side| {
+            let n = lanes.entry((at(l), other_side)).or_default();
             *n += 1;
             *n
         }) else {
@@ -294,57 +359,85 @@ pub fn follow_doors(prj: &Project, conns: &[Connection], wired: &mut panel::Wire
     }
 }
 
-/// The control points that lead the wire or cable `w` along the door beside `lead` (`hand`: how it
-/// follows it; `lane`: which lane it takes there on one side of it or the other). `None`: it
-/// does not follow it on the door.
-pub(super) fn beside_on_door(layout: &Layout, w: &DoorLine, lead: &DoorLine, hand: &Hand, lane: &mut dyn FnMut(bool) -> usize) -> Option<RouteControl> {
+/// The control points that lead the wire or cable `w` along the door beside the routes it follows
+/// there (`line_of`: what of them runs along a door; `hand`: how it follows them; `lane`: which
+/// lane beside one of them it takes there on one side of it or the other). `None`: it follows
+/// none on the door.
+pub(super) fn beside_on_door<'l>(layout: &Layout, w: &DoorLine, line_of: &dyn Fn(&str) -> Option<DoorLine<'l>>, hand: &Hand, lane: &mut dyn FnMut(&str, bool) -> usize) -> Option<RouteControl> {
     // Seen from its device on the door on.
     let last = w.ends[0].1.is_none();
-    let mut own = RouteControl { points: hand.points.clone(), slant_end: hand.slant_end, ..Default::default() };
+    let mut own = RouteControl { points: hand.points.clone(), slant_end: hand.slant_end, auto_end: hand.auto_end, ..Default::default() };
+    let mut beside = hand.beside.clone();
     if last {
         own.turn();
+        let turned = |n: Option<usize>| n.map(|n| own.points.len() - 1 - n);
+        beside = beside.into_iter().rev().map(|f| Follow { from: turned(f.to), to: turned(f.from), ..f }).collect();
     }
     let (k, at, route) = w.ends[usize::from(last)];
     let (at, route) = (at?, route?);
     let e = &layout.enclosures[k];
     let leaf = panel::doors::leaf_index(e, at[0]);
-    let line = lead.ends.into_iter().find_map(|(n, q, r)| r.filter(|_| n == k && q.is_some_and(|q| panel::doors::leaf_index(e, q[0]) == leaf)))?;
     let flat = |r: &panel::Route| grid::simplify(r.points.iter().map(|q| [q.x, q.y, 0.0]).collect());
-    let (line, mine) = (flat(line), flat(route));
+    let mine = flat(route);
     let (first, end) = (*mine.first()?, *mine.last()?);
-    let joint = |j: Joint| own.points.iter().position(|p| p.joint == Some(j));
-    let (from, to) = (joint(Joint::From), joint(Joint::To));
-    // Joined to it in the cabinet only.
-    if line.len() < 2 || from.is_some_and(|n| !own.points[n].on_door()) {
+    let place = |p: &ControlPoint| [p.at[0], p.at[1], 0.0];
+    let on_door = |n: usize| own.points[n].on_door();
+    let on_face = |q: &V3| ControlPoint { enclosure: e.id, at: [q[0].clamp(0.0, e.width), q[1].clamp(0.0, e.height), 0.0], on: Some(Surface::Face(Face::Door)), ..Default::default() };
+    let mut c = RouteControl::default();
+    let mut next = 0;
+    let mut found = false;
+    // It leaves the last one it runs beside on the door.
+    let mut left = false;
+    for f in &beside {
+        // Joined to it in the cabinet only.
+        if f.from.is_some_and(|n| !on_door(n)) {
+            break;
+        }
+        let from = f.from.unwrap_or(next).max(next);
+        c.points.extend(own.points[next..from].iter().filter(|p| p.on_door()));
+        next = f.to.map_or(own.points.len(), |n| n + 1);
+        left = f.to.is_some_and(on_door);
+        let start = c.points.last().map_or(first, place);
+        // The way of the other one along this leaf, from there on.
+        let along = line_of(&f.leader).and_then(|lead| {
+            let line = lead.ends.into_iter().find_map(|(n, q, r)| r.filter(|_| n == k && q.is_some_and(|q| panel::doors::leaf_index(e, q[0]) == leaf)))?;
+            let line = Some(flat(line)).filter(|l| l.len() > 1)?;
+            let s0 = nearest_along(&line, f.from.map_or(start, |n| place(&own.points[n])));
+            let s1 = match f.to.filter(|n| on_door(*n)) {
+                Some(n) => nearest_along(&line, place(&own.points[n])),
+                // To the hinge with it.
+                None if !w.whole && !lead.whole => grid::length(&line),
+                None => nearest_along(&line, end),
+            };
+            let mut piece = between(&line, s0.min(s1), s0.max(s1));
+            if s1 < s0 {
+                piece.reverse();
+            }
+            Some((piece, w.half + lead.half + LAID_GAP)).filter(|p| p.0.len() > 1)
+        });
+        let Some((piece, pitch)) = along else {
+            // Not beside it here: through the points themselves.
+            c.points.extend(own.points[from..next].iter().filter(|p| p.on_door()).map(|p| ControlPoint { joint: None, ..*p }));
+            continue;
+        };
+        let side = cross(norm(sub(piece[1], piece[0])), [0.0, 0.0, 1.0]);
+        let other_side = dot(sub(start, piece[0]), side) < 0.0;
+        let pitch = pitch * lane(&f.leader, other_side) as f32;
+        let beside = offset(&piece, scale(side, if other_side { -pitch } else { pitch })).unwrap_or(piece);
+        let auto = f.from.is_some_and(|n| own.points[n].auto);
+        c.points.extend(beside.iter().enumerate().map(|(n, q)| ControlPoint { slant: n > 0, auto: auto && n == 0, ..on_face(q) }));
+        found = true;
+    }
+    if !found {
         return None;
     }
-    let place = |n: usize| [own.points[n].at[0], own.points[n].at[1], 0.0];
-    let on_door = |n: &usize| own.points[*n].on_door();
-    let before: Vec<ControlPoint> = own.points[..from.unwrap_or(0)].iter().filter(|p| p.on_door()).copied().collect();
-    let after: Vec<ControlPoint> = to.map_or(&[][..], |n| &own.points[n + 1..]).iter().filter(|p| p.on_door()).copied().collect();
-    let start = before.last().map_or(first, |p| [p.at[0], p.at[1], 0.0]);
-    let s0 = nearest_along(&line, from.map_or(start, place));
-    let s1 = match to.filter(on_door) {
-        Some(n) => nearest_along(&line, place(n)),
-        // To the hinge with it.
-        None if !w.whole && !lead.whole => grid::length(&line),
-        None => nearest_along(&line, end),
-    };
-    let mut piece = between(&line, s0.min(s1), s0.max(s1));
-    if s1 < s0 {
-        piece.reverse();
+    let after: Vec<ControlPoint> = own.points[next..].iter().filter(|p| p.on_door()).copied().collect();
+    if left || !after.is_empty() {
+        // On from the last one on the door: along it to its end, or to the hinge.
+        let on = own.points.iter().rposition(ControlPoint::on_door).map_or(0, |n| n + 1);
+        (c.slant_end, c.auto_end) = own.points.get(on).map_or((own.slant_end, own.auto_end), |p| (false, p.auto));
+        c.points.extend(after);
     }
-    if piece.len() < 2 {
-        return None;
-    }
-    let side = cross(norm(sub(piece[1], piece[0])), [0.0, 0.0, 1.0]);
-    let other_side = dot(sub(start, piece[0]), side) < 0.0;
-    let pitch = (w.half + lead.half + LAID_GAP) * lane(other_side) as f32;
-    let beside = offset(&piece, scale(side, if other_side { -pitch } else { pitch })).unwrap_or(piece);
-    let on_face = |(n, q): (usize, &V3)| ControlPoint { enclosure: e.id, at: [q[0].clamp(0.0, e.width), q[1].clamp(0.0, e.height), 0.0], on: Some(Surface::Face(Face::Door)), slant: n > 0, ..Default::default() };
-    let mut c = RouteControl { points: before, slant_end: own.slant_end && !after.is_empty(), ..Default::default() };
-    c.points.extend(beside.iter().enumerate().map(on_face));
-    c.points.extend(after);
     if last {
         c.turn();
     }
@@ -513,13 +606,15 @@ pub struct Stop {
     pub number: usize,
     pub at: V3,
     pub slant: bool,
-    /// Where it goes over to the route it follows or leaves it.
-    pub joint: Option<Joint>,
+    /// The automatic routing lays the stretch to it.
+    pub auto: bool,
 }
 
-/// The route a leg runs beside.
+/// A route a leg runs beside.
 #[derive(Clone, Debug)]
 pub struct Beside {
+    /// Which of the stretches beside another route this is ([`Hand::beside`]).
+    pub number: usize,
     pub line: Vec<V3>,
     pub half: f32,
     /// The control points of the leg from this number on come after the stretch beside it.
@@ -528,30 +623,44 @@ pub struct Beside {
     /// without).
     pub from: Option<V3>,
     pub to: Option<V3>,
+    /// The automatic routing brings it there, and leads it on from there.
+    pub auto: [bool; 2],
 }
 
 impl Beside {
-    /// How a leg with the control points `stops` runs beside the route `lead`; those that join
-    /// it to it are taken out of them. `inside`: it follows it in the cabinet, `legs`: whether
-    /// it follows it from the start of the leg on, and up to its end, without a joint on it.
-    pub fn of(lead: &Laid, hand: &Hand, stops: &mut Vec<Stop>, legs: [bool; 2]) -> Option<Beside> {
-        let number = |j: Joint| hand.points.iter().position(|p| p.joint == Some(j));
-        let at = |j: Joint| stops.iter().find(|s| s.joint == Some(j)).map(|s| nearest_on(&lead.points, s.at));
-        let (from, to) = (at(Joint::From), at(Joint::To));
-        stops.retain(|s| s.joint.is_none());
-        if (from.is_none() && !legs[0]) || (to.is_none() && !legs[1]) {
+    /// How a leg with the control points `stops` runs beside the route `lead` on the stretch
+    /// `number` of `hand`. `legs`: whether it follows it from the start of the leg on, and up to
+    /// its end, without a joint on it.
+    pub fn of(lead: &Laid, hand: &Hand, number: usize, stops: &[Stop], legs: [bool; 2]) -> Option<Beside> {
+        let f = hand.beside.get(number)?;
+        let at = |n: Option<usize>| n.and_then(|n| stops.iter().find(|s| s.number == n)).map(|s| nearest_on(&lead.points, s.at));
+        let joint = |n: Option<usize>| n.and_then(|n| hand.points.get(n)).and_then(|p| p.joint);
+        // With control points of its own between the two: where the stretch before it ends, not
+        // where it begins, beside it only after those; not ended, as far as it leads on to them.
+        let own = f.from.is_some_and(|n| hand.points.get(n + 1).is_some_and(|p| p.joint.is_none()));
+        let late = own && joint(f.from) == Some(Joint::To);
+        let open = own && !late;
+        let (start, end) = (f.from.filter(|_| !late), f.to.filter(|_| !open));
+        let (from, to) = (at(start), at(end));
+        if (from.is_none() && !legs[0] && !(late && to.is_some())) || (to.is_none() && !legs[1] && !(open && from.is_some())) {
             return None;
         }
-        let before = number(Joint::To).or(number(Joint::From)).map_or(0, |n| n + 1);
-        Some(Beside { line: lead.points.clone(), half: lead.half, before, from, to })
+        let on = end.or(start.filter(|_| open)).map(|n| hand.points.get(n + 1).map_or(hand.auto_end, |p| p.auto));
+        let auto = [start.is_some_and(|n| hand.points[n].auto), on.unwrap_or(false)];
+        Some(Beside { number, line: lead.points.clone(), half: lead.half, before: end.or(start).map_or(0, |n| n + 1), from, to, auto })
     }
-}
 
-impl Beside {
-    /// How long the way from `a` to it, along it and on to `b` is at least.
-    fn length(&self, a: V3, b: V3) -> f32 {
-        let places = [self.from.unwrap_or(a), self.to.unwrap_or(b)].map(|q| nearest_along(&self.line, q));
-        square(a, nearest_on(&self.line, self.from.unwrap_or(a))) + (places[1] - places[0]).abs() + square(nearest_on(&self.line, self.to.unwrap_or(b)), b)
+    /// How long the way from `a` along the routes `besides`, one after the other, and on to `b`
+    /// is at least.
+    fn length(besides: &[Beside], a: V3, b: V3) -> f32 {
+        let mut at = a;
+        let mut total = 0.0;
+        for (i, l) in besides.iter().enumerate() {
+            let (from, to) = (l.from.unwrap_or(at), l.to.unwrap_or_else(|| besides.get(i + 1).and_then(|n| n.from).unwrap_or(b)));
+            total += square(at, nearest_on(&l.line, from)) + (nearest_along(&l.line, to) - nearest_along(&l.line, from)).abs();
+            at = nearest_on(&l.line, to);
+        }
+        total + square(at, b)
     }
 }
 
@@ -560,12 +669,12 @@ fn square(p: V3, q: V3) -> f32 {
     sub(q, p).iter().map(|v| v.abs()).sum()
 }
 
-/// Which of the `legs` (their line-ups) a route follows another one on, by where its joints
-/// lie (`stops`, with their line-ups): whether it does so from the start of each leg and up to
-/// its end where no joint lies on it.
-pub fn followed_legs(legs: &[usize], stops: &[(usize, Stop)]) -> Vec<[bool; 2]> {
-    let leg = |j: Joint| stops.iter().find(|s| s.1.joint == Some(j)).and_then(|s| legs.iter().position(|l| *l == s.0));
-    let (from, to) = (leg(Joint::From), leg(Joint::To));
+/// Which of the `legs` (their line-ups) a route follows another one on, by the line-ups its
+/// joints lie in (`from`, `to`): whether it does so from the start of each leg and up to its end
+/// where no joint lies on it.
+pub fn followed_legs(legs: &[usize], from: Option<usize>, to: Option<usize>) -> Vec<[bool; 2]> {
+    let leg = |lineup: Option<usize>| lineup.and_then(|l| legs.iter().position(|x| *x == l));
+    let (from, to) = (leg(from), leg(to));
     (0..legs.len()).map(|i| [from.is_none_or(|n| i > n) && to.is_none_or(|n| i <= n), to.is_none_or(|n| i < n) && from.is_none_or(|n| i >= n)]).collect()
 }
 
@@ -582,14 +691,14 @@ pub struct Laid {
 pub struct Led {
     pub way: Way,
     /// The stretches (each by the control point it leads to, the number after the last one
-    /// for the stretch to the end) the automatic routing had to lay.
+    /// for the stretch to the end) the automatic routing had to lay though none asked for that.
     pub automatic: Vec<usize>,
     /// The control points that lie in something: the route leaves them out.
     pub missed: Vec<usize>,
     /// The control points where it has no room for its bend radius.
     pub tight: Vec<usize>,
-    /// It runs beside the route it follows.
-    pub beside: bool,
+    /// The stretches ([`Beside::number`]) on which it runs beside the other route.
+    pub beside: Vec<usize>,
     /// One of its stretches goes a long way round, or turns back on the spot: its bends have no
     /// room on the short one.
     pub round: bool,
@@ -647,6 +756,30 @@ struct Stretch {
     points: Vec<V3>,
     cost: f32,
     automatic: bool,
+}
+
+impl Stretch {
+    /// The direction it arrives in, where that is along an axis; zero otherwise.
+    fn arrival(&self) -> V3 {
+        let n = self.points.len();
+        let d = norm(sub(self.points[n - 1], self.points[n - 2]));
+        grid::Space::axis_of(d).map_or([0.0; 3], |_| d)
+    }
+
+    /// Both, one after the other.
+    fn with(self, next: Stretch) -> Stretch {
+        Stretch { points: grid::simplify(self.points.into_iter().chain(next.points).collect()), cost: self.cost + next.cost, automatic: false }
+    }
+}
+
+/// How a stretch comes onto a lane beside another route and leaves it.
+struct Onto<'a> {
+    /// The stretch it goes on from.
+    before: Option<&'a Stretch>,
+    /// It ends where it leaves the lane.
+    open: bool,
+    /// The automatic routing brings it there, and leads it on from there.
+    auto: [bool; 2],
 }
 
 /// Which way `d` mostly goes: the axis (1 to 3), negative against it.
@@ -936,11 +1069,17 @@ impl Laying<'_> {
 
     /// The stretch from `p` to `q` laid by the automatic routing.
     fn automatic(&self, p: V3, q: V3, ends: [bool; 2]) -> Option<Stretch> {
+        self.automatic_on(p, q, ends, [[0.0; 3]; 2])
+    }
+
+    /// [`Laying::automatic`] that goes straight on from the stretches before and after it:
+    /// `leave`, the directions it leaves `p` and `q` in (along an axis; zero: any).
+    fn automatic_on(&self, p: V3, q: V3, ends: [bool; 2], leave: [V3; 2]) -> Option<Stretch> {
         let r = self.req;
         let pick = |i: usize, own: V3, none: V3| if ends[i] { own } else { none };
         let part = Request {
             at: [pick(0, r.at[0], PASSED), pick(1, r.at[1], PASSED)],
-            leave: [pick(0, r.leave[0], [0.0; 3]), pick(1, r.leave[1], [0.0; 3])],
+            leave: [pick(0, r.leave[0], leave[0]), pick(1, r.leave[1], leave[1])],
             out: [0, 1].map(|i| if ends[i] { r.out[i] } else { 0.0 }),
             straight: [0, 1].map(|i| if ends[i] { r.straight[i] } else { 0.0 }),
             ..*r
@@ -1025,24 +1164,26 @@ impl Laying<'_> {
 
     /// [`Laying::through`] and the bend radius it is laid with: a tighter one where there is no
     /// way with its own, or only one a long way round, as a whole or from one point to the next.
-    pub fn best_through(&self, a: V3, b: V3, stops: &[Stop], slant_end: bool, beside: Option<&Beside>) -> Option<(Led, f32)> {
-        let full = self.through(a, b, stops, slant_end, beside);
-        if full.is_none() && stops.is_empty() && beside.is_some() {
+    pub fn best_through(&self, a: V3, b: V3, stops: &[Stop], end: [bool; 2], besides: &[Beside]) -> Option<(Led, f32)> {
+        let full = self.through(a, b, stops, end, besides);
+        if full.is_none() && stops.is_empty() && !besides.is_empty() {
             return None;
         }
         let line: Vec<V3> = std::iter::once(a).chain(stops.iter().map(|s| s.at)).chain([b]).collect();
         let direct: f32 = line.windows(2).map(|s| square(s[0], s[1])).sum();
-        // The way beside another route is as long as that one's.
-        let direct = beside.map_or(0.0, |l| l.length(a, b)).max(direct) + 4.0 * self.radius;
+        // The way beside other routes is as long as those are.
+        let direct = if besides.is_empty() { direct } else { Beside::length(besides, a, b).max(direct) } + 4.0 * self.radius;
+        // What the automatic routing lays may be as long as it takes.
+        let automatic = end[1] || stops.iter().any(|s| s.auto) || besides.iter().any(|l| l.auto != [false; 2]);
         let most = full.as_ref().map(|l| grid::length(&l.way.points));
         let round = full.as_ref().is_some_and(|l| l.round);
-        if !round && most.is_some_and(|l| l <= DETOUR * direct) {
+        if !round && most.is_some_and(|l| automatic || l <= DETOUR * direct) {
             return full.map(|l| (l, self.radius));
         }
         let tighter = TIGHTER.iter().find_map(|share| {
             let radius = self.radius * share;
             let req = Request { turn: (self.space.cell * 0.5).max(radius), ..*self.req };
-            let led = Laying { req: &req, radius, ..*self }.through(a, b, stops, slant_end, beside)?;
+            let led = Laying { req: &req, radius, ..*self }.through(a, b, stops, end, besides)?;
             let better = most.map_or(stops.is_empty() || led.missed.len() < stops.len(), |l| l > DETOUR * grid::length(&led.way.points));
             let direct = |f: &Led| round && !led.round && led.missed.len() <= f.missed.len() && grid::length(&led.way.points) < grid::length(&f.way.points);
             (better || full.as_ref().is_some_and(direct)).then_some((led, radius))
@@ -1086,11 +1227,11 @@ impl Laying<'_> {
                 break;
             }
         }
-        let Some((way, radius)) = least else { return self.best_through(a, b, &[], false, None) };
+        let Some((way, radius)) = least else { return self.best_through(a, b, &[], [false; 2], &[]) };
         // (The automatic routing leaves an end along the axes only.)
         let short = if slanted { None } else { self.shorter(a, b, [true; 2], std::slice::from_ref(&way)) };
         let (way, radius) = short.map_or((way, radius), |s| (s, self.radius));
-        Some((Led { way: self.space.way_along(way.points, self.req), automatic: Vec::new(), missed: Vec::new(), tight: Vec::new(), beside: false, round: false, detours: Vec::new() }, radius))
+        Some((Led { way: self.space.way_along(way.points, self.req), automatic: Vec::new(), missed: Vec::new(), tight: Vec::new(), beside: Vec::new(), round: false, detours: Vec::new() }, radius))
     }
 
     /// The ways from `p` to a point `q` between the walls of a cable duct, or from such a one,
@@ -1122,80 +1263,173 @@ impl Laying<'_> {
         out
     }
 
-    /// The leg from `a` to `b` through its control points, one stretch of it `beside` another
-    /// route; the automatic routing lays a stretch that finds no way. `None` where that finds
-    /// none either, or where it has no control points and finds no place beside the other route.
-    pub fn through(&self, a: V3, b: V3, stops: &[Stop], slant_end: bool, beside: Option<&Beside>) -> Option<Led> {
+    /// The leg from `a` to `b` through its control points and beside the routes `besides`, one
+    /// after the other; the automatic routing lays the stretches that ask for it and those that
+    /// find no way (`end`: whether the last one runs slanted and whether that lays it). `None`
+    /// where that finds none either, or where it has no control points and finds no place beside
+    /// the other routes.
+    pub fn through(&self, a: V3, b: V3, stops: &[Stop], end: [bool; 2], besides: &[Beside]) -> Option<Led> {
         // Points that lie in something are left out, and those too near an end of the route
         // to come to from its way out.
         let free = |s: &&Stop| self.space.line_clear(&[s.at, add(s.at, [0.02, 0.02, 0.02])], [false; 2], self.req);
         let clear_of = |i: usize, s: &Stop| !beside_end(self.req, i, self.radius, s.at);
         let mut kept: Vec<Stop> = stops.iter().filter(free).filter(|s| clear_of(0, s) && clear_of(1, s)).copied().collect();
         let mut ways: Vec<Vec<Stretch>> = Vec::with_capacity(kept.len() + 1);
-        let mut found_beside = None;
+        let mut found_beside: Vec<Vec<usize>> = Vec::new();
         while ways.len() <= kept.len() {
             let i = ways.len();
             let last = i == kept.len();
             let p = if i == 0 { a } else { kept[i - 1].at };
-            let (q, slant) = kept.get(i).map_or((b, slant_end), |s| (s.at, s.slant));
+            let (q, [slant, auto]) = kept.get(i).map_or((b, end), |s| (s.at, [s.slant, s.auto]));
             let ends = [i == 0, last];
-            let along = beside.filter(|b| i == kept.iter().filter(|s| s.number < b.before).count()).map(|l| self.beside_route(p, q, ends, l));
-            if matches!(along, Some(Some(_))) {
-                found_beside = Some(i);
+            let here: Vec<&Beside> = besides.iter().filter(|b| i == kept.iter().filter(|s| s.number < b.before).count()).collect();
+            let along = if here.is_empty() { None } else { self.beside_routes(p, q, ends, &here) };
+            if along.is_none() && !here.is_empty() && stops.is_empty() {
+                return None;
             }
-            let mut found = match along.clone() {
-                Some(Some(way)) => vec![way],
-                Some(None) if stops.is_empty() => return None,
-                _ => self.stretches(p, q, slant, ends),
-            };
+            let (along, numbers) = along.unzip();
+            // Asked for: laid by the automatic routing.
+            let along = along.or_else(|| if auto { self.automatic(p, q, ends) } else { None });
+            let alone = along.is_none();
+            let mut found = along.map_or_else(|| self.stretches(p, q, slant, ends), |way| vec![way]);
             // Where one would run close beside the duct its point lies in: in that, too.
-            if !slant && along.as_ref().is_none_or(|b| b.is_none()) && found.iter().any(|s| self.space.along_duct(&s.points) > 0.0) {
+            if !slant && alone && found.iter().any(|s| self.space.along_duct(&s.points) > 0.0) {
                 found.extend(self.through_duct(p, q, ends));
             }
             if found.is_empty() {
                 found.extend(self.automatic(p, q, ends));
-            } else if along.is_none_or(|b| b.is_none()) {
+            } else if alone {
                 if let Some(short) = self.shorter(p, q, ends, &found) {
                     found = vec![short];
                 }
             }
             if !found.is_empty() {
                 ways.push(found);
+                found_beside.push(numbers.unwrap_or_default());
             } else if last {
                 // No way on from the last one: without it.
                 kept.pop()?;
                 ways.pop();
+                found_beside.pop();
             } else {
                 kept.remove(i);
             }
         }
         let missed: Vec<usize> = stops.iter().filter(|s| !kept.iter().any(|k| k.number == s.number)).map(|s| s.number).collect();
+        // Asked for, and not beside another route.
+        let asked = |i: usize| found_beside[i].is_empty() && kept.get(i).map_or(end[1], |s| s.auto);
+        self.smooth(&mut ways, &asked);
         let steps = self.cheapest(&ways);
         let chosen: Vec<&Stretch> = ways.iter().zip(&steps).map(|(w, s)| &w[s.0]).collect();
         let number = |i: usize| kept.get(i).map_or_else(|| stops.last().map_or(0, |s| s.number + 1), |s| s.number);
-        let automatic = chosen.iter().enumerate().filter(|(_, s)| s.automatic).map(|(i, _)| number(i)).collect();
+        let automatic = chosen.iter().enumerate().filter(|(i, s)| s.automatic && !asked(*i)).map(|(i, _)| number(i)).collect();
         let tight = (1..chosen.len()).filter(|&i| steps[i].1).map(|i| kept[i - 1].number).collect();
         let points = grid::simplify(chosen.iter().flat_map(|s| s.points.iter().copied()).collect());
         let far = |s: &Stretch| grid::length(&s.points) > DETOUR * (square(s.points[0], s.points[s.points.len() - 1]) + 4.0 * self.radius);
         // Or one of the automatic routing that turns back on the spot.
         let back = |s: &Stretch| s.automatic && s.points.windows(3).any(|p| angle(sub(p[1], p[0]), sub(p[2], p[1])) > 2.36);
-        let round = chosen.iter().enumerate().any(|(i, s)| Some(i) != found_beside && (far(s) || back(s)));
+        let round = chosen.iter().enumerate().any(|(i, s)| found_beside[i].is_empty() && !asked(i) && (far(s) || back(s)));
         // A short way there is, if only without the room its bends take.
         let short = |i: usize| {
             let (p, q) = (if i == 0 { a } else { kept[i - 1].at }, kept.get(i).map_or(b, |s| s.at));
-            let slant = kept.get(i).map_or(slant_end, |s| s.slant);
+            let slant = kept.get(i).map_or(end[0], |s| s.slant);
             let sharp = Laying { radius: 1.0, ..*self };
             ways[i].iter().any(|s| !s.automatic && !far(s)) || sharp.stretches(p, q, slant, [i == 0, i == kept.len()]).iter().any(|s| !far(s))
         };
-        let round_about = |i: &usize| Some(*i) != found_beside && !chosen[*i].automatic && far(chosen[*i]) && short(*i);
+        let round_about = |i: &usize| found_beside[*i].is_empty() && !asked(*i) && !chosen[*i].automatic && far(chosen[*i]) && short(*i);
         let detours = (0..chosen.len()).filter(round_about).map(number).collect();
-        Some(Led { way: self.space.way_along(points, self.req), automatic, missed, tight, beside: found_beside.is_some(), round, detours })
+        Some(Led { way: self.space.way_along(points, self.req), automatic, missed, tight, beside: found_beside.concat(), round, detours })
+    }
+
+    /// The stretches `asked` for of the automatic routing leave the control points between them and
+    /// the others, and come to them, in every direction they find a way in: which one their bends
+    /// have room for there depends on the others ([`Laying::cheapest`]).
+    fn smooth(&self, ways: &mut [Vec<Stretch>], asked: &dyn Fn(usize) -> bool) {
+        let count = ways.len();
+        for i in (0..count).filter(|&i| count > 1 && asked(i)) {
+            let ends = [i == 0, i + 1 == count];
+            let mut found = std::mem::take(&mut ways[i]);
+            let points = &found[0].points;
+            let (p, q) = (points[0], points[points.len() - 1]);
+            let long = DETOUR * (grid::length(points) + 4.0 * self.radius);
+            let axes = (0..6).map(|k| std::array::from_fn(|a| if a == k / 2 { 1.0 - 2.0 * (k % 2) as f32 } else { 0.0 }));
+            let ways_out = axes.flat_map(|d: V3| [(ends[0], [d, [0.0; 3]]), (ends[1], [[0.0; 3], d])]).filter(|w| !w.0);
+            found.extend(ways_out.filter_map(|w| self.automatic_on(p, q, ends, w.1)).filter(|s| grid::length(&s.points) <= long).collect::<Vec<_>>());
+            // Where it takes no cable duct, one with two bends that is no longer is as good.
+            if found.iter().all(|s| self.bare(&s.points) > 0.9 * grid::length(&s.points)) {
+                let shortest = found.iter().map(|s| grid::length(&s.points)).fold(f32::INFINITY, f32::min);
+                found.extend(self.stretches(p, q, false, ends).into_iter().filter(|s| grid::length(&s.points) <= shortest + 4.0 * self.radius));
+            }
+            found.extend(found.iter().flat_map(|s| self.ramped(s, ends)).collect::<Vec<_>>());
+            // (Its bends at the control points count as those of the others do.)
+            found.iter_mut().for_each(|s| s.automatic = false);
+            found.dedup_by(|x, y| x.points == y.points);
+            ways[i] = found;
+        }
+    }
+
+    /// The stretch `s` with a slant up to its level, or down from it, at the control points it
+    /// begins and ends at (not at `ends`, those of the leg), where the bends on both sides of a
+    /// step there may have no room.
+    fn ramped(&self, s: &Stretch, ends: [bool; 2]) -> Vec<Stretch> {
+        let ramp = |points: &[V3]| {
+            let (p, q, next) = (points[0], *points.get(1)?, *points.get(2)?);
+            let (h, on) = (dist(p, q), dist(q, next));
+            let run = h.max(1.1 * (h * self.radius).sqrt());
+            let to = add(q, scale(sub(next, q), (run / on).min(1.0)));
+            (h < 4.0 * self.radius && on > 1e-3).then(|| grid::simplify([p, to].into_iter().chain(points[2..].iter().copied()).collect()))
+        };
+        let at_start = |points: &[V3]| if ends[0] { None } else { ramp(points) };
+        let at_end = |points: &[V3]| {
+            let back: Vec<V3> = points.iter().rev().copied().collect();
+            let on = if ends[1] { None } else { ramp(&back) };
+            on.map(|v| v.into_iter().rev().collect::<Vec<V3>>())
+        };
+        let one = at_start(&s.points);
+        let both = one.as_ref().and_then(|p| at_end(p));
+        [one, at_end(&s.points), both].into_iter().flatten().filter(|p| p.len() > 1).filter_map(|p| self.checked(p, ends)).collect()
+    }
+
+    /// The stretch from `a` to `b` beside the routes `leaders`, one after the other, and which of
+    /// them ([`Beside::number`]) it finds a place beside. `None` where it finds none.
+    fn beside_routes(&self, a: V3, b: V3, ends: [bool; 2], leaders: &[&Beside]) -> Option<(Stretch, Vec<usize>)> {
+        let mut found: Vec<usize> = Vec::new();
+        // Its way so far, up to where it leaves the one before.
+        let mut way: Option<Stretch> = None;
+        for (i, leader) in leaders.iter().enumerate() {
+            let next = leaders.get(i + 1);
+            let goal = next.map_or(b, |n| n.from.map_or_else(|| nearest_on(&n.line, b), |q| nearest_on(&n.line, q)));
+            let at = way.as_ref().map_or(a, |w| w.points[w.points.len() - 1]);
+            let Some(on) = self.beside_route(at, goal, [ends[0] && way.is_none(), ends[1] && next.is_none()], leader, way.as_ref(), next.is_some()) else { continue };
+            found.push(leader.number);
+            way = Some(match way {
+                Some(w) => w.with(on),
+                None => on,
+            });
+        }
+        let way = way?;
+        if found.last() == leaders.last().map(|l| &l.number) {
+            return Some((way, found));
+        }
+        // No place beside the last one: on from where it leaves the one before.
+        let at = way.points[way.points.len() - 1];
+        let on = self.on_from(&way, b, ends[1], leaders[leaders.len() - 1].auto[1]).or_else(|| self.automatic(at, b, [false, ends[1]]))?;
+        Some((way.with(on), found))
+    }
+
+    /// The best stretch from the end of `way` to `q` (`end`: the end of the leg); `auto`: that of
+    /// the automatic routing, where it finds one.
+    fn on_from(&self, way: &Stretch, q: V3, end: bool, auto: bool) -> Option<Stretch> {
+        let at = way.points[way.points.len() - 1];
+        let laid = || self.stretches(at, q, false, [false, end]).into_iter().map(|s| (s.cost + self.joint(way, &s, None).0, s)).min_by(|x, y| x.0.total_cmp(&y.0)).map(|s| s.1);
+        if auto { self.automatic_on(at, q, [false, end], [way.arrival(), [0.0; 3]]).or_else(laid) } else { laid() }
     }
 
     /// The stretch from `a` to `b` (`ends`: these are the ends of the leg) beside the route
     /// `leader`: over to it, along it on the nearest lane that is free, and off it. `None` where
-    /// it finds no stretch to run along.
-    fn beside_route(&self, a: V3, b: V3, ends: [bool; 2], leader: &Beside) -> Option<Stretch> {
+    /// it finds no stretch to run along. `before`: the stretch it goes on from at `a`; `open`: it
+    /// ends where it leaves the lane, on its way to `b`.
+    fn beside_route(&self, a: V3, b: V3, ends: [bool; 2], leader: &Beside, before: Option<&Stretch>, open: bool) -> Option<Stretch> {
         let half = leader.half;
         let mut line = grid::simplify(leader.line.clone());
         if line.len() < 2 {
@@ -1231,6 +1465,7 @@ impl Laying<'_> {
                 }
             }
         }
+        let ask = Onto { before, open, auto: leader.auto };
         // The most promising first, until none left can be better or enough are compared:
         // some for each of the places, a short lane may look better than it is.
         lanes.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -1243,7 +1478,7 @@ impl Laying<'_> {
             if found[*n] == LANES {
                 continue;
             }
-            if let Some((cost, points)) = self.on_lane((a, b), ends, lane) {
+            if let Some((cost, points)) = self.on_lane((a, b), ends, lane, &ask) {
                 found[*n] += 1;
                 if best.as_ref().is_none_or(|b| cost + more < b.0) {
                     best = Some((cost + more, points));
@@ -1251,7 +1486,7 @@ impl Laying<'_> {
             }
         }
         // In a cable duct with no lane left: with the others in it.
-        let best = best.or_else(|| self.lane((nearest_on(&line, from), nearest_on(&line, to)), &line, [0.0; 3]).and_then(|l| self.on_lane((a, b), ends, &l)));
+        let best = best.or_else(|| self.lane((nearest_on(&line, from), nearest_on(&line, to)), &line, [0.0; 3]).and_then(|l| self.on_lane((a, b), ends, &l, &ask)));
         best.map(|(cost, points)| Stretch { points, cost, automatic: false })
     }
 
@@ -1312,12 +1547,12 @@ impl Laying<'_> {
     }
 
     /// The way from `a` to `b` on the lane, with its cost.
-    fn on_lane(&self, (a, b): (V3, V3), ends: [bool; 2], lane: &Lane) -> Option<(f32, Vec<V3>)> {
+    fn on_lane(&self, (a, b): (V3, V3), ends: [bool; 2], lane: &Lane, ask: &Onto) -> Option<(f32, Vec<V3>)> {
         let Lane { shared, free, apart } = lane;
         let room = free - 2.0 * self.radius - 10.0;
-        let (cost_in, start, cut_in) = self.join(0, a, ends[0], shared, room)?;
+        let (cost_in, start, cut_in) = self.join(0, a, ends[0], shared, room, ask)?;
         let back: Vec<V3> = shared.iter().rev().copied().collect();
-        let (cost_out, end, cut_out) = self.join(1, b, ends[1], &back, room - cut_in)?;
+        let (cost_out, end, cut_out) = if ask.open { (dist(back[0], b), Vec::new(), 0.0) } else { self.join(1, b, ends[1], &back, room - cut_in, ask)? };
         let middle = between(shared, cut_in, free - cut_out);
         let points = grid::simplify(start.into_iter().chain(middle).chain(end.into_iter().rev()).collect());
         let shared_cost = self.beside(&points)?;
@@ -1329,7 +1564,10 @@ impl Laying<'_> {
     /// From the end `i` of the stretch at `q` (`end`: the end of the leg) onto `lane` (which
     /// leads on from there): the way, its cost, and how far along the lane it joins it (at
     /// most `room`).
-    fn join(&self, i: usize, q: V3, end: bool, lane: &[V3], room: f32) -> Option<(f32, Vec<V3>, f32)> {
+    fn join(&self, i: usize, q: V3, end: bool, lane: &[V3], room: f32, ask: &Onto) -> Option<(f32, Vec<V3>, f32)> {
+        // Where it goes on from a stretch before: with room for the bend there.
+        let before = ask.before.filter(|_| i == 0);
+        let turn = |way: &Stretch| before.map_or(0.0, |b| self.joint(b, way, None).0);
         let step = (self.radius * 0.75).max(8.0);
         let mut best: Option<(f32, Vec<V3>, f32)> = None;
         for k in 0..JOINS {
@@ -1340,6 +1578,10 @@ impl Laying<'_> {
             let at = between(lane, cut, grid::length(lane));
             let on = Stretch { points: at.clone(), cost: 0.0, automatic: false };
             for slant in [false, true] {
+                // (The automatic routing lays none slanted.)
+                if slant && ask.auto[i] && best.is_some() {
+                    continue;
+                }
                 let least = dist(q, at[0]) + APART_COST * cut + if slant { SLANT_COST } else { 0.0 };
                 if best.as_ref().is_some_and(|b| least >= b.0 + APART_COST * b.2) {
                     continue;
@@ -1349,7 +1591,7 @@ impl Laying<'_> {
                     if i == 1 {
                         way.points.reverse();
                     }
-                    let joint = self.joint(&way, &on, None).0;
+                    let joint = self.joint(&way, &on, None).0.max(turn(&way));
                     let cost = way.cost + joint + if slant { SLANT_COST } else { 0.0 };
                     let better = |b: &(f32, Vec<V3>, f32)| cost + APART_COST * cut < b.0 + APART_COST * b.2;
                     if joint < TIGHT_COST && best.as_ref().is_none_or(better) {
@@ -1361,7 +1603,9 @@ impl Laying<'_> {
         // No way in right angles or slanted, or a long one in front of the devices though
         // there is a cable duct: the automatic routing brings it there.
         let bare = best.as_ref().map_or(f32::INFINITY, |b| self.bare(&b.1));
-        if bare <= FAR_OUTSIDE {
+        // (Or that is asked for, and it is not just beside it.)
+        let auto = ask.auto[i] && dist(q, lane[0]) > FAR_OUTSIDE;
+        if bare <= FAR_OUTSIDE && !auto {
             return best;
         }
         let beside = grid::length(lane);
@@ -1369,7 +1613,7 @@ impl Laying<'_> {
         // again beside itself.
         let onto = |cut: f32| {
             let on = Stretch { points: between(lane, cut, beside), cost: 0.0, automatic: false };
-            let mut way = if i == 0 { self.automatic(q, on.points[0], [end, false]) } else { self.automatic(on.points[0], q, [false, end]) }?;
+            let mut way = if i == 0 { self.automatic_on(q, on.points[0], [end, false], [before.map_or([0.0; 3], Stretch::arrival), [0.0; 3]]) } else { self.automatic(on.points[0], q, [false, end]) }?;
             if i == 1 {
                 way.points.reverse();
             }
@@ -1391,7 +1635,7 @@ impl Laying<'_> {
         let way = way.or_else(|| on.filter_map(onto).find(|w| w.1).map(|w| w.0));
         let way = way.or_else(|| tight.into_iter().map(|w| w.0).filter(|w| best.is_none() || !turns_back(w)).min_by(cheaper));
         let as_short = |w: &(f32, Vec<V3>, f32)| best.as_ref().is_none_or(|b| 2.0 * self.bare(&w.1) < bare && grid::length(&w.1) + beside - w.2 < LONGER_IN_DUCTS * (grid::length(&b.1) + beside));
-        let way = way.filter(as_short).map(|(cost, points, cut)| (cost + if best.is_none() { TIGHT_COST } else { 0.0 }, points, cut));
+        let way = way.filter(|w| auto || as_short(w)).map(|(cost, points, cut)| (cost + if best.is_none() { TIGHT_COST } else { 0.0 }, points, cut));
         way.or(best)
     }
 
@@ -1722,7 +1966,7 @@ fn points_along(prj: &Project, it: &RoutedItem) -> (Vec<ControlPoint>, bool) {
             }
             let point = match way.door {
                 Some((k, _)) => on_door(&prj.layout.enclosures[k], sub(*q, pos[k])),
-                None => point_at(prj, super::controls::enclosure_at(prj, &pos, first, *q), *q, it.diameter / 2.0, 0.0),
+                None => passing(prj, super::controls::enclosure_at(prj, &pos, first, *q), *q, it.diameter / 2.0),
             };
             out.push(ControlPoint { slant, ..point });
             slant = false;
@@ -1768,21 +2012,40 @@ pub fn door_point(prj: &Project, k: usize, q: V3) -> ControlPoint {
 /// took them over with it follow it. Returns whether anything changed.
 pub fn settle(prj: &mut Project, routing: &Routing, key: &str) -> bool {
     let Some(hand) = hand_of(prj, routing, key) else { return false };
-    if hand.leader.is_none() && !hand.inherited {
+    if hand.beside.is_empty() && !hand.inherited {
         return false;
     }
-    let (points, slant_end) = match (&hand.leader, routing.item(key).filter(|i| i.routed())) {
-        (Some(_), Some(it)) => points_along(prj, it),
-        _ => (hand.points.clone(), hand.slant_end),
+    let (points, ends) = match (hand.beside.is_empty(), routing.item(key).filter(|i| i.routed())) {
+        (false, Some(it)) => {
+            let (points, slant_end) = points_along(prj, it);
+            (points, [slant_end, false])
+        }
+        _ => (hand.points.clone(), [hand.slant_end, hand.auto_end]),
     };
     if hand.inherited {
-        let with: Vec<String> = hands(&prj.layout, &|k| routing.item(k).is_some()).into_iter().filter(|(_, h)| h.leader.as_deref() == Some(key)).map(|(k, _)| k).collect();
+        let with: Vec<String> = hands(&prj.layout, &|k| routing.item(k).is_some()).into_iter().filter(|(_, h)| h.beside.iter().any(|f| f.leader == key)).map(|(k, _)| k).collect();
         for k in with {
-            record(prj, &k).follow = Some(key.into());
+            let c = record(prj, &k);
+            // (One that follows it between joints does so already.)
+            if !c.joined() {
+                c.follow = Some(key.into());
+            }
+        }
+    }
+    // Beside others on some stretches only: the other ones stay as they are.
+    let part = control(&prj.layout, key).is_some_and(RouteControl::joined);
+    if part && routing.item(key).is_some_and(|i| i.routed()) {
+        while let Some(at) = control(&prj.layout, key).and_then(|c| c.beside().first().map(|b| *places_on(c, b).start())) {
+            if !own_section(prj, routing, key, at) {
+                break;
+            }
         }
     }
     let c = record(prj, key);
-    (c.points, c.slant_end, c.follow) = (without_joints(points), slant_end, None);
+    if c.follow.is_some() || !part {
+        (c.points, [c.slant_end, c.auto_end]) = (without_joints(points), ends);
+        (c.follow, c.further) = (None, Vec::new());
+    }
     true
 }
 
@@ -1791,31 +2054,342 @@ fn without_joints(mut points: Vec<ControlPoint>) -> Vec<ControlPoint> {
     points
 }
 
-/// The route `key` follows another one only between control points of its own: a new one
-/// before number `index` lies before or after that stretch, not on it.
-pub(super) fn beside_joints(layout: &Layout, key: &str, index: usize) -> bool {
-    control(layout, key).filter(|c| c.joined()).is_some_and(|c| c.joint(Joint::From).is_some_and(|n| index <= n) || c.joint(Joint::To).is_some_and(|n| index > n))
+/// The route `key` follows others only between control points of its own: a new one before
+/// number `index` lies on none of those stretches.
+pub fn beside_joints(layout: &Layout, key: &str, index: usize) -> bool {
+    control(layout, key).filter(|c| c.joined()).is_some_and(|c| section_at(c, index).is_none())
+}
+
+/// The places on the stretch `b` of `c` beside another route: before the control points of these
+/// numbers, up to its first control point of its own where it is not ended before that.
+fn places_on(c: &RouteControl, b: &BesideRoute) -> std::ops::RangeInclusive<usize> {
+    let own = |p: &ControlPoint| p.joint.is_none();
+    let end = b.to.unwrap_or(c.points.len());
+    // (It begins where the one before ends, after those of its own between.)
+    let late = b.from.is_some_and(|n| c.points[n].joint == Some(Joint::To));
+    match b.from {
+        Some(n) if late => c.points[n + 1..end].iter().rposition(own).map_or(n, |k| n + 1 + k) + 1..=end,
+        Some(n) => n + 1..=c.points[n + 1..end].iter().position(own).map_or(end, |k| n + 1 + k),
+        None if c.joined() => c.points[..end].iter().rposition(own).map_or(0, |k| k + 1)..=end,
+        None => 0..=end,
+    }
+}
+
+/// The route `key` runs beside along the stretch to control point `index` (the number of its
+/// points: the one to its end), where it follows others between control points of its own.
+pub fn followed_at(layout: &Layout, key: &str, index: usize) -> Option<String> {
+    let c = control(layout, key).filter(|c| c.joined())?;
+    section_at(c, index).map(|n| c.beside()[n].route.to_string())
+}
+
+/// No two stretches of `c` run beside the same part of another route: it would have to go back.
+fn no_stretch_twice(prj: &Project, routing: &Routing, c: &RouteControl) -> Result<(), String> {
+    let pos = panel::positions(&prj.layout);
+    let sections = c.beside();
+    let spans = sections.iter().filter_map(|b| {
+        let (way, _) = routing.item(&b.route.to_string()).filter(|i| i.routed())?.whole_way(&prj.layout, &pos);
+        let at = |n: Option<usize>| shown_at(prj, &c.points[n?], 0.0).map(|q| nearest_along(&way, q));
+        let (from, to) = (at(b.from), at(b.to));
+        let (from, to) = (from.or(to)?, to.or(from)?);
+        Some((b.route.to_string(), from.min(to), from.max(to)))
+    });
+    let spans: Vec<_> = spans.collect();
+    for (i, a) in spans.iter().enumerate() {
+        // (An end that is not told is one point: inside the other one, not at its end.)
+        if spans[..i].iter().any(|b| a.0 == b.0 && a.1.max(b.1) + 1.0 < a.2.min(b.2) || a.0 == b.0 && [(a, b), (b, a)].iter().any(|(p, q)| p.2 - p.1 < 1e-3 && q.1 + 1.0 < p.1 && p.1 + 1.0 < q.2)) {
+            return Err(tr_fmt!("{} runs beside {} there already: move the control points of that stretch, or take it out first", c.key, a.0));
+        }
+    }
+    Ok(())
+}
+
+/// Which of the stretches beside another route the place before control point `index` lies on.
+fn section_at(c: &RouteControl, index: usize) -> Option<usize> {
+    c.beside().iter().position(|b| places_on(c, b).contains(&index))
+}
+
+/// Whether the control point stretch `n` of `sections` begins at ends the one before it, too, and
+/// whether the one it ends at begins the next one.
+fn shared(sections: &[Follow], n: usize) -> [bool; 2] {
+    let s = &sections[n];
+    let before = n.checked_sub(1).is_some_and(|b| sections[b].to == s.from);
+    [s.from.is_some() && before, s.to.is_some() && sections.get(n + 1).is_some_and(|x| x.from == s.to)]
+}
+
+/// The record as seen from the end of the route a place `joint` is told from: turned round for
+/// [`Joint::To`], which then begins there too. With the number of the control point the place
+/// before `index` lies before.
+fn seen(c: &mut RouteControl, joint: Joint, index: usize) -> usize {
+    let index = index.min(c.points.len());
+    if joint == Joint::From {
+        return index;
+    }
+    c.turn();
+    c.points.len() - index
+}
+
+/// Which stretch beside another route begins at a place before control point `index` where
+/// none is named ([`follow_from`]): the one it lies on, else the next one.
+fn begins_at(c: &RouteControl, index: usize) -> Option<usize> {
+    section_at(c, index).or_else(|| c.beside().iter().position(|b| b.from.is_some_and(|n| index <= n)))
+}
+
+/// The route [`follow_from`] lets the route `it` run beside where none is named.
+pub fn leader_from(prj: &Project, it: &RoutedItem, joint: Joint, at: V3) -> Option<String> {
+    let mut c = control(&prj.layout, &it.key)?.clone();
+    let index = if c.joined() { super::controls::place_on(prj, it, at).ok()?.index } else { 0 };
+    let index = seen(&mut c, joint, index);
+    let sections = c.beside();
+    let n = begins_at(&c, index).or(sections.len().checked_sub(1))?;
+    Some(sections[n].route.to_string())
+}
+
+/// The route `key` runs beside another one from the place nearest to `at` on, or up to there
+/// (`joint`; `at`: layout coordinates). Any number of such stretches follow each other along it,
+/// each beside its own route; the automatic routing lays what is between two of them.
+///
+/// Without a `leader` the stretch the place lies on, or the next one that way, begins there. With
+/// one, and where there is no such stretch, a new one does: as far as the stretch the place lies
+/// on went, else up to its next control point, else to the end. `leader`: with the place on that
+/// route where it goes over to it or leaves it, or the one it is nearest to at `at`.
+pub fn follow_from(prj: &mut Project, routing: &Routing, wiring: &[RoutedWire], key: &str, leader: Option<(&str, V3)>, joint: Joint, at: V3) -> Result<(), String> {
+    let it = led(routing, key)?;
+    let (leader, on_leader) = leader.map_or((None, at), |l| (Some(l.0), l.1));
+    if let Some(l) = leader {
+        may_follow(prj, routing, wiring, key, l)?;
+    }
+    let mut c = control(&prj.layout, key).cloned().unwrap_or(RouteControl { key: key.into(), ..Default::default() });
+    if c.follow.is_some() && !c.joined() {
+        // What led it where the other route is gone.
+        (c.points, c.slant_end, c.auto_end) = (Vec::new(), false, false);
+    }
+    let index = if c.points.is_empty() { 0 } else { super::controls::place_on(prj, it, at)?.index };
+    let i = seen(&mut c, joint, index);
+    let sections: Vec<Follow> = follows(&c);
+    let (on, begins) = (section_at(&c, i), begins_at(&c, i));
+    let route = leader.map(str::to_string).or_else(|| begins.or(sections.len().checked_sub(1)).map(|n| sections[n].leader.clone())).ok_or_else(|| tr_fmt!("{} follows no other route", key))?;
+    let half = it.diameter / 2.0;
+    let place = |p: &ControlPoint| shown_at(prj, p, half).unwrap_or(at);
+    let mark = |route: &str, joint: Joint, at: V3| Ok::<MarkedPoint, String>((ControlPoint { joint: Some(joint), ..joint_at(prj, routing, route, at)? }, Some(route.into())));
+    let mut new = vec![mark(&route, Joint::From, on_leader)?];
+    // The control points these take the place of, and the one where the stretch ends now.
+    let mut gone = i..i;
+    let mut end: Option<(usize, MarkedPoint)> = None;
+    match (on, begins.filter(|n| leader.is_none_or(|_| on == Some(*n) && sections[*n].leader == route))) {
+        // It begins elsewhere: on the stretch, or before it. The one before still ends there.
+        (Some(_), Some(n)) if shared(&sections, n)[0] => {
+            let from = sections[n].from.unwrap_or(i);
+            gone = from + 1..i;
+            if c.points[from].joint == Some(Joint::From) {
+                gone = from..i;
+                new.insert(0, mark(&sections[n - 1].leader, Joint::To, place(&c.points[from]))?);
+            }
+        }
+        (Some(_), Some(n)) => gone = sections[n].from.unwrap_or(i)..i,
+        (None, Some(n)) => gone = i..sections[n].from.map_or(i, |f| f + 1),
+        // The rest of it runs beside the new route.
+        (Some(n), None) => {
+            new.insert(0, mark(&sections[n].leader, Joint::To, at)?);
+            // (Where the next one begins it ends without.)
+            let to = sections[n].to.filter(|&e| c.points[e].joint == Some(Joint::To));
+            end = to.map(|e| Ok::<_, String>((e, mark(&route, Joint::To, place(&c.points[e]))?))).transpose()?;
+        }
+        (None, None) => {
+            let from = place(&new[0].0);
+            for (n, p) in c.points.iter().enumerate().skip(i) {
+                let to = mark(&route, Joint::To, place(p))?;
+                // (Not one it does not come any further to.)
+                if p.joint.is_some() || dist(place(&to.0), from) > FAR_OUTSIDE {
+                    gone = i..n;
+                    new.push(to);
+                    break;
+                }
+                gone = i..n + 1;
+            }
+        }
+    }
+    let run = c.points.get(gone.start).map_or((c.slant_end, c.auto_end), |p| (p.slant, p.auto));
+    (new[0].0.slant, new[0].0.auto) = run;
+    let to_end = gone.end == c.points.len() && new[new.len() - 1].0.joint == Some(Joint::From);
+    let touched = gone.start..=gone.start + new.len();
+    c.edit_points(|points| {
+        if let Some((e, (p, route))) = end {
+            points[e] = (ControlPoint { slant: points[e].0.slant, auto: points[e].0.auto, ..p }, route);
+        }
+        points.splice(gone, new);
+        let count = points.len();
+        for n in touched.filter(|n| (1..count).contains(n)) {
+            let (p, q) = (points[n - 1].0, points[n].0);
+            if (p.joint, q.joint) == (Some(Joint::To), Some(Joint::From)) {
+                points[n].0.auto = dist(place(&p), place(&q)) > FAR_OUTSIDE;
+            }
+        }
+    });
+    if to_end {
+        (c.slant_end, c.auto_end) = (false, false);
+    }
+    if joint == Joint::To {
+        c.turn();
+    }
+    no_stretch_twice(prj, routing, &c)?;
+    *record(prj, key) = c;
+    prj.layout.frozen.retain(|f| f.key != key);
+    Ok(())
+}
+
+/// The stretch beside another route that lies before control point `index` of `c`: its control
+/// points taken out and `own` ones put there. One it shares with the stretch before it or the next
+/// one ([`shared`]) stays as the end or the begin of that. Returns the number of the first of `own`.
+fn take_out(c: &mut RouteControl, index: usize, own: Vec<ControlPoint>) -> Option<usize> {
+    let sections = follows(c);
+    let n = section_at(c, index)?;
+    let (first, last) = places_on(c, &c.beside()[n]).into_inner();
+    let [before, after] = shared(&sections, n);
+    // Its own two joints go, not the control points of the route before and after it.
+    let start = sections[n].from.map_or(first, |f| f + usize::from(before));
+    let end = if sections[n].to == Some(last) && !after { last + 1 } else { last };
+    let other = |k: Option<usize>, joint: Joint| Some(((ControlPoint { joint: Some(joint), ..c.points[k?] }), Some(sections[if joint == Joint::To { n - 1 } else { n + 1 }].leader.as_str().into())));
+    let ends = if before { other(sections[n].from, Joint::To) } else { None };
+    let begins = if after { other(sections[n].to, Joint::From) } else { None };
+    c.edit_points(|points| {
+        if let Some((k, p)) = sections[n].to.zip(begins) {
+            points[k] = p;
+        }
+        if let Some((k, p)) = sections[n].from.zip(ends) {
+            points[k] = p;
+        }
+        points.splice(start..end, own.into_iter().map(|p| (p, None)));
+        Some(start)
+    })
+}
+
+/// The route `key` no longer runs beside another one on the stretch that lies before its control
+/// point `index`; the automatic routing lays that. Returns whether it did.
+pub fn unfollow(prj: &mut Project, key: &str, index: usize) -> bool {
+    let Some(c) = record_of(prj, key).filter(|c| c.joined()) else { return false };
+    let Some(at) = take_out(c, index, Vec::new()) else { return false };
+    let alone = c.points.is_empty();
+    match c.points.get_mut(at) {
+        Some(p) => (p.slant, p.auto) = (false, true),
+        None => (c.slant_end, c.auto_end) = (false, !alone),
+    }
+    if !c.joined() {
+        (c.follow, c.further) = (None, Vec::new());
+    }
+    prj.layout.controls.retain(|c| c.key != key || !c.is_idle());
+    prj.layout.frozen.retain(|f| f.key != key);
+    true
+}
+
+/// Makes the way of the route `key` before its control point `index` its own where it runs beside
+/// another one there: all of it ([`settle`]), or only the stretch it lies on where it runs beside
+/// others on several. Returns whether anything changed.
+pub(super) fn make_own(prj: &mut Project, routing: &Routing, key: &str, index: usize) -> bool {
+    let several = control(&prj.layout, key).is_some_and(|c| c.beside().len() > 1) && routing.item(key).is_some_and(|i| i.routed());
+    if several { own_section(prj, routing, key, index) } else { settle(prj, routing, key) }
+}
+
+/// Makes the way of the route `key` its own on the stretch beside another one that its control
+/// point `index` lies on or ends.
+fn own_section(prj: &mut Project, routing: &Routing, key: &str, index: usize) -> bool {
+    let (Some(mut c), Some(it)) = (control(&prj.layout, key).cloned(), routing.item(key).filter(|i| i.routed())) else { return false };
+    let Some(n) = section_at(&c, index) else { return false };
+    let sections = follows(&c);
+    let (first, last) = places_on(&c, &c.beside()[n]).into_inner();
+    let b = &sections[n];
+    let pos = panel::positions(&prj.layout);
+    let (way, _) = it.whole_way(&prj.layout, &pos);
+    let half = it.diameter / 2.0;
+    let along = |p: &ControlPoint| shown_at(prj, p, half).map(|q| nearest_along(&way, q));
+    // Where it goes over to the other one and leaves it, on its own way.
+    let place = |n: Option<usize>| {
+        let p = &c.points[n?];
+        let s = along(p)?;
+        let q = between(&way, s, s).first().copied()?;
+        let k = prj.layout.enclosures.iter().position(|e| e.id == p.enclosure)?;
+        let on = if p.on_door() { on_door(&prj.layout.enclosures[k], sub(q, pos[k])) } else { passing(prj, k, q, half) };
+        Some((s, ControlPoint { slant: p.slant, auto: p.auto, ..on }))
+    };
+    let (from, to) = (place(first.checked_sub(1)), place(Some(last).filter(|n| *n < c.points.len())));
+    let room = 2.0 * it.bend_radius;
+    let on = from.map_or(0.0, |f| f.0 + room)..to.map_or(f32::INFINITY, |t| t.0 - room);
+    let corners = points_along(prj, it).0.into_iter().filter(|p| along(p).is_some_and(|s| on.contains(&s)));
+    // (Those that stay where they are are there already.)
+    let [before, after] = shared(&sections, n);
+    let start = from.filter(|_| b.from.is_some() && !before).map(|f| f.1);
+    let end = to.filter(|_| b.to == Some(last) && !after).map(|t| ControlPoint { slant: false, auto: false, ..t.1 });
+    let own: Vec<ControlPoint> = start.into_iter().chain(corners).chain(end).collect();
+    if take_out(&mut c, index, own).is_none() {
+        return false;
+    }
+    if !c.joined() {
+        (c.follow, c.further) = (None, Vec::new());
+    }
+    *record(prj, key) = c;
+    true
+}
+
+/// The route `key` runs beside the route `leader` from `from` up to `to` as well: beside the
+/// stretches it runs beside others on and its own control points, where that is the shortest way
+/// round.
+pub fn follow_between(prj: &mut Project, routing: &Routing, wiring: &[RoutedWire], key: &str, leader: &str, [from, to]: [ControlPoint; 2]) -> Result<(), String> {
+    let it = led(routing, key)?;
+    may_follow(prj, routing, wiring, key, leader)?;
+    let mut c = control(&prj.layout, key).cloned().unwrap_or(RouteControl { key: key.into(), ..Default::default() });
+    if c.follow.is_some() && !c.joined() {
+        return Err(tr_fmt!("{} follows another route all its way: say from and to where first", key));
+    }
+    let place = |p: &ControlPoint| shown_at(prj, p, it.diameter / 2.0);
+    let ends = it.whole_ends(&prj.layout, &panel::positions(&prj.layout));
+    let (Some([first, last]), Some(a), Some(b)) = (ends, place(&from), place(&to)) else { return Err(tr_fmt!("No routed wire, cable or tube {}", key)) };
+    let line: Vec<V3> = std::iter::once(first).chain(c.points.iter().map(|p| place(p).unwrap_or(first))).chain([last]).collect();
+    let round = |i: usize, q: V3| dist(line[i], q) + dist(q, line[i + 1]) - dist(line[i], line[i + 1]);
+    // Both on one stretch no other route leads it on; its own points between the two go.
+    let free: Vec<bool> = (0..=c.points.len()).map(|i| section_at(&c, i).is_none()).collect();
+    let pairs = (0..free.len()).flat_map(|i| (i..free.len()).take_while(|&j| free[j]).map(move |j| (i, j)));
+    let (i, j) = pairs.min_by(|x, y| (round(x.0, a) + round(x.1, b)).total_cmp(&(round(y.0, a) + round(y.1, b)))).ok_or_else(|| tr_fmt!("{} follows another route all its way: say from and to where first", key))?;
+    let auto = c.points.get(i).map_or(c.auto_end, |p| p.auto);
+    c.edit_points(|points| {
+        let mark = |joint: Joint, auto: bool, p: ControlPoint| (ControlPoint { joint: Some(joint), slant: false, auto, ..p }, Some(leader.into()));
+        points.splice(i..j, [mark(Joint::From, auto, from), mark(Joint::To, false, to)]);
+        // The automatic routing lays what is between two of them.
+        for n in [i, i + 2] {
+            if n > 0 && points.get(n).is_some_and(|p| p.0.joint == Some(Joint::From)) && points[n - 1].0.joint == Some(Joint::To) {
+                points[n].0.auto = true;
+            }
+        }
+    });
+    no_stretch_twice(prj, routing, &c)?;
+    *record(prj, key) = c;
+    prj.layout.frozen.retain(|f| f.key != key);
+    Ok(())
 }
 
 /// Lets the route `key` go over to the route it follows (`joint`: or leave it) where that one
 /// comes nearest to `point`; without one at the place nearest to its own end. The control
-/// points before and after are its own.
-pub fn join(prj: &mut Project, routing: &Routing, key: &str, joint: Joint, point: Option<ControlPoint>) -> Result<(), String> {
-    routed(routing, key)?;
+/// points before and after are its own. `leader`: the route followed that is meant where it
+/// follows several, otherwise the first one.
+pub fn join(prj: &mut Project, routing: &Routing, key: &str, leader: Option<&str>, joint: Joint, point: Option<ControlPoint>) -> Result<(), String> {
+    led(routing, key)?;
     let c = record_of(prj, key).filter(|c| c.follow.is_some()).ok_or_else(|| tr_fmt!("{} follows no other route", key))?;
     if !c.joined() {
         // What led it where the other route is gone.
         c.points.clear();
-        c.slant_end = false;
+        (c.slant_end, c.auto_end) = (false, false);
     }
-    match (point, c.joint(joint)) {
+    let sections = follows(c);
+    let s = leader.and_then(|l| sections.iter().find(|s| s.leader == l)).unwrap_or(&sections[0]).clone();
+    // Its joint there, not one of the stretch beside it that it ends or begins at.
+    let at = if joint == Joint::From { s.from } else { s.to }.filter(|&n| c.points[n].joint == Some(joint));
+    match (point, at) {
         (Some(p), at) => {
-            let p = ControlPoint { joint: Some(joint), slant: false, ..p };
-            match (at, joint) {
-                (Some(n), _) => c.points[n] = p,
-                (None, Joint::From) => c.points.insert(c.joint(Joint::To).unwrap_or(0), p),
-                (None, Joint::To) => c.points.insert(c.joint(Joint::From).map_or(0, |n| n + 1), p),
-            }
+            let p = ControlPoint { joint: Some(joint), slant: false, auto: false, ..p };
+            let route = Some(s.leader.as_str().into());
+            c.edit_points(|points| match (at, joint) {
+                (Some(n), _) => points[n].0 = p,
+                (None, Joint::From) => points.insert(s.from.map_or(s.to.unwrap_or(0), |n| n + 1), (p, route)),
+                (None, Joint::To) => points.insert(s.from.map_or(0, |n| n + 1), (p, route)),
+            });
         }
         (None, Some(n)) => {
             super::controls::remove_control(prj, key, Some(n))?;
@@ -1846,15 +2420,15 @@ pub fn keep_own(prj: &mut Project, routing: &Routing, key: &str, own: &RouteCont
     let mut points: Vec<ControlPoint> = Vec::new();
     if let Some((n, p)) = from {
         points.extend(kept[..n].iter().map(|k| *k.0));
-        points.push(p);
+        points.push(ControlPoint { auto: kept.get(n).map_or(own.auto_end, |k| k.0.auto), ..p });
     }
     if let Some((n, p)) = to {
         points.push(p);
         points.extend(kept[n..].iter().map(|k| *k.0));
     }
-    let slant_end = to.is_some() && own.slant_end;
+    let ends = [own.slant_end, own.auto_end].map(|on| on && to.is_some());
     let c = record(prj, key);
-    (c.points, c.slant_end) = (points, slant_end);
+    (c.points, [c.slant_end, c.auto_end]) = (points, ends);
 }
 
 /// The sheath of the cable `key` ends at `point` at its end `end` (0 or 1) from now on: its
@@ -1893,7 +2467,7 @@ pub fn strip(prj: &mut Project, routing: &Routing, key: &str, end: usize, point:
             return Err(tr_fmt!("The sheath of {} ends {} mm before {}: its cores need {} mm to bend to their connection points", key, format!("{near:.0}"), tag, format!("{need:.0}")));
         }
     }
-    record(prj, key).strip[end] = point.map(|p| ControlPoint { slant: false, joint: None, ..p });
+    record(prj, key).strip[end] = point.map(|p| ControlPoint { slant: false, auto: false, joint: None, ..p });
     // Its cores begin elsewhere now, or are no routes of their own any more.
     let gone = |k: &str| routing.item(k).and_then(|i| i.core.as_ref()).is_some_and(|c| c.cable == key && c.end == end);
     prj.layout.controls.retain(|c| (c.key != key || !c.is_idle()) && (point.is_some() || !gone(&c.key)));
@@ -2049,6 +2623,19 @@ pub fn end_near(prj: &Project, it: &RoutedItem, at: V3) -> usize {
     usize::from(nearest_along(&way, at) > grid::length(&way) / 2.0)
 }
 
+/// The control point that keeps the way of a route (`half` thick) where it passes `q` (layout
+/// coordinates): [`point_at`], but in a slot of a cable duct only where it runs through that one, not
+/// where it runs along the wall.
+fn passing(prj: &Project, k: usize, q: V3, half: f32) -> ControlPoint {
+    let p = point_at(prj, k, q, half, 0.0);
+    let e = &prj.layout.enclosures[k];
+    let Some(Surface::Duct(id, _)) = p.on else { return p };
+    let Some(duct) = e.items.iter().find(|i| i.id == id).filter(|_| shown_at(prj, &p, half).is_none_or(|s| dist(s, q) > 2.0)) else { return p };
+    let v = panel::point_on_face(e, duct.face, sub(q, panel::positions(&prj.layout)[k]));
+    let lift = v[2] - rest_depth(e, duct.face, v[0], v[1], half, prj.layout.routing.clearance.max(0.0));
+    ControlPoint { enclosure: e.id, at: [v[0], v[1], lift], on: Some(Surface::Face(duct.face)), ..Default::default() }
+}
+
 /// The place on the route `leader` nearest to `at` (layout coordinates), for [`join`].
 pub fn joint_at(prj: &Project, routing: &Routing, leader: &str, at: V3) -> Result<ControlPoint, String> {
     let it = led(routing, leader)?;
@@ -2074,14 +2661,13 @@ fn record_of<'a>(prj: &'a mut Project, key: &str) -> Option<&'a mut RouteControl
 pub fn insert(prj: &mut Project, routing: &Routing, key: &str, index: usize, point: ControlPoint) -> Result<usize, String> {
     takes(known(routing, key)?, &point)?;
     let count = control(&prj.layout, key).map_or(0, |c| c.points.len());
-    if !beside_joints(&prj.layout, key, index.min(count)) {
-        settle(prj, routing, key);
-    }
+    let made = !beside_joints(&prj.layout, key, index.min(count)) && make_own(prj, routing, key, index.min(count));
+    let index = if made { nearest_place(prj, routing, key, &point).unwrap_or(index) } else { index };
     let c = record(prj, key);
     let index = index.min(c.points.len());
     // The new point divides a stretch: both of its parts run as it did.
-    let slant = point.slant || c.points.get(index).map_or(c.slant_end, |p| p.slant);
-    c.points.insert(index, ControlPoint { slant, ..point });
+    let (slant, auto) = c.points.get(index).map_or((c.slant_end, c.auto_end), |p| (p.slant, p.auto));
+    c.points.insert(index, ControlPoint { slant: point.slant || slant, auto: point.auto || auto, ..point });
     prj.layout.frozen.retain(|f| f.key != key);
     Ok(index)
 }
@@ -2092,7 +2678,8 @@ pub fn lay(prj: &mut Project, routing: &Routing, key: &str, points: Vec<ControlP
     let it = known(routing, key)?;
     points.iter().try_for_each(|p| takes(it, p))?;
     let c = record(prj, key);
-    (c.points, c.slant_end, c.follow) = (points, slant_end, None);
+    (c.points, c.slant_end, c.auto_end) = (points, slant_end, false);
+    (c.follow, c.further) = (None, Vec::new());
     prj.layout.frozen.retain(|f| f.key != key);
     Ok(())
 }
@@ -2121,7 +2708,7 @@ pub fn way(prj: &Project, it: &RoutedItem) -> Vec<(ControlPoint, V3)> {
 pub fn insert_near(prj: &mut Project, routing: &Routing, key: &str, at: V3) -> Result<usize, String> {
     let it = led(routing, key)?;
     let mut place = super::controls::place_on(prj, it, at)?;
-    if !beside_joints(&prj.layout, key, place.index) && settle(prj, routing, key) {
+    if !beside_joints(&prj.layout, key, place.index) && make_own(prj, routing, key, place.index) {
         place = super::controls::place_on(prj, it, at)?;
     }
     if place.door {
@@ -2159,30 +2746,51 @@ pub fn put(prj: &mut Project, routing: &Routing, key: &str, index: usize, point:
         settle(prj, routing, key);
     }
     let p = prj.layout.controls.iter_mut().find(|c| c.key == key).and_then(|c| c.points.get_mut(index)).ok_or_else(|| tr_fmt!("Route {} has no control point {}", key, index + 1))?;
-    *p = ControlPoint { slant: p.slant, joint: p.joint, ..point };
+    *p = ControlPoint { slant: p.slant, auto: p.auto, joint: p.joint, ..point };
     Ok(())
 }
 
 /// Lets the stretch `n` of the route `key` (the one to control point `n`, from 0; the number
 /// of its points: the one to its end) run slanted, or in right angles.
 pub fn set_slant(prj: &mut Project, routing: &Routing, key: &str, n: usize, slant: bool) -> Result<(), String> {
+    let run = run_to(prj, routing, key, n)?;
+    *run.0 = slant;
+    if slant {
+        *run.1 = false;
+    }
+    Ok(())
+}
+
+/// Lets the automatic routing lay the stretch `n` of the route `key` (as [`set_slant`] counts
+/// them) between those laid by hand, or lays it by hand again.
+pub fn set_auto(prj: &mut Project, routing: &Routing, key: &str, n: usize, auto: bool) -> Result<(), String> {
+    if let Some(leader) = followed_at(&prj.layout, key, n).filter(|_| auto) {
+        return Err(tr_fmt!("{} runs beside {} there: let it not follow that one on this stretch first", key, leader));
+    }
+    let run = run_to(prj, routing, key, n)?;
+    *run.1 = auto;
+    if auto {
+        *run.0 = false;
+    }
+    Ok(())
+}
+
+/// How the stretch `n` of the route `key` runs: slanted, laid by the automatic routing.
+fn run_to<'a>(prj: &'a mut Project, routing: &Routing, key: &str, n: usize) -> Result<(&'a mut bool, &'a mut bool), String> {
     known(routing, key)?;
     if !control(&prj.layout, key).is_some_and(RouteControl::joined) {
         settle(prj, routing, key);
     }
-    let c = record(prj, key);
-    match c.points.len() {
-        len if n < len => c.points[n].slant = slant,
-        len if n == len && len > 0 => c.slant_end = slant,
-        _ => {
-            if c.points.is_empty() {
-                prj.layout.controls.retain(|c| c.key != key || !c.is_idle());
-            }
-            return Err(tr_fmt!("Route {} has no control point {}", key, n + 1));
-        }
+    let count = control(&prj.layout, key).map_or(0, |c| c.points.len());
+    if n > count || count == 0 {
+        return Err(tr_fmt!("Route {} has no control point {}", key, n + 1));
     }
     prj.layout.frozen.retain(|f| f.key != key);
-    Ok(())
+    let c = record(prj, key);
+    Ok(match c.points.get_mut(n) {
+        Some(p) => (&mut p.slant, &mut p.auto),
+        None => (&mut c.slant_end, &mut c.auto_end),
+    })
 }
 
 /// Which stretch of the route `it` (as [`set_slant`] counts them) comes nearest to `at`.
@@ -2190,10 +2798,8 @@ pub fn stretch_at(prj: &Project, it: &RoutedItem, at: V3) -> usize {
     super::controls::passed_before(prj, it, at)
 }
 
-/// The route `key` runs beside the route `leader` from now on. A wire that follows a wire
-/// laid along the cable ducts takes the same ducts. Refused where they would follow each
-/// other in a circle.
-pub fn follow(prj: &mut Project, routing: &Routing, wiring: &[RoutedWire], key: &str, leader: &str) -> Result<(), String> {
+/// The routes `key` and `leader`, where the first can follow the second.
+fn may_follow<'a>(prj: &Project, routing: &'a Routing, wiring: &[RoutedWire], key: &str, leader: &str) -> Result<(&'a RoutedItem, &'a RoutedItem), String> {
     let it = led(routing, key)?;
     let lead = led(routing, leader)?;
     if key == leader {
@@ -2203,31 +2809,39 @@ pub fn follow(prj: &mut Project, routing: &Routing, wiring: &[RoutedWire], key: 
     if [it, lead].into_iter().filter_map(wire).any(|w| w.door != (None, None) && !w.legs.is_empty()) {
         return Err(tr("Wires from the door into another enclosure cannot follow a route or be followed").to_string());
     }
-    let known = hands(&prj.layout, &|k| routing.item(k).is_some());
-    let mut at = Some(leader.to_string());
-    while let Some(l) = at {
-        if l == key {
-            return Err(tr_fmt!("{} follows {} already: two routes cannot follow each other", leader, key));
-        }
-        at = known.get(&l).and_then(|h| h.leader.clone());
+    if comes_after(&hands(&prj.layout, &|k| routing.item(k).is_some()), leader, key) {
+        return Err(tr_fmt!("{} follows {} already: two routes cannot follow each other", leader, key));
     }
+    Ok((it, lead))
+}
+
+/// The route `key` runs beside the route `leader` from now on. A wire that follows a wire
+/// laid along the cable ducts takes the same ducts. Refused where they would follow each
+/// other in a circle.
+pub fn follow(prj: &mut Project, routing: &Routing, wiring: &[RoutedWire], key: &str, leader: &str) -> Result<(), String> {
+    let (it, lead) = may_follow(prj, routing, wiring, key, leader)?;
+    let wire = |i: &RoutedItem| i.wire.and_then(|wi| wiring.get(wi));
     let along_ducts = |i: &RoutedItem| wire(i).is_some_and(|w| !super::wire_in_3d(&prj.layout, w) && !super::door_to_plane(&prj.layout, w));
     // What leads it where the route it follows is gone.
-    let (mut points, slant_end) = match control(&prj.layout, leader).filter(|c| !c.points.is_empty()) {
-        Some(c) => (c.points.clone(), c.slant_end),
+    let (mut points, ends) = match control(&prj.layout, leader).filter(|c| !c.points.is_empty()) {
+        Some(c) => (c.points.clone(), [c.slant_end, c.auto_end]),
         None if it.kind == RouteKind::Wire && along_ducts(lead) => Default::default(),
-        None => points_along(prj, lead),
+        None => {
+            let (points, slant_end) = points_along(prj, lead);
+            (points, [slant_end, false])
+        }
     };
     // A straight one has no corners: the middle of it, so that the wire leaves the cable ducts.
     if points.is_empty() && it.kind == RouteKind::Wire && !along_ducts(lead) {
         let middle = grid::length(&lead.points) / 2.0;
         if let (Some(q), Some(first)) = (between(&lead.points, middle, middle).first().copied(), lead.enclosures.first().copied()) {
             let k = super::controls::enclosure_at(prj, &panel::positions(&prj.layout), first, q);
-            points.push(point_at(prj, k, q, lead.diameter / 2.0, 0.0));
+            points.push(passing(prj, k, q, lead.diameter / 2.0));
         }
     }
     let c = record(prj, key);
-    (c.points, c.slant_end, c.follow) = (without_joints(points), slant_end, Some(leader.into()));
+    (c.points, [c.slant_end, c.auto_end]) = (without_joints(points), ends);
+    (c.follow, c.further) = (Some(leader.into()), Vec::new());
     prj.layout.frozen.retain(|f| f.key != key);
     Ok(())
 }
@@ -2396,18 +3010,29 @@ pub fn nudged(prj: &Project, p: &ControlPoint, steps: [f32; 2]) -> ControlPoint 
     p
 }
 
+/// Before which control point of the route `key` the stretch runs that comes nearest to `point`.
+fn nearest_place(prj: &Project, routing: &Routing, key: &str, point: &ControlPoint) -> Option<usize> {
+    let it = routing.item(key)?;
+    let q = shown_at(prj, point, it.diameter / 2.0)?;
+    super::controls::place_on(prj, it, q).ok().map(|p| p.index)
+}
+
 /// Puts a control point into the route `key`: next to the one of number `beside.0` (before
 /// it where `beside.1`: the route is laid from its end), otherwise into the stretch that runs
 /// nearest to it. Returns its number.
 pub fn place_beside(prj: &mut Project, routing: &Routing, key: &str, point: ControlPoint, beside: Option<(usize, bool)>) -> Result<usize, String> {
-    let it = known(routing, key)?;
+    known(routing, key)?;
     let near = |prj: &Project| {
         let count = control(&prj.layout, key).map_or(0, |c| c.points.len());
-        if count == 0 { 0 } else { shown_at(prj, &point, it.diameter / 2.0).and_then(|q| super::controls::place_on(prj, it, q).ok()).map_or(count, |p| p.index) }
+        if count == 0 { 0 } else { nearest_place(prj, routing, key, &point).unwrap_or(count) }
     };
     if control(&prj.layout, key).is_some_and(RouteControl::joined) {
         let index = beside.map_or_else(|| near(prj), |(n, before)| n + usize::from(!before));
         if beside_joints(&prj.layout, key, index) {
+            return insert(prj, routing, key, index, point);
+        }
+        if make_own(prj, routing, key, index) {
+            let index = near(prj);
             return insert(prj, routing, key, index, point);
         }
     }
@@ -2417,28 +3042,88 @@ pub fn place_beside(prj: &mut Project, routing: &Routing, key: &str, point: Cont
     insert(prj, routing, key, index, point)
 }
 
-/// The parts of the way of `it` that the automatic routing laid ([`RoutedItem::automatic`]).
-pub fn automatic_ways(it: &RoutedItem) -> Vec<Vec<V3>> {
-    if it.automatic.is_empty() || it.points.len() < 2 {
+/// The parts of the way of `it` that the automatic routing laid though they are laid by hand
+/// ([`RoutedItem::automatic`]).
+pub fn automatic_ways(layout: &Layout, it: &RoutedItem) -> Vec<Part> {
+    ways_to(layout, it, &it.automatic)
+}
+
+/// The parts of the way of `it` the automatic routing is to lay between those laid by hand.
+pub fn asked_ways(layout: &Layout, it: &RoutedItem) -> Vec<Part> {
+    // (One that follows another route all its way is not led by its own points.)
+    let Some(c) = control(layout, &it.key).filter(|c| c.follow.is_none() || c.joined()) else { return Vec::new() };
+    let runs = c.points.iter().map(|p| p.auto).chain([c.auto_end]).enumerate();
+    ways_to(layout, it, &runs.filter(|r| r.1).map(|r| r.0).collect::<Vec<_>>())
+}
+
+/// How far (mm) beside a control point a route runs that follows another one there.
+const BESIDE_REACH: f32 = 30.0;
+
+/// How far along `line` it first comes by `q`: as near as anywhere on it, or `by` farther away.
+fn first_near(line: &[V3], q: V3, by: f32) -> f32 {
+    let least = dist(nearest_on(line, q), q) + by;
+    let mut start = 0.0;
+    let mut best: Option<(f32, f32)> = None;
+    for s in line.windows(2) {
+        let at = nearest_on(s, q);
+        let d = dist(at, q);
+        match best {
+            Some(b) if d > b.0 => break,
+            _ if d <= least => best = Some((d, start + dist(s[0], at))),
+            _ => {}
+        }
+        start += dist(s[0], s[1]);
+    }
+    best.map_or(start, |b| b.1)
+}
+
+/// The parts of the way of `it`, on the doors too, that lead to the control points of these
+/// `numbers` (that of their count: to its end).
+fn ways_to(layout: &Layout, it: &RoutedItem, numbers: &[usize]) -> Vec<Part> {
+    if numbers.is_empty() {
         return Vec::new();
     }
-    let total = grid::length(&it.points);
+    let pos = panel::positions(layout);
+    let ways = it.ways(layout, &pos);
+    let line: Vec<V3> = ways.iter().flat_map(|w| w.points.iter().copied()).collect();
+    if line.len() < 2 {
+        return Vec::new();
+    }
+    let points = control(layout, &it.key).map_or(&[][..], |c| &c.points);
+    let place = |p: &ControlPoint| {
+        let k = layout.enclosures.iter().position(|e| e.id == p.enclosure)?;
+        Some(add(place(&layout.enclosures[k], p, it.diameter / 2.0, layout.routing.clearance.max(0.0))?, pos[k]))
+    };
+    let total = grid::length(&line);
     let mut from = 0.0;
     let mut out = Vec::new();
-    for n in 0..=it.controls.len() {
-        if it.missed.contains(&n) {
+    for n in 0..=points.len() {
+        let at = points.get(n).map(place);
+        if it.missed.contains(&n) || at == Some(None) {
             continue;
         }
-        // (Those on a door lie on no part of `points`.)
-        if it.controls.get(n).is_some_and(|q| dist(nearest_on(&it.points, *q), *q) > 1.0) {
+        let at = at.flatten();
+        // (Where it goes over to another route it runs beside its point, and on a door as deep as
+        // its bundle there.)
+        let beside = points.get(n).is_some_and(|p| p.joint.is_some() || p.on_door());
+        if at.is_some_and(|q| !beside && dist(nearest_on(&line, q), q) > 1.0) {
             continue;
         }
-        let to = match it.controls.get(n) {
-            Some(q) => from + nearest_along(&between(&it.points, from, total), *q),
+        let to = match at {
+            Some(q) => from + first_near(&between(&line, from, total), q, if beside { BESIDE_REACH } else { 1.0 }),
             None => total,
         };
-        if it.automatic.contains(&n) {
-            out.push(between(&it.points, from, to));
+        if numbers.contains(&n) {
+            // Each part of it on its door or in the cabinet.
+            let (mut start, mut last): (f32, Option<V3>) = (0.0, None);
+            for w in &ways {
+                start += last.map_or(0.0, |l| dist(l, w.points[0]));
+                let end = start + grid::length(&w.points);
+                if to.min(end) - from.max(start) > 0.1 {
+                    out.push(Part { points: between(&line, from.max(start), to.min(end)), ..w.clone() });
+                }
+                (start, last) = (end, w.points.last().copied());
+            }
         }
         from = to;
     }

@@ -450,6 +450,7 @@ impl PanelUi {
         }
         let dropped = self.control_drag.is_some() && !ui.input(|i| i.pointer.button_down(PointerButton::Primary));
         self.handles_3d.clear();
+        self.draw_automatic(&painter, prj, an, &|w, q| project_view(w.door.map_or_else(|| to_view(w.leg, q), |(k, leaf)| through(Some(k), Some(leaf), q))).map(|s| s.0));
         for h in self.control_handles(prj, an) {
             let v = through(Some(h.enclosure), h.leaf, h.at);
             if let Some((s, z)) = project_view(v) {
@@ -457,6 +458,14 @@ impl PanelUi {
                 self.handles_3d.push((s, h, v, z));
             }
         }
+        // Where a route runs nearest to the pointer on the screen.
+        let on_route = |prj: &Project, key: &str, ptr: Pos2| {
+            type Part = (Option<usize>, Option<(usize, usize)>);
+            let flat = |(leg, door): Part, v: V3| project_view(door.map_or_else(|| to_view(leg, v), |(k, leaf)| through(Some(k), Some(leaf), v))).map(|s| p(s.0.x, s.0.y));
+            let ways = an.routing.item(key).map(|it| it.ways(&prj.layout, &pos)).unwrap_or_default();
+            let near = super::routing_ui::nearest_on(ways.iter().flat_map(|w| w.points.windows(2).map(move |s| ((w.leg, w.door), s[0], s[1]))), flat, p(ptr.x, ptr.y));
+            near.map(|n| n.0)
+        };
         // Laying a route by hand: a click on a control point selects it, one on a surface or
         // a ray sets the next one, one on a route picks it.
         let pointer = resp.hover_pos().or_else(|| resp.interact_pointer_pos());
@@ -482,7 +491,8 @@ impl PanelUi {
                     self.pick_3d(prj, an, &scene, &camera, rect, &project_view, ptr);
                     picked = self.control_key(an);
                 }
-                self.follow_3d(prj, an, picked);
+                let on = picked.as_ref().and_then(|k| on_route(prj, k, ptr));
+                self.follow_3d(prj, an, picked, on);
                 return;
             }
         }
@@ -515,12 +525,7 @@ impl PanelUi {
                     }
                     self.ferrule_clicked = self.ferrule_near(an, &scene.ferrules, |v| project_view(v).map(|s| p(s.0.x, s.0.y)), p(ptr.x, ptr.y));
                     if let Some(key) = self.control_key(an).filter(|_| drawn_here(self)) {
-                        // Onto the route where it runs nearest to the pointer on the screen.
-                        type Part = (Option<usize>, Option<(usize, usize)>);
-                        let flat = |(leg, door): Part, v: V3| project_view(door.map_or_else(|| to_view(leg, v), |(k, leaf)| through(Some(k), Some(leaf), v))).map(|s| p(s.0.x, s.0.y));
-                        let ways = an.routing.item(&key).map(|it| it.ways(&prj.layout, &pos)).unwrap_or_default();
-                        let near = super::routing_ui::nearest_on(ways.iter().flat_map(|w| w.points.windows(2).map(move |s| ((w.leg, w.door), s[0], s[1]))), flat, p(ptr.x, ptr.y));
-                        self.route_menu = near.map(|n| RouteMenu { key, at: n.0, handle: None });
+                        self.route_menu = on_route(prj, &key, ptr).map(|at| RouteMenu { key, at, handle: None });
                     }
                 }
             }

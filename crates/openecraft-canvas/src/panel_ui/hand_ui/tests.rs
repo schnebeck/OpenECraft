@@ -195,6 +195,75 @@ fn a_route_follows_the_one_clicked() {
 }
 
 #[test]
+fn a_route_follows_one_after_the_other_where_they_are_clicked() {
+    let (a, b_, key) = ("-T1:M|-K1:A2", "-Q1:21|-K1:14", "-F1:2|-T1:L");
+    let mut b = Bench::new(View::Front);
+    let id = b.prj.layout.enclosures[0].id;
+    let plate = |x: f32, y: f32| ControlPoint { enclosure: id, at: [x, y, 0.0], on: Some(Surface::Face(Face::Plate)), ..Default::default() };
+    for (k, points) in [(a, [plate(251.0, 291.0), plate(251.0, 481.0)]), (b_, [plate(331.0, 61.0), plate(331.0, 241.0)])] {
+        for (n, p) in points.into_iter().enumerate() {
+            manual::insert(&mut b.prj, &b.an.routing, k, n, p).unwrap();
+        }
+        b.route();
+        assert!(b.an.routing.item(k).unwrap().missed.is_empty(), "{k}");
+    }
+    // As the context menu of the route starts it.
+    for (joint, x, y) in [(Joint::From, 251.0, 460.0), (Joint::To, 251.0, 380.0), (Joint::From, 331.0, 220.0), (Joint::To, 331.0, 90.0)] {
+        b.ui.select_key(&b.an, key);
+        let at = manual::shown_at(&b.prj, &plate(x, y), 0.0).unwrap();
+        b.ui.set_tool(Tool::FollowRoute);
+        (b.ui.hand.follower, b.ui.hand.place) = (Some(key.to_string()), Some((joint, at)));
+        b.click(b.plate(x, y));
+        assert_eq!((&b.ui.tool, &b.ui.hand.place), (&Tool::Select, &None), "{}", b.ui.status);
+    }
+    let it = b.an.routing.item(key).unwrap();
+    assert_eq!((it.leaders().collect::<Vec<_>>(), it.control_error.as_ref()), (vec![a, b_], None));
+    let near = |p: &ControlPoint, x: f32, y: f32| (p.at[0] - x).abs() < 30.0 && (p.at[1] - y).abs() < 10.0;
+    let p = b.points(key);
+    assert!(p.len() == 4 && near(&p[0], 251.0, 460.0) && near(&p[1], 251.0, 380.0) && near(&p[2], 331.0, 220.0) && near(&p[3], 331.0, 90.0), "{p:?}");
+    assert_eq!(p.iter().map(|p| p.auto).collect::<Vec<_>>(), [false, false, true, false]);
+    // Each handle names the one it runs beside from there or up to there.
+    b.ui.select_key(&b.an, key);
+    let named: Vec<_> = b.ui.control_handles(&b.prj, &b.an).into_iter().map(|h| h.joint.unwrap().0).collect();
+    assert_eq!(named, [Joint::From, Joint::To, Joint::From, Joint::To]);
+    // Esc leaves the tool and forgets the place.
+    b.ui.set_tool(Tool::FollowRoute);
+    b.ui.hand.place = Some((Joint::From, [0.0; 3]));
+    b.key(Key::Escape, false);
+    assert!(b.ui.tool == Tool::Select && b.ui.hand.place.is_none());
+}
+
+#[test]
+fn the_ribbon_lets_the_automatic_routing_lay_a_stretch() {
+    let mut b = Bench::new(View::Front);
+    b.ui.select_key(&b.an, LEAD);
+    b.ui.choose_tool(Tool::RouteByHand);
+    b.click(b.plate(140.0, 460.0));
+    // While laying: the next stretches, until it is chosen again.
+    b.ui.automatic_stretch();
+    b.frame(vec![]);
+    assert!(b.ui.stretching() && !b.ui.slanting());
+    b.click(b.plate(300.0, 460.0));
+    b.ui.automatic_stretch();
+    b.frame(vec![]);
+    b.click(b.plate(300.0, 560.0));
+    b.key(Key::Enter, false);
+    assert_eq!(b.points(LEAD).iter().map(|p| p.auto).collect::<Vec<_>>(), [false, true, false]);
+    // For the control point selected otherwise.
+    b.ui.select_key(&b.an, LEAD);
+    let h = b.ui.control_handles(&b.prj, &b.an).remove(2);
+    assert!(b.ui.click_marker(Some(&h), &b.prj, &b.an));
+    b.ui.automatic_stretch();
+    b.frame(vec![]);
+    assert_eq!(b.points(LEAD).iter().map(|p| p.auto).collect::<Vec<_>>(), [false, true, true]);
+    assert!(b.ui.stretching());
+    // The button goes along when the stretch is changed elsewhere, as by undo.
+    manual::set_auto(&mut b.prj, &b.an.routing, LEAD, 2, false).unwrap();
+    b.frame(vec![]);
+    assert!(!b.ui.stretching());
+}
+
+#[test]
 fn a_route_is_put_under_the_one_clicked() {
     let mut b = Bench::new(View::Front);
     b.ui.select_key(&b.an, LEAD);

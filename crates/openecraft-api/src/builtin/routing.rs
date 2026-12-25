@@ -319,13 +319,24 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: set_route_slant,
     },
     CtxSpec {
+        name: "set_route_automatic",
+        help: tr_const!("Lets the automatic routing lay a stretch of a route laid by hand, through the cable ducts where that is best: the route is laid by hand before and after it. Or lays it by hand again"),
+        params: &[
+            param("key", Kind::Str, ROUTE_KEY),
+            param("index", Kind::Int, tr_const!("Number of the control point the stretch leads to, from 1; one more than there are for the stretch to the end of the route")),
+            optional("automatic", Kind::Bool, tr_const!("Laid by the automatic routing (true if missing) or by hand")),
+        ],
+        run: set_route_automatic,
+    },
+    CtxSpec {
         name: "follow_route",
-        help: tr_const!("Lays a wire, cable or tube beside another one: it goes along when that one is laid another way, and takes over its control points when that one is deleted. With from and to it runs beside it only between these places; control points of its own before and after stay and lead it there and on, more are added with add_control_point. Without a leader, from and to it stops following and keeps its way as control points"),
+        help: tr_const!("Lays a wire, cable or tube beside another one: it goes along when that one is laid another way, and takes over its control points when that one is deleted. With from and to it runs beside it only between these places; control points of its own before and after stay and lead it there and on, more are added with add_control_point. Where it follows several (also), from and to move the stretch beside the leader named, and the others stay. Without a leader, from and to it stops following and keeps its way as control points"),
         params: &[
             param("key", Kind::Str, ROUTE_KEY),
             optional("leader", Kind::Str, tr_const!("Key of the route it follows (if missing the one it follows already with from or to, otherwise it stops following)")),
             optional("from", Kind::Object, tr_const!("Where it goes over to the leader: a point as in lay_route, taken where the leader comes nearest to it; {} for the place nearest to its first end")),
             optional("to", Kind::Object, tr_const!("Where it leaves the leader: a point as in lay_route, taken where the leader comes nearest to it; {} for the place nearest to its last end")),
+            optional("also", Kind::Bool, tr_const!("Runs beside the leader from from to to (both given) as well as on the stretches it follows others on already; the automatic routing lays what is between two of them, and control points of its own between from and to go")),
         ],
         run: follow_route,
     },
@@ -1060,7 +1071,14 @@ fn freeze_routes(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
 /// The control points of route `key`: the enclosure each is relative to and where.
 fn control_list(prj: &Project, key: &str) -> Vec<Value> {
     let Some(c) = prj.layout.controls.iter().find(|c| c.key == key) else { return Vec::new() };
-    c.points.iter().map(|p| point_json(prj, p)).collect()
+    let mut points: Vec<Value> = c.points.iter().map(|p| point_json(prj, p)).collect();
+    // Beside which route it goes on from there, or ran up to there.
+    for b in c.beside() {
+        for n in [(b.from, Joint::From), (b.to, Joint::To)].into_iter().filter_map(|(n, joint)| n.filter(|&n| c.points[n].joint == Some(joint))) {
+            points[n]["beside"] = json!(b.route.to_string());
+        }
+    }
+    points
 }
 
 fn rounded(v: f32) -> f32 {
@@ -1077,6 +1095,9 @@ fn point_json(prj: &Project, p: &ControlPoint) -> Value {
     }
     if p.slant {
         v["slant"] = json!(true);
+    }
+    if p.auto {
+        v["automatic"] = json!(true);
     }
     if let Some(j) = p.joint {
         v["follows"] = json!(match j {
@@ -1152,8 +1173,10 @@ fn route_json(prj: &Project, an: &Analysis, key: &str) -> Value {
         "laid_radius_mm": rounded(it.radii.iter().copied().filter(|r| *r > 0.0).fold(it.bend_radius, f32::min)),
         "control_points": control_list(prj, key),
         "follows": it.follows,
+        "also_follows": it.also_follows,
+        "automatic_end": routing3d::manual::control(&prj.layout, key).is_some_and(|c| c.auto_end),
         "layer": routing3d::manual::layer(&prj.layout, key),
-        "followers": an.routing.items.iter().filter(|i| i.follows.as_deref() == Some(key)).map(|i| i.key.clone()).collect::<Vec<_>>(),
+        "followers": an.routing.items.iter().filter(|i| i.leaders().any(|l| l == key)).map(|i| i.key.clone()).collect::<Vec<_>>(),
         "missed_points": numbers(&it.missed),
         "automatic_stretches": numbers(&it.automatic),
         "in_front": in_front(prj, it),
@@ -1234,10 +1257,10 @@ fn show_route(prj: &Project, a: &Args) -> Result<Value, String> {
 }
 
 /// The fields of a point of `lay_route`.
-const POINT_FIELDS: [&str; 11] = ["enclosure", "x", "y", "z", "at", "face", "duct", "side", "slant", "in_enclosure", "follows"];
+const POINT_FIELDS: [&str; 13] = ["enclosure", "x", "y", "z", "at", "face", "duct", "side", "slant", "automatic", "in_enclosure", "follows", "beside"];
 
 /// The types of those a caller gives.
-const POINT_TYPES: [Param; 9] = [
+const POINT_TYPES: [Param; 10] = [
     optional("enclosure", Kind::Str, ""),
     optional("x", Kind::Num, ""),
     optional("y", Kind::Num, ""),
@@ -1247,6 +1270,7 @@ const POINT_TYPES: [Param; 9] = [
     optional("duct", Kind::Int, ""),
     optional("side", Kind::Int, ""),
     optional("slant", Kind::Bool, ""),
+    optional("automatic", Kind::Bool, ""),
 ];
 
 /// The coordinate `name` of a point, 0 where it is left out.
@@ -1305,7 +1329,7 @@ fn point_of(prj: &Project, v: &Value, home: &str, ends: &[[f32; 3]], exact: bool
         Some(point) => point,
         None => {
             let at = [coordinate(&args, "x")?, coordinate(&args, "y")?, coordinate(&args, "z")?];
-            ControlPoint { enclosure: e.id, at, on: None, slant: args.flag("slant"), joint: None }
+            ControlPoint { enclosure: e.id, at, on: None, slant: args.flag("slant"), auto: args.flag("automatic"), joint: None }
         }
     };
     if exact {
@@ -1397,14 +1421,14 @@ fn control_on(prj: &Project, a: &Args) -> Result<Option<ControlPoint>, String> {
             }
             // A wire is led along the door by points on it: in the wall of a duct there.
             if duct.face == panel::Face::Door && !e.is_room() {
-                return Ok(Some(ControlPoint { slant: a.flag("slant"), ..routing3d::manual::in_door_duct(e, duct, side, x) }));
+                return Ok(Some(ControlPoint { slant: a.flag("slant"), auto: a.flag("automatic"), ..routing3d::manual::in_door_duct(e, duct, side, x) }));
             }
             let along = routing3d::manual::slot_near(length, x);
-            return Ok(Some(ControlPoint { enclosure: e.id, at: [along, y, 0.0], on: Some(Surface::Duct(duct.id, side)), slant: a.flag("slant"), joint: None }));
+            return Ok(Some(ControlPoint { enclosure: e.id, at: [along, y, 0.0], on: Some(Surface::Duct(duct.id, side)), slant: a.flag("slant"), auto: a.flag("automatic"), joint: None }));
         }
         (None, None) => return Ok(None),
     };
-    Ok(Some(ControlPoint { enclosure: e.id, at: [x, y, z], on: Some(on), slant: a.flag("slant"), joint: None }))
+    Ok(Some(ControlPoint { enclosure: e.id, at: [x, y, z], on: Some(on), slant: a.flag("slant"), auto: a.flag("automatic"), joint: None }))
 }
 
 /// The number (from 1) of `index`.
@@ -1459,16 +1483,44 @@ fn set_route_slant(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     })
 }
 
+fn set_route_automatic(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    relay(ctx, a, |prj, an, key| {
+        let index = control_index(a)?.unwrap_or(0);
+        let automatic = a.value("automatic").and_then(Value::as_bool).unwrap_or(true);
+        routing3d::manual::set_auto(prj, &an.routing, key, index, automatic)?;
+        Ok(json!({ "index": index + 1, "automatic": automatic }))
+    })
+}
+
+/// [`follow_route`] beside one more route.
+fn follow_also(prj: &mut Project, an: &Analysis, a: &Args, key: &str) -> Result<Value, String> {
+    let given = |name: &str| a.value(name).filter(|v| v.as_object().is_some_and(|m| !m.is_empty()));
+    let (Some(leader), Some(from), Some(to)) = (a.str("leader"), given("from"), given("to")) else {
+        return Err(tr("With also name the leader and the points from and to").to_string());
+    };
+    let leader = key_of(an, leader)?;
+    let home = an.routing.item(key).map(|it| home_of(prj, it)).unwrap_or_default();
+    let point = |name: &str, v: &Value| point_of(prj, v, &home, &[], true).map_err(|e| format!("{name}: {e}"));
+    let ends = [point("from", from)?, point("to", to)?];
+    routing3d::manual::follow_between(prj, &an.routing, &an.wiring, key, &leader, ends)?;
+    let c = routing3d::manual::control(&prj.layout, key);
+    Ok(json!({ "follows": c.into_iter().flat_map(|c| c.leaders()).map(|f| f.to_string()).collect::<Vec<_>>() }))
+}
+
 fn follow_route(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     relay(ctx, a, |prj, an, key| {
-        let now = routing3d::manual::control(&prj.layout, key).and_then(|c| c.follow.as_ref()).map(|f| f.to_string());
+        if a.flag("also") {
+            return follow_also(prj, an, a, key);
+        }
+        let now: Vec<String> = routing3d::manual::control(&prj.layout, key).into_iter().flat_map(|c| c.leaders()).map(|f| f.to_string()).collect();
         let joints = [(Joint::From, "from"), (Joint::To, "to")].map(|(j, name)| (j, name, a.value(name).filter(|v| !v.is_null())));
         let some = joints.iter().any(|j| j.2.is_some());
         let leader = a.str("leader").map(|l| key_of(an, l)).transpose()?;
         // Its own points stay before and after the stretch beside the other route.
-        let own = routing3d::manual::control(&prj.layout, key).filter(|c| some && leader.is_some() && leader != now && (now.is_none() || c.joined())).cloned();
+        let new = leader.as_ref().is_some_and(|l| !now.contains(l));
+        let own = routing3d::manual::control(&prj.layout, key).filter(|c| some && new && (now.is_empty() || c.joined())).cloned();
         match leader.as_deref() {
-            Some(leader) if some && now.as_deref() == Some(leader) => {}
+            Some(_) if some && !new => {}
             Some(leader) => routing3d::manual::follow(prj, &an.routing, &an.wiring, key, leader)?,
             None if some => {}
             None => {
@@ -1479,7 +1531,7 @@ fn follow_route(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         for (joint, name, v) in joints {
             let Some(v) = v else { continue };
             let point = if v.as_object().is_some_and(|m| m.is_empty()) { None } else { Some(point_of(prj, v, &home, &[], true).map_err(|e| format!("{name}: {e}"))?) };
-            routing3d::manual::join(prj, &an.routing, key, joint, point)?;
+            routing3d::manual::join(prj, &an.routing, key, leader.as_deref(), joint, point)?;
         }
         if let Some(own) = own {
             routing3d::manual::keep_own(prj, &an.routing, key, &own);

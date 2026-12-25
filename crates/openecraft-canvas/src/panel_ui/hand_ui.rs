@@ -15,7 +15,7 @@ use openecraft_core::model::routing3d::{ControlPoint, Joint, Surface};
 use openecraft_core::model::Project;
 use openecraft_core::panel::{self, Face, SitePose};
 use openecraft_core::parts::vec3::{dist, dot, sub, V3};
-use openecraft_core::routing3d::{self, manual, RoutedItem, RouteKind};
+use openecraft_core::routing3d::{self, manual, over_door::Way, RoutedItem, RouteKind};
 use openecraft_i18n::{tr, tr_fmt};
 
 /// How near (pixels) the pointer is caught by a ray, and how far from the control point the
@@ -40,6 +40,7 @@ const DUCT_REACH: f32 = 5.0;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Ask {
     Slant,
+    AutoStretch,
     Automatic,
 }
 
@@ -52,10 +53,14 @@ pub(super) struct Hand {
     back: bool,
     /// The next stretches run slanted.
     slant: bool,
+    /// The automatic routing lays the next stretches.
+    auto: bool,
     /// The route last laid by hand or followed, offered to follow.
     leader: Option<String>,
     /// The route that is to follow the one clicked next ([`Tool::FollowRoute`]).
     pub follower: Option<String>,
+    /// Where it goes over to that one, or leaves it; without it follows it all its way.
+    place: Option<(Joint, V3)>,
     ask: Option<Ask>,
 }
 
@@ -220,6 +225,12 @@ impl PanelUi {
         self.hand.ask = Some(Ask::Slant);
     }
 
+    /// The automatic routing lays the stretch to the control point selected, while laying by hand
+    /// the next ones, or that is laid by hand again (Layout space › Routing).
+    pub fn automatic_stretch(&mut self) {
+        self.hand.ask = Some(Ask::AutoStretch);
+    }
+
     /// The route selected is laid by the automatic routing again (Layout space › Routing).
     pub fn route_automatically(&mut self) {
         self.hand.ask = Some(Ask::Automatic);
@@ -233,6 +244,11 @@ impl PanelUi {
     /// The next stretches laid by hand run slanted.
     pub fn slanting(&self) -> bool {
         self.hand.slant
+    }
+
+    /// The automatic routing lays the next stretches while a route is laid by hand.
+    pub fn stretching(&self) -> bool {
+        self.hand.auto
     }
 
     /// A wire, cable or tube is selected.
@@ -255,9 +271,10 @@ impl PanelUi {
 
     pub(super) fn hand_tool_chosen(&mut self) {
         self.hand.follower = None;
+        self.hand.place = None;
         self.hand.back = false;
         if self.tool == Tool::RouteByHand && self.hand.marker.is_none() {
-            self.hand.slant = false;
+            (self.hand.slant, self.hand.auto) = (false, false);
         }
     }
 
@@ -266,7 +283,11 @@ impl PanelUi {
         match (&self.tool, self.control_key(an).is_some()) {
             (Tool::LayUnder, _) => tr("Click the wire, cable or tube it is to lie under in the cable duct · Esc: stop"),
             (Tool::FollowRoute, _) if self.hand.follower.is_none() => tr("Click the wire, cable or tube that is to follow another one · Esc: stop"),
-            (Tool::FollowRoute, _) => tr("Click the wire, cable or tube it runs beside · Esc: stop"),
+            (Tool::FollowRoute, _) => match self.hand.place {
+                Some((Joint::From, _)) => tr("Click the wire, cable or tube it follows where it goes over to it · Esc: stop"),
+                Some((Joint::To, _)) => tr("Click the wire, cable or tube it follows where it leaves it · Esc: stop"),
+                None => tr("Click the wire, cable or tube it runs beside · Esc: stop"),
+            },
             (_, false) => tr("Click the wire, cable or tube to lay by hand · Esc: stop"),
             _ => tr("Click surfaces: set the next control point, from either end · on a ray: along this axis · arrow keys: move it · Backspace: back · Enter: finish"),
         }
@@ -329,19 +350,27 @@ impl PanelUi {
         self.hand.leader = Some(key.to_string());
     }
 
-    /// Does what the ribbon asked for.
+    /// Does what the ribbon asked for, which shows how the stretch to the control point selected
+    /// is laid (undo changes it too).
     pub(super) fn hand_asked(&mut self, prj: &mut CopyOnWrite<'_>, an: &Analysis) {
         match self.hand.ask.take() {
             None => {}
             Some(Ask::Slant) => match self.marker_selected(prj, an).filter(|_| self.tool != Tool::RouteByHand) {
                 Some((key, n, point)) => self.set_slant(prj.write(), an, &key, n, !point.slant),
-                None => self.hand.slant = !self.hand.slant,
+                None => (self.hand.slant, self.hand.auto) = (!self.hand.slant, false),
+            },
+            Some(Ask::AutoStretch) => match self.marker_selected(prj, an).filter(|_| self.tool != Tool::RouteByHand) {
+                Some((key, n, point)) => self.set_auto(prj.write(), an, &key, n, !point.auto),
+                None => (self.hand.slant, self.hand.auto) = (false, !self.hand.auto),
             },
             Some(Ask::Automatic) => {
                 if let Some(key) = self.control_key(an) {
                     self.lay_automatically(prj.write(), an, &key);
                 }
             }
+        }
+        if let Some((_, _, point)) = self.marker_selected(prj, an).filter(|_| self.tool == Tool::Select) {
+            (self.hand.slant, self.hand.auto) = (point.slant, point.auto);
         }
     }
 
@@ -357,17 +386,29 @@ impl PanelUi {
     }
 
     fn set_slant(&mut self, prj: &mut Project, an: &Analysis, key: &str, n: usize, slant: bool) {
-        self.hand.slant = slant;
+        (self.hand.slant, self.hand.auto) = (slant, false);
         match manual::set_slant(prj, &an.routing, key, n, slant) {
             Ok(()) => self.watch(an, key),
             Err(e) => self.status = e,
         }
     }
 
-    /// The route `key` runs beside `leader` from now on.
-    pub(super) fn follow(&mut self, prj: &mut Project, an: &Analysis, key: &str, leader: &str) {
+    fn set_auto(&mut self, prj: &mut Project, an: &Analysis, key: &str, n: usize, auto: bool) {
+        (self.hand.slant, self.hand.auto) = (false, auto);
+        match manual::set_auto(prj, &an.routing, key, n, auto) {
+            Ok(()) => self.watch(an, key),
+            Err(e) => (self.status, self.hand.auto) = (e, false),
+        }
+    }
+
+    /// The route `key` runs beside `leader` from now on (`on`: where that one was clicked).
+    pub(super) fn follow(&mut self, prj: &mut Project, an: &Analysis, key: &str, leader: &str, on: Option<V3>) {
         if self.tool == Tool::LayUnder {
             self.stack(prj, an, key, &manual::Place::Under(leader.to_string()));
+            return;
+        }
+        if let Some((joint, at)) = self.hand.place.take() {
+            self.join(prj, an, key, Some((leader, on.unwrap_or(at))), joint, at);
             return;
         }
         self.status = match manual::follow(prj, &an.routing, &an.wiring, key, leader) {
@@ -435,7 +476,8 @@ impl PanelUi {
         match manual::place_beside(prj, &an.routing, key, point, beside) {
             Ok(n) => {
                 // The stretch laid now: to the point, from the end of the route on.
-                let _ = manual::set_slant(prj, &an.routing, key, if self.hand.back { n + 1 } else { n }, self.hand.slant);
+                let laid = if self.hand.back { n + 1 } else { n };
+                let _ = manual::set_auto(prj, &an.routing, key, laid, self.hand.auto).and_then(|()| manual::set_slant(prj, &an.routing, key, laid, self.hand.slant));
                 self.hand.marker = Some(n);
                 self.watch(an, key);
                 self.status = tr_fmt!("Control point {} added to {}: routing again…", n + 1, key);
@@ -577,7 +619,8 @@ impl PanelUi {
                 None => self.hand.follower = self.pick_route_2d(prj, an, f.ei, q, tol),
                 Some(key) => {
                     if let Some(leader) = self.other_route_2d(prj, an, f.ei, q, tol, &key) {
-                        self.follow(prj.write(), an, &key, &leader);
+                        let on = self.route_point_2d(prj, an, f.ei, &leader, q).map(|p| p.0);
+                        self.follow(prj.write(), an, &key, &leader, on);
                         self.set_tool(Tool::Select);
                     }
                 }
@@ -604,13 +647,18 @@ impl PanelUi {
         wires.chain(others).find(|k| k != key)
     }
 
-    /// Draws over the face shown: the stretches of the route selected the automatic routing
-    /// laid, the rays of its control point and where the next one goes.
+    /// Draws over the face shown: the control points of the route selected, the stretches of it
+    /// the automatic routing laid, the rays of the point selected and where the next one goes.
     pub(super) fn draw_hand_2d(&self, painter: &Painter, prj: &Project, an: &Analysis, f: &Front, ptr: Option<Pos2>) {
         let pos = panel::positions(&prj.layout);
         let flat = |q: &V3| (f.to_screen)(routing_ui::face_xy(prj, &pos, f.ei, self.face, *q));
-        for way in self.automatic_ways(an) {
-            painter.add(Shape::line(way.iter().map(flat).collect(), Stroke::new(3.0, crate::style::warning())));
+        let (routes, door) = (self.routes_on_face(prj, f.ei), self.face == Face::Door);
+        if routes || door {
+            self.draw_automatic(painter, prj, an, &|w, q| (w.door.map(|d| d.0) == door.then_some(f.ei)).then(|| flat(&q)));
+        }
+        let lineup = panel::lineup_of(&prj.layout, f.ei);
+        for h in self.control_handles(prj, an).into_iter().filter(|h| routes && lineup.contains(&h.enclosure)) {
+            routing_ui::draw_handle(painter, flat(&h.at), &h);
         }
         if self.hand_tool() {
             painter.text(f.rect.left_bottom() + egui::vec2(10.0, -10.0), egui::Align2::LEFT_BOTTOM, self.hand_help(an), egui::FontId::proportional(12.0), painter.ctx().global_style().visuals.weak_text_color());
@@ -636,9 +684,20 @@ impl PanelUi {
         }
     }
 
-    /// The parts of the route selected the automatic routing laid though it is laid by hand.
-    fn automatic_ways(&self, an: &Analysis) -> Vec<Vec<V3>> {
-        self.control_key(an).and_then(|k| an.routing.item(&k)).map(manual::automatic_ways).unwrap_or_default()
+    /// Marks the stretches of the route selected the automatic routing laid: those that found no
+    /// way by hand and those it was asked for. `screen`: where a place of a part of its way is drawn.
+    pub(super) fn draw_automatic(&self, painter: &Painter, prj: &Project, an: &Analysis, screen: &dyn Fn(&Way, V3) -> Option<Pos2>) {
+        let Some(it) = self.control_key(an).and_then(|k| an.routing.item(&k)) else { return };
+        for way in manual::automatic_ways(&prj.layout, it) {
+            for s in way.points.windows(2) {
+                if let (Some(a), Some(b)) = (screen(&way, s[0]), screen(&way, s[1])) {
+                    painter.line_segment([a, b], Stroke::new(3.0, crate::style::warning()));
+                }
+            }
+        }
+        for way in manual::asked_ways(&prj.layout, it) {
+            draw_asked(painter, &way.points.iter().filter_map(|q| screen(&way, *q)).collect::<Vec<_>>());
+        }
     }
 
     // ------------------------------------------------------------------ 3D view
@@ -695,12 +754,12 @@ impl PanelUi {
     }
 
     /// What was clicked in the 3D view with the tool that lets a route follow another one
-    /// (`picked`: the route selected by the click).
-    pub(super) fn follow_3d(&mut self, prj: &mut CopyOnWrite<'_>, an: &Analysis, picked: Option<String>) {
+    /// (`picked`: the route selected by the click; `on`: where it was clicked).
+    pub(super) fn follow_3d(&mut self, prj: &mut CopyOnWrite<'_>, an: &Analysis, picked: Option<String>, on: Option<V3>) {
         match (self.hand.follower.clone(), picked) {
             (None, Some(key)) => self.hand.follower = Some(key),
             (Some(key), Some(leader)) if key != leader => {
-                self.follow(prj.write(), an, &key, &leader);
+                self.follow(prj.write(), an, &key, &leader, on);
                 self.set_tool(Tool::Select);
                 self.select_kept(an, &key);
             }
@@ -727,13 +786,6 @@ impl PanelUi {
     /// Draws over the 3D view: the stretches the automatic routing laid, the rays and where
     /// the next control point goes.
     pub(super) fn draw_hand_3d(&self, painter: &Painter, prj: &Project, an: &Analysis, space: &Space3d, hover: Option<Pos2>, under: Option<V3>) {
-        for way in self.automatic_ways(an) {
-            for s in way.windows(2) {
-                if let (Some(a), Some(b)) = ((space.screen)((space.through)(None, None, s[0])), (space.screen)((space.through)(None, None, s[1]))) {
-                    painter.line_segment([a.0, b.0], Stroke::new(3.0, crate::style::warning()));
-                }
-            }
-        }
         let laying = self.tool == Tool::RouteByHand && self.control_drag.is_none();
         let Some(from) = self.control_drag.as_ref().map(|d| d.from).or_else(|| self.ray_origin(prj, an).map(|h| h.at)) else {
             if let Some(aim) = hover.filter(|_| laying).and_then(|s| self.aimed_3d(prj, an, space, s, under)) {
@@ -765,13 +817,20 @@ impl PanelUi {
     /// following another route, the automatic routing.
     pub(super) fn hand_menu(&mut self, ui: &mut egui::Ui, prj: &mut CopyOnWrite<'_>, an: &Analysis, menu: &routing_ui::RouteMenu) {
         let Some(it) = an.routing.item(&menu.key).filter(|i| i.routed()) else { return };
-        let (points, slant_end, follows) = manual::control(&prj.layout, &menu.key).map_or((Vec::new(), false, None), |c| (c.points.clone(), c.slant_end, c.follow.as_ref().map(|f| f.to_string())));
-        if !points.is_empty() && follows.is_none() {
-            let n = menu.handle.unwrap_or_else(|| manual::stretch_at(prj, it, menu.at)).min(points.len());
-            let mut slant = points.get(n).map_or(slant_end, |p| p.slant);
-            if ui.checkbox(&mut slant, tr("Slanted stretch")).on_hover_text(tr("This stretch runs straight at any angle instead of in right angles")).changed() {
-                self.set_slant(prj.write(), an, &menu.key, n, slant);
-                ui.close();
+        let c = manual::control(&prj.layout, &menu.key).cloned().unwrap_or_default();
+        let any = c.leads();
+        if !c.points.is_empty() && (c.follow.is_none() || c.joined()) {
+            let n = menu.handle.unwrap_or_else(|| manual::stretch_at(prj, it, menu.at)).min(c.points.len());
+            let (mut slant, mut auto) = c.points.get(n).map_or((c.slant_end, c.auto_end), |p| (p.slant, p.auto));
+            if c.follow.is_none() || manual::beside_joints(&prj.layout, &menu.key, n) {
+                if ui.checkbox(&mut slant, tr("Slanted stretch")).on_hover_text(tr("This stretch runs straight at any angle instead of in right angles")).changed() {
+                    self.set_slant(prj.write(), an, &menu.key, n, slant);
+                    ui.close();
+                }
+                if ui.checkbox(&mut auto, tr("Automatic stretch")).on_hover_text(tr("The automatic routing lays this stretch, through the cable ducts where that is best: the route stays laid by hand before and after it")).changed() {
+                    self.set_auto(prj.write(), an, &menu.key, n, auto);
+                    ui.close();
+                }
             }
         }
         if ui.button(tr("Route by hand")).on_hover_text(tr("Set the control points of the route one after the other")).clicked() {
@@ -779,23 +838,25 @@ impl PanelUi {
             self.set_tool(Tool::RouteByHand);
             ui.close();
         }
-        self.follow_menu(ui, prj, an, menu, follows.as_deref());
+        self.follow_menu(ui, prj, an, menu, it);
         self.strip_menu(ui, prj, an, menu);
         self.stack_menu(ui, prj, an, &menu.key);
-        let any = !points.is_empty() || follows.is_some();
         if ui.add_enabled(any, egui::Button::new(tr("Route automatically"))).on_hover_text(tr("Remove its control points and what it follows: the automatic routing lays it again")).clicked() {
             self.lay_automatically(prj.write(), an, &menu.key);
             ui.close();
         }
     }
 
-    /// The menu entries for following another route: all its way, or from and to where it was
-    /// right-clicked.
-    pub(super) fn follow_menu(&mut self, ui: &mut egui::Ui, prj: &mut CopyOnWrite<'_>, an: &Analysis, menu: &routing_ui::RouteMenu, follows: Option<&str>) {
-        if let Some(leader) = self.hand.leader.clone().filter(|l| *l != menu.key && follows != Some(l) && an.routing.item(l).is_some()) {
-            let label = an.routing.item(&leader).map(|i| i.label.clone()).unwrap_or_default();
-            if ui.button(tr_fmt!("Follow {}", label)).on_hover_text(tr("Lay it beside this route: it goes along when that one changes")).clicked() {
-                self.follow(prj.write(), an, &menu.key, &leader);
+    /// The menu entries for following other routes: one all its way, or each from and up to where
+    /// it was right-clicked.
+    fn follow_menu(&mut self, ui: &mut egui::Ui, prj: &mut CopyOnWrite<'_>, an: &Analysis, menu: &routing_ui::RouteMenu, it: &RoutedItem) {
+        let c = manual::control(&prj.layout, &menu.key).cloned().unwrap_or_default();
+        let label = |key: &str| an.routing.item(key).map_or_else(|| key.to_string(), |i| i.label.clone());
+        let follows = |key: &str| c.leaders().any(|l| *l == key);
+        if let Some(leader) = self.hand.leader.clone().filter(|l| *l != menu.key && !follows(l) && an.routing.item(l).is_some()) {
+            if ui.button(tr_fmt!("Follow {}", label(&leader))).on_hover_text(tr("Lay it beside this route: it goes along when that one changes")).clicked() {
+                self.hand.place = None;
+                self.follow(prj.write(), an, &menu.key, &leader, None);
                 ui.close();
             }
         }
@@ -803,18 +864,41 @@ impl PanelUi {
             self.set_tool(Tool::FollowRoute);
             ui.close();
         }
-        let Some(leader) = follows else { return };
-        let entries = [
-            (Joint::From, tr("Follow from here"), tr("It goes over to the other route here; before that it runs through control points of its own")),
-            (Joint::To, tr("Follow up to here"), tr("It leaves the other route here; from there on it runs through control points of its own")),
-        ];
-        for (joint, text, hint) in entries {
+        for joint in [Joint::From, Joint::To] {
+            let Some(leader) = manual::leader_from(prj, it, joint, menu.at) else { continue };
+            let (text, hint) = match joint {
+                Joint::From => (tr_fmt!("Follow {} from here", label(&leader)), tr("It goes over to the other route here; before that it runs through control points of its own")),
+                Joint::To => (tr_fmt!("Follow {} up to here", label(&leader)), tr("It leaves the other route here; from there on it runs through control points of its own")),
+            };
             if ui.button(text).on_hover_text(hint).clicked() {
-                self.join(prj.write(), an, &menu.key, leader, joint, menu.at);
+                self.join(prj.write(), an, &menu.key, None, joint, menu.at);
                 ui.close();
             }
         }
-        if ui.button(tr("Stop following")).on_hover_text(tr("It keeps its way as control points of its own")).clicked() {
+        let others = [
+            (Joint::From, tr("Follow another route from here…"), tr("Then click the route it goes over to, where it does so. It can follow several routes one after the other; the automatic routing lays what is between")),
+            (Joint::To, tr("Follow another route up to here…"), tr("Then click the route it follows up to here, where it leaves it. It can follow several routes one after the other; the automatic routing lays what is between")),
+        ];
+        for (joint, text, hint) in others {
+            if ui.button(text).on_hover_text(hint).clicked() {
+                self.set_tool(Tool::FollowRoute);
+                self.hand.follower = Some(menu.key.clone());
+                self.hand.place = Some((joint, menu.at));
+                ui.close();
+            }
+        }
+        // One of several stretches beside others.
+        let n = manual::stretch_at(prj, it, menu.at);
+        if let Some(leader) = manual::followed_at(&prj.layout, &menu.key, n).filter(|_| c.beside().len() > 1) {
+            if ui.button(tr_fmt!("Do not follow {} here", label(&leader))).on_hover_text(tr("The automatic routing lays this stretch; it follows the others as before")).clicked() {
+                if manual::unfollow(prj.write(), &menu.key, n) {
+                    self.hand.marker = None;
+                    self.watch(an, &menu.key);
+                }
+                ui.close();
+            }
+        }
+        if c.follow.is_some() && ui.button(tr("Stop following")).on_hover_text(tr("It keeps its way as control points of its own")).clicked() {
             if manual::settle(prj.write(), &an.routing, &menu.key) {
                 self.watch(an, &menu.key);
             }
@@ -822,14 +906,17 @@ impl PanelUi {
         }
     }
 
-    /// The route `key` goes over to `leader`, or leaves it, where that one runs nearest to `at`.
-    fn join(&mut self, prj: &mut Project, an: &Analysis, key: &str, leader: &str, joint: Joint, at: V3) {
-        let done = manual::joint_at(prj, &an.routing, leader, at).and_then(|p| manual::join(prj, &an.routing, key, joint, Some(p)));
-        match done {
+    /// The route `key` goes over to `leader` (without: to the one it follows there), or leaves it,
+    /// where that one runs nearest to `at`.
+    fn join(&mut self, prj: &mut Project, an: &Analysis, key: &str, leader: Option<(&str, V3)>, joint: Joint, at: V3) {
+        let told = leader.map(|l| l.0.to_string()).or_else(|| an.routing.item(key).and_then(|it| manual::leader_from(prj, it, joint, at))).unwrap_or_default();
+        match manual::follow_from(prj, &an.routing, &an.wiring, key, leader, joint, at) {
             Ok(()) => {
-                self.hand.marker = manual::control(&prj.layout, key).and_then(|c| c.joint(joint));
+                self.hand.marker = None;
                 self.control_watch = Some((key.to_string(), an.id));
-                self.status = tr_fmt!("{} follows {}: routing again…", key, leader);
+                let label = an.routing.item(&told).map_or(told.clone(), |i| i.label.clone());
+                self.hand.leader = Some(told);
+                self.status = tr_fmt!("{} follows {}: routing again…", key, label);
             }
             Err(e) => self.status = e,
         }
@@ -846,7 +933,7 @@ impl PanelUi {
         self.hand.marker = Some(h.index);
         self.hand.back = false;
         if let Some((_, _, point)) = self.marker_selected(prj, an) {
-            self.hand.slant = point.slant;
+            (self.hand.slant, self.hand.auto) = (point.slant, point.auto);
         }
         self.status = tr_fmt!("Control point {}: the arrow keys move it, Del removes it", h.index + 1);
         true
@@ -861,17 +948,26 @@ impl PanelUi {
 /// How a route laid by hand is laid, in its properties: what it follows, and what the
 /// routing could not do as asked.
 pub(super) fn hand_summary(ui: &mut egui::Ui, prj: &mut Project, an: &Analysis, it: &RoutedItem) {
-    let Some(leader) = manual::control(&prj.layout, &it.key).and_then(|c| c.follow.as_ref()).map(|f| f.to_string()) else { return };
-    let shown = an.routing.item(&leader).map(|i| i.label.clone());
-    ui.horizontal(|ui| {
-        match &shown {
-            Some(l) => ui.label(tr_fmt!("Follows {}", l)),
-            None => ui.label(tr_fmt!("Led by the control points of {}, which is gone", leader)),
+    let Some(c) = manual::control(&prj.layout, &it.key).filter(|c| c.follow.is_some()).cloned() else { return };
+    for b in c.beside() {
+        let leader = b.route.to_string();
+        let text = match (an.routing.item(&leader).map(|i| &i.label), b.from, b.to) {
+            (None, ..) => tr_fmt!("Led by the control points of {}, which is gone", leader),
+            (Some(l), None, None) => tr_fmt!("Follows {}", l),
+            (Some(l), Some(f), None) => tr_fmt!("Follows {} from control point {} on", l, f + 1),
+            (Some(l), None, Some(t)) => tr_fmt!("Follows {} up to control point {}", l, t + 1),
+            (Some(l), Some(f), Some(t)) => tr_fmt!("Follows {} from control point {} to {}", l, f + 1, t + 1),
         };
-        if ui.small_button(tr("Stop following")).on_hover_text(tr("It keeps its way as control points of its own")).clicked() {
-            manual::settle(prj, &an.routing, &it.key);
-        }
-    });
+        ui.label(text);
+    }
+    if ui.small_button(tr("Stop following")).on_hover_text(tr("It keeps its way as control points of its own")).clicked() {
+        manual::settle(prj, &an.routing, &it.key);
+    }
+}
+
+/// A stretch the automatic routing is to lay between those laid by hand: dashed.
+fn draw_asked(painter: &Painter, way: &[Pos2]) {
+    painter.extend(Shape::dashed_line(way, Stroke::new(2.0, Color32::WHITE), 6.0, 6.0));
 }
 
 #[cfg(test)]

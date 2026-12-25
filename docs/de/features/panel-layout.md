@@ -1726,6 +1726,12 @@ Weg geht.
   verlegt die automatische Verlegung nur dieses Teilstück, es wird orange gezeichnet und
   gemeldet; ein Stützpunkt, der in etwas oder zu nah an einem Ende der
   Verlegung liegt, wird ausgelassen und gemeldet.
+- **Von Hand und automatisch in einer Verlegung:** Mit *Layoutbereich › Verlegung ›
+  Automatisches Teilstück* (auch im Kontextmenü) verlegt die Automatik das Teilstück
+  zwischen zwei Stützpunkten, wo es Kabelkanäle gibt, durch diese; sie übernimmt auf jedem
+  so eingestellten Teilstück wieder. Davor und danach von Hand, so oft wie nötig, im
+  Schrank und auf der Tür. Eine gestrichelte Linie kennzeichnet diese Teilstücke, solange
+  die Verlegung gewählt ist.
 - **Strahlen:** Vom gewählten Stützpunkt gehen Strahlen entlang der Achsen des Gehäuses
   aus. In ihrer Nähe wird der Zeiger gefangen, und der Punkt bewegt sich genau entlang
   dieser Achse, in der 3D-Ansicht auch von der Fläche weg.
@@ -1749,18 +1755,28 @@ mit. Eine Verlegung kann einer folgen, die selbst einer anderen folgt, aber nich
 Kreis. Wird die Verlegung gelöscht, der gefolgt
 wird, übernimmt die erste, die ihr folgte, ihre Stützpunkte, und die anderen folgen
 dieser; Rückgängig stellt alles wieder her. Eine Leitung, die einer in den Kabelkanälen
-folgt, nimmt dieselben Kanäle. *Ab hier folgen* und *Bis hier folgen* im Kontextmenü lassen
+folgt, nimmt dieselben Kanäle. *… ab hier folgen* und *… bis hier folgen* im Kontextmenü lassen
 eine Verlegung nur auf einem Teil ihres Wegs neben der anderen laufen. Die beiden Stellen
 sind Stützpunkte, die sich verschieben lassen wie die übrigen; sie liegen dort, wo ihnen
 die andere Verlegung am nächsten kommt, auch wenn diese anders verlegt wird. Stützpunkte
-davor und danach sind ihre eigenen. Einer auf dem Stück neben der anderen Verlegung
-beendet das Folgen: Sie behält ihren Weg als Stützpunkte. Eine Leitung oder ein Kabel
+davor und danach sind ihre eigenen.
+
+Eine Verlegung kann mehreren anderen nacheinander folgen oder derselben mehrmals: *Ab hier
+einer anderen Verlegung folgen…* und *Bis hier einer anderen Verlegung folgen…* erwarten
+einen Klick auf die andere Verlegung, dort, wo diese zu ihr hinübergeht oder sie verlässt.
+Was zwischen zwei solchen Abschnitten liegt, verlegt die Automatik, oder es läuft von Hand
+durch Stützpunkte, die dort gesetzt werden. Ein Stützpunkt auf einem Abschnitt neben einer
+anderen Verlegung beendet das Folgen nur auf diesem Abschnitt: Sie behält ihren Weg als
+Stützpunkte. *… hier nicht folgen* übergibt diesen Abschnitt der Automatik, *Nicht mehr
+folgen* macht aus dem ganzen Weg Stützpunkte. Eine Leitung oder ein Kabel
 zur Tür kann einer anderen Verlegung auf der Tür folgen, im Schrank oder beides.
 
 Befehle: `add_control_point` und `move_control_point` nehmen `face` (und `z`, wie weit
 der Punkt von ihr abgehoben ist) oder `duct` und `side`, `add_control_point` auch `before` und `slant`;
-`set_route_slant` ändert ein Teilstück, `follow_route` legt eine Verlegung neben ihren
-`leader`, auf dem ganzen Weg oder ab `from` und bis `to` (eigene Stützpunkte davor und danach bleiben), und löst sie ohne diese Angaben. `show_route` zeigt Ecke für Ecke, wie eine Verlegung
+`set_route_slant` ändert ein Teilstück, `set_route_automatic` übergibt eines der Automatik
+oder nimmt es zurück, `follow_route` legt eine Verlegung neben ihren
+`leader`, auf dem ganzen Weg oder ab `from` und bis `to` (eigene Stützpunkte davor und danach bleiben), mit `also`
+als weiteren Abschnitt zu denen, denen sie schon folgt, und löst sie ohne diese Angaben. `show_route` zeigt Ecke für Ecke, wie eine Verlegung
 läuft, dazu die Flächen und Kabelkanäle, auf denen ihre Punkte liegen können;
 `lay_route` verlegt sie in einem Schritt durch eine Liste von `points`, mit `followers`
 daneben, auf dem Raster der Stützpunkte, außer mit `exact`. Jeder dieser Befehle

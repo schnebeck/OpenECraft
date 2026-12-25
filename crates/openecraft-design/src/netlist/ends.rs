@@ -123,9 +123,7 @@ pub fn align_routes(prj: &mut Project) {
             turn_route(&mut prj.layout, turned, key);
         }
         // Also of a route that has no data of its own but is followed by others.
-        for c in prj.layout.controls.iter_mut().filter(|c| c.follow.as_ref().is_some_and(|f| *f == *turned)) {
-            c.follow = Some(key.as_str().into());
-        }
+        prj.layout.controls.iter_mut().flat_map(|c| c.leaders_mut()).filter(|f| **f == *turned).for_each(|f| *f = key.as_str().into());
     }
 }
 
@@ -143,9 +141,7 @@ fn turn_route(layout: &mut crate::model::Layout, before: &str, after: &str) {
         c.key = after.into();
         c.turn();
     }
-    for c in layout.controls.iter_mut().filter(|c| c.follow.as_ref().is_some_and(|f| *f == before)) {
-        c.follow = Some(after.into());
-    }
+    layout.controls.iter_mut().flat_map(|c| c.leaders_mut()).filter(|f| **f == *before).for_each(|f| *f = after.into());
     if let Some(l) = layout.laying.remove(before) {
         layout.laying.insert(after.into(), l);
     }

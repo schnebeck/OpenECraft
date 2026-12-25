@@ -133,10 +133,11 @@ pub fn components(prj: &Project, jobs: &[Job]) -> (Vec<u64>, Vec<u64>) {
     }
     // A route is laid with the one it follows.
     for c in layout.controls.iter() {
-        let Some(f) = &c.follow else { continue };
         let first = |key: &str| jobs.iter().find(|j| j.key == key).and_then(|j| ends(j).first().copied());
-        if let (Some(a), Some(b)) = (first(&c.key), first(f)) {
-            join(&mut parent, a, b);
+        for f in c.leaders() {
+            if let (Some(a), Some(b)) = (first(&c.key), first(f)) {
+                join(&mut parent, a, b);
+            }
         }
     }
     // One that follows a route that is gone may follow another one in its place.
@@ -144,9 +145,10 @@ pub fn components(prj: &Project, jobs: &[Job]) -> (Vec<u64>, Vec<u64>) {
         let first: HashMap<&str, usize> = jobs.iter().filter_map(|j| Some((j.key.as_str(), ends(j).first().copied()?))).collect();
         let known: BTreeSet<&str> = jobs.iter().map(|j| j.key.as_str()).collect();
         for (key, hand) in super::manual::hands(layout, &|k| known.contains(k)) {
-            let leader = hand.leader.as_deref().and_then(|l| first.get(l));
-            if let (Some(&a), Some(&b)) = (first.get(key.as_str()), leader) {
-                join(&mut parent, a, b);
+            for l in &hand.beside {
+                if let (Some(&a), Some(&b)) = (first.get(key.as_str()), first.get(l.leader.as_str())) {
+                    join(&mut parent, a, b);
+                }
             }
         }
     }
@@ -185,7 +187,7 @@ fn view(prj: &Project, k: u64, of_enclosure: &[u64], keys: &BTreeSet<&str>) -> P
     let mut led: BTreeSet<String> = keys.iter().map(|k| k.to_string()).collect();
     loop {
         let before = led.len();
-        let more: Vec<String> = prj.layout.controls.iter().filter(|c| led.contains(c.key.as_str())).filter_map(|c| c.follow.as_ref()).map(|f| f.to_string()).collect();
+        let more: Vec<String> = prj.layout.controls.iter().filter(|c| led.contains(c.key.as_str())).flat_map(|c| c.leaders()).map(|f| f.to_string()).collect();
         led.extend(more);
         if led.len() == before {
             break;

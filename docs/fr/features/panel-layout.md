@@ -1769,6 +1769,12 @@ d'abord dessus), puis cliquez sur les surfaces où il passe.
   le routage automatique pose ce seul tronçon, il est dessiné en orange et signalé ; un
   point de passage qui est dans quelque chose ou trop près d'une extrémité du parcours
   est omis et signalé.
+- **À la main et automatique dans un même parcours :** avec *Espace de montage ›
+  Cheminement › Tronçon automatique* (aussi dans le menu contextuel), le routage
+  automatique pose le tronçon entre deux points de passage, par les goulottes là où il y en
+  a, et reprend la main sur chaque tronçon réglé ainsi. À la main avant et après, aussi
+  souvent qu'il le faut, dans l'armoire et sur la porte. Une ligne en tirets marque ces
+  tronçons tant que le parcours est sélectionné.
 - **Rayons :** du point de passage sélectionné partent des rayons le long des axes de
   l'enveloppe. Près de l'un d'eux, le pointeur est capté et le point se déplace
   exactement le long de cet axe, dans la vue 3D aussi en s'éloignant de la surface.
@@ -1793,18 +1799,28 @@ l'accompagne. Un parcours peut en suivre un qui en suit lui-même un autre, mais
 cercle. Quand le parcours suivi est supprimé,
 le premier de ceux qui le suivaient reprend ses points de passage et les autres suivent
 celui-ci ; annuler rétablit tout. Un fil qui en suit un dans les goulottes prend les
-mêmes goulottes. *Suivre à partir d'ici* et *Suivre jusqu'ici* dans le menu contextuel ne
+mêmes goulottes. *Suivre … à partir d'ici* et *Suivre … jusqu'ici* dans le menu contextuel ne
 font passer un parcours à côté de l'autre que sur une partie de son chemin. Ces deux
 endroits sont des points de passage que l'on déplace comme les autres ; ils se trouvent là
 où l'autre parcours en passe le plus près, même quand il est posé autrement. Les points de
-passage placés avant et après sont les siens. Un point placé sur le tronçon à côté de
-l'autre parcours met fin au suivi : il garde son chemin sous forme de points de passage. Un
+passage placés avant et après sont les siens.
+
+Un parcours peut en suivre plusieurs autres l'un après l'autre, ou le même plusieurs fois :
+*Suivre un autre parcours à partir d'ici…* et *Suivre un autre parcours jusqu'ici…*
+attendent un clic sur l'autre parcours, là où celui-ci le rejoint ou le quitte. Ce qui se
+trouve entre deux de ces parties est posé automatiquement, ou à la main par des points de
+passage placés là. Un point placé sur une partie à côté d'un autre parcours ne met fin au
+suivi que sur cette partie : il garde son chemin sous forme de points de passage. *Ne pas
+suivre … ici* confie cette partie au routage automatique, *Ne plus suivre* transforme tout
+le chemin en points de passage. Un
 fil ou un câble vers la porte peut en suivre un autre sur la porte, dans l'armoire ou les deux.
 
 Commandes : `add_control_point` et `move_control_point` acceptent `face` (et `z`, de
 combien le point en est écarté) ou `duct` et `side`, `add_control_point` aussi `before` et `slant` ;
-`set_route_slant` change un tronçon, `follow_route` pose un parcours à côté de son
-`leader`, sur tout son chemin ou de `from` à `to` (ses propres points de passage avant et après restent), et, sans ces indications, l'en détache. `show_route` montre coin par coin comment passe un
+`set_route_slant` change un tronçon, `set_route_automatic` en confie un au routage
+automatique ou le reprend, `follow_route` pose un parcours à côté de son
+`leader`, sur tout son chemin ou de `from` à `to` (ses propres points de passage avant et après restent), avec `also`
+comme partie de plus à côté de ceux qu'il suit déjà, et, sans ces indications, l'en détache. `show_route` montre coin par coin comment passe un
 parcours, avec les faces et les goulottes où ses points peuvent se trouver ; `lay_route`
 le pose en une étape par une liste de `points`, avec des `followers` à côté, sur la grille
 des points de passage sauf avec `exact`. Chacune de ces commandes répond avec la `route`

@@ -1,8 +1,13 @@
 use super::*;
 use crate::model::panel::{MountingPlane, PanelItem};
 
+/// The route it follows all its way.
+fn leader(h: &Hand) -> Option<&str> {
+    h.beside.first().map(|f| f.leader.as_str())
+}
+
 fn point(x: f32, slant: bool) -> ControlPoint {
-    ControlPoint { enclosure: 1, at: [x, 0.0, 0.0], on: Some(Surface::Face(Face::Plate)), slant, joint: None }
+    ControlPoint { enclosure: 1, at: [x, 0.0, 0.0], on: Some(Surface::Face(Face::Plate)), slant, ..Default::default() }
 }
 
 fn led(key: &str, xs: &[f32], follow: Option<&str>) -> RouteControl {
@@ -31,17 +36,17 @@ fn cabinet() -> Project {
 fn the_first_follower_takes_over_the_points_of_a_route_that_is_gone() {
     let l = layout(vec![led("-A", &[1.0, 2.0], None), led("-B", &[9.0], Some("-A")), led("-C", &[], Some("-A")), led("-D", &[], Some("-C"))]);
     let all = hands(&l, &|_| true);
-    assert_eq!((all["-B"].leader.as_deref(), all["-C"].leader.as_deref(), all["-D"].leader.as_deref()), (Some("-A"), Some("-A"), Some("-C")));
+    assert_eq!((leader(&all["-B"]), leader(&all["-C"]), leader(&all["-D"])), (Some("-A"), Some("-A"), Some("-C")));
     // -A is deleted: its points lead -B, the others follow -B.
     let left = hands(&l, &|k| k != "-A");
-    assert_eq!((xs(&left["-B"]), left["-B"].inherited, left["-B"].leader.clone()), (vec![1.0, 2.0], true, None));
-    assert_eq!((left["-C"].leader.as_deref(), left["-D"].leader.as_deref()), (Some("-B"), Some("-C")));
+    assert_eq!((xs(&left["-B"]), left["-B"].inherited, leader(&left["-B"])), (vec![1.0, 2.0], true, None));
+    assert_eq!((leader(&left["-C"]), leader(&left["-D"])), (Some("-B"), Some("-C")));
     // With no points of -A left: those -B kept for it.
     let l = layout(vec![led("-B", &[9.0], Some("-A"))]);
     assert_eq!(xs(&hands(&l, &|k| k != "-A")["-B"]), vec![9.0]);
     // -C gone in the middle: -D follows the one -C followed.
     let l = layout(vec![led("-A", &[1.0], None), led("-C", &[], Some("-A")), led("-D", &[], Some("-C"))]);
-    assert_eq!(hands(&l, &|k| k != "-C")["-D"].leader.as_deref(), Some("-A"));
+    assert_eq!(hands(&l, &|k| k != "-C")["-D"].beside.first().map(|f| f.leader.as_str()), Some("-A"));
 }
 
 #[test]
@@ -49,7 +54,7 @@ fn routes_that_follow_each_other_in_a_circle_are_led_by_their_own_points() {
     let l = layout(vec![led("-A", &[1.0], Some("-B")), led("-B", &[2.0], Some("-A"))]);
     let h = hands(&l, &|_| true);
     // One of them is let go, the other one still follows it.
-    let free: Vec<&String> = h.iter().filter(|(_, h)| h.leader.is_none()).map(|(k, _)| k).collect();
+    let free: Vec<&String> = h.iter().filter(|(_, h)| h.beside.is_empty()).map(|(k, _)| k).collect();
     assert_eq!(free.len(), 1, "{h:?}");
 }
 
@@ -99,7 +104,7 @@ fn a_point_goes_with_the_duct_and_is_gone_with_it() {
 }
 
 fn point_in(prj: &Project, at: V3) -> ControlPoint {
-    ControlPoint { enclosure: prj.layout.enclosures[0].id, at, on: Some(Surface::Face(Face::Plate)), slant: false, joint: None }
+    ControlPoint { enclosure: prj.layout.enclosures[0].id, at, on: Some(Surface::Face(Face::Plate)), ..Default::default() }
 }
 
 #[test]
@@ -271,9 +276,9 @@ fn laid_in(prj: &Project, ends: [V3; 2], leave: [V3; 2], straight: f32, half: f3
     let mut space = Space::build(prj, &[0], &panel::positions(&prj.layout), &rules);
     let req = Request { kind: RouteKind::Wire, class: Default::default(), ignore: &[200], at: ends, leave, out: [0.0; 2], straight: [0.0, straight], area: 9.6, turn: radius, half, avoid: &[] };
     space.keep_ways_out(ends[0], ends[1], &req);
-    let stops: Vec<Stop> = stops.iter().enumerate().map(|(number, at)| Stop { number, at: *at, slant: false, joint: None }).collect();
+    let stops: Vec<Stop> = stops.iter().enumerate().map(|(number, at)| Stop { number, at: *at, slant: false, auto: false }).collect();
     let others: Vec<Laid> = beside.iter().map(|b| Laid { points: b.line.clone(), half: b.half }).collect();
-    Laying { space: &space, req: &req, radius, rules: &rules, others: &others }.best_through(ends[0], ends[1], &stops, false, beside).unwrap()
+    Laying { space: &space, req: &req, radius, rules: &rules, others: &others }.best_through(ends[0], ends[1], &stops, [false; 2], beside.map_or(&[], std::slice::from_ref)).unwrap()
 }
 
 /// From a slot to a terminal beside it: where the bend has no room for its radius behind the
@@ -303,10 +308,10 @@ fn a_wire_runs_straight_through_the_duct_to_a_slot_beside_its_terminal() {
 fn a_wire_joins_the_one_it_follows_in_the_duct() {
     let line = [[472.0, 446.0, 68.0], [472.0, 420.0, 68.0], [470.0, 396.0, 68.0], [536.0, 396.0, 69.0], [624.0, 396.0, 70.0], [624.0, 101.0, 70.0], [597.0, 101.0, 70.0], [467.0, 100.0, 70.0]];
     for (half, leave) in [(1.0, [0.0; 3]), (1.25, [0.0; 3]), (1.25, [0.0, 0.0, 1.0]), (1.5, [0.0, 0.0, 1.0]), (2.0, [0.0; 3])] {
-        let beside = Beside { line: line.to_vec(), half, before: 0, from: None, to: None };
+        let beside = Beside { number: 0, line: line.to_vec(), half, before: 0, from: None, to: None, auto: [false; 2] };
         let (l, r) = laid_beside([[68.0, 483.0, 168.0], [467.0, 100.0, 90.0]], [[0.0, 0.0, 1.0], leave], 0.0, half, 8.0 * half, &[], Some(&beside));
         let points = &l.way.points;
-        assert!(l.beside && r == 8.0 * half, "{half}: {l:?}");
+        assert!(l.beside == [0] && r == 8.0 * half, "{half}: {l:?}");
         let first = points.iter().position(|q| q[0] > 318.0 && q[1] > 384.0 && q[1] < 415.0).unwrap();
         assert!(points[first..].iter().all(|q| q[1] < 416.0), "{half}: {points:?}");
         assert!(points.windows(3).all(|p| angle(sub(p[1], p[0]), sub(p[2], p[1])) < 2.36), "{half}: {points:?}");
@@ -380,4 +385,89 @@ fn a_wire_runs_straight_out_of_the_end_of_a_duct() {
     let (l, _) = laid([[304.0, 396.0, 60.0], [110.0, 660.0, 330.0]], [[0.0; 3]; 2], 0.0, 1.5, 11.8, &stops);
     let bend = l.way.points.iter().find(|q| q[0] < 70.0).unwrap();
     assert!((bend[0] - 4.0).abs() < 0.1 && (bend[1] - 592.0).abs() < 0.1, "{:?}", l.way.points);
+}
+
+#[test]
+fn a_way_that_comes_by_a_point_twice_is_there_the_first_time() {
+    // Down 3 mm beside the point, round and back across it.
+    let line = [[3.0, 0.0, 0.0], [3.0, 100.0, 0.0], [80.0, 100.0, 0.0], [80.0, 40.0, 0.0], [-50.0, 40.0, 0.0]];
+    let q = [0.0, 40.0, 0.0];
+    assert!((first_near(&line, q, BESIDE_REACH) - 40.0).abs() < 0.01);
+    assert!((first_near(&line, q, 1.0) - 317.0).abs() < 0.01);
+}
+
+/// A route with these joints (`<` it goes over to another one, `>` it leaves it, `.` its own
+/// point) at x = 0, 100, 200, … that runs beside the routes named, in this order.
+fn joined(marks: &str, routes: &[&str]) -> RouteControl {
+    let points = marks.chars().enumerate().map(|(n, m)| ControlPoint { joint: match m { '<' => Some(Joint::From), '>' => Some(Joint::To), _ => None }, ..point(100.0 * n as f32, false) });
+    let mut leaders = routes.iter().map(|r| (*r).into());
+    RouteControl { key: "-F".into(), points: points.collect(), follow: leaders.next(), further: leaders.collect(), ..Default::default() }
+}
+
+/// Its marks and what it runs beside.
+fn marks(c: &RouteControl) -> (String, Vec<String>) {
+    let marks = c.points.iter().map(|p| match p.joint { Some(Joint::From) => '<', Some(Joint::To) => '>', None => '.' });
+    (marks.collect(), c.beside().iter().map(|b| b.route.to_string()).collect())
+}
+
+fn is(marks: &str, routes: &[&str]) -> (String, Vec<String>) {
+    (marks.to_string(), routes.iter().map(|r| r.to_string()).collect())
+}
+
+#[test]
+fn a_stretch_taken_out_leaves_the_ones_beside_it() {
+    let out = |all: &str, routes: &[&str], index: usize| {
+        let mut c = joined(all, routes);
+        take_out(&mut c, index, Vec::new()).unwrap();
+        marks(&c)
+    };
+    assert_eq!(out("<><>", &["-A", "-B"], 3), is("<>", &["-A"]));
+    // -B begins where -A ends: that stays the end of -A, or becomes the begin of -B.
+    assert_eq!(out("<>>", &["-A", "-B"], 2), is("<>", &["-A"]));
+    assert_eq!(out("<>>", &["-A", "-B"], 1), is("<>", &["-B"]));
+    assert_eq!(out(">>", &["-A", "-B"], 1), is(">", &["-A"]));
+    // -A ends where -B begins.
+    assert_eq!(out("<<>", &["-A", "-B"], 1), is("<>", &["-B"]));
+    assert_eq!(out("<<>", &["-A", "-B"], 2), is("<>", &["-A"]));
+    // Its own control points before the next one stay.
+    assert_eq!(out("<.<>", &["-A", "-B"], 1), is(".<>", &["-B"]));
+}
+
+#[test]
+fn a_stretch_that_is_not_ended_goes_on_to_the_own_points() {
+    let c = joined("<.<>", &["-A", "-B"]);
+    assert_eq!((0..5).map(|i| section_at(&c, i)).collect::<Vec<_>>(), [None, Some(0), None, Some(1), None]);
+    let c = joined("<>.>", &["-A", "-B"]);
+    assert_eq!((0..5).map(|i| section_at(&c, i)).collect::<Vec<_>>(), [None, Some(0), None, Some(1), None]);
+    let hand = Hand { points: joined("<.<>", &["-A", "-B"]).points, beside: follows(&joined("<.<>", &["-A", "-B"])), slant_end: false, auto_end: false, inherited: false };
+    let stops: Vec<Stop> = hand.points.iter().enumerate().map(|(number, p)| Stop { number, at: p.at, slant: false, auto: false }).collect();
+    let lead = Laid { points: vec![[0.0; 3], [500.0, 0.0, 0.0]], half: 1.0 };
+    let a = Beside::of(&lead, &hand, 0, &stops, [false; 2]).unwrap();
+    assert_eq!((a.from, a.to, a.before), (Some([0.0; 3]), None, 1), "beside -A before its own point");
+    let b = Beside::of(&lead, &hand, 1, &stops, [false; 2]).unwrap();
+    assert_eq!((b.from, b.to, b.before), (Some([200.0, 0.0, 0.0]), Some([300.0, 0.0, 0.0]), 4));
+}
+
+#[test]
+fn a_follower_of_one_of_two_parallel_wires_comes_after_what_it_follows() {
+    let l = layout(vec![led("-A", &[1.0], None), led("-B", &[2.0], None), joined("<><>", &["-A", "-B"])]);
+    let h = hands(&l, &|_| true);
+    assert_eq!(order(&["-F", "-A", "-A", "-B"], &h).iter().map(|i| ["-F", "-A", "-A", "-B"][*i]).collect::<Vec<_>>().iter().rposition(|k| *k == "-F"), Some(3));
+}
+
+/// The way of a route that stops following another one: along the wall of a duct, inside or
+/// beside it, it does not go through one of its slots, across the wall it does.
+#[test]
+fn a_way_along_the_wall_of_a_duct_is_kept_there() {
+    let prj = cabinet();
+    let e = &prj.layout.enclosures[0];
+    let at = |v: [f32; 3]| add(panel::face_point(e, Face::Plate, v), panel::positions(&prj.layout)[0]);
+    let slot = 20.0 + slot_near(400.0, 180.0);
+    for (x, y) in [(slot + 5.0, 343.0), (slot, 343.0), (slot + 5.0, 297.0), (slot + 5.0, 337.7), (slot - 5.0, 302.3)] {
+        let q = at([x, y, 40.0]);
+        let p = passing(&prj, 0, q, 1.5);
+        assert_eq!(p.on, Some(Surface::Face(Face::Plate)), "{x} {y}");
+        assert!(dist(shown_at(&prj, &p, 1.5).unwrap(), q) < 0.1, "{p:?}");
+    }
+    assert!(matches!(passing(&prj, 0, at([slot, 339.0, 40.0]), 1.5).on, Some(Surface::Duct(_, 1))));
 }

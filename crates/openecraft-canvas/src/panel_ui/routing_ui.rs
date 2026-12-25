@@ -473,8 +473,8 @@ pub(super) struct Handle {
     pub pending: bool,
     /// The arrow keys move it.
     pub selected: bool,
-    /// The route goes over to the one it follows there, or leaves it.
-    pub joint: Option<Joint>,
+    /// The route goes over to another one there, or leaves it: that one, as shown.
+    pub joint: Option<(Joint, String)>,
 }
 
 /// The leaf of the door the control point lies on.
@@ -586,12 +586,18 @@ pub(super) fn draw_handle(painter: &egui::Painter, s: Pos2, h: &Handle) {
     let color = if h.ok { wire_highlight() } else { crate::style::error() };
     let fill = if h.moving || h.selected { color } else { Color32::WHITE };
     painter.circle(s, crate::env::grip_size() * 0.8, fill, Stroke::new(2.0, color));
-    let number = match h.joint {
+    let number = match &h.joint {
         None => (h.index + 1).to_string(),
-        Some(Joint::From) => tr_fmt!("{} · follows from here", h.index + 1),
-        Some(Joint::To) => tr_fmt!("{} · follows up to here", h.index + 1),
+        Some((Joint::From, leader)) => tr_fmt!("{} · follows {} from here", h.index + 1, leader),
+        Some((Joint::To, leader)) => tr_fmt!("{} · follows {} up to here", h.index + 1, leader),
     };
-    painter.text(s + egui::vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, number, egui::FontId::proportional(11.0), color);
+    let text = painter.layout_no_wrap(number, egui::FontId::proportional(11.0), color);
+    let place = egui::Align2::LEFT_BOTTOM.anchor_size(s + egui::vec2(8.0, -8.0), text.size());
+    // One that names another route stands clear of what is behind it.
+    if h.joint.is_some() {
+        painter.rect_filled(place.expand2(egui::vec2(4.0, 1.0)), 3.0, Color32::from_white_alpha(225));
+    }
+    painter.galley(place.min, text, color);
     if h.pending {
         let start = painter.ctx().input(|i| i.time) as f32 * 6.0;
         let arc: Vec<Pos2> = (0..=16).map(|k| start + k as f32 * 0.25).map(|a| s + 10.0 * egui::vec2(a.cos(), a.sin())).collect();
@@ -746,10 +752,6 @@ impl PanelUi {
                 }
             }
         }
-        let lineup = panel::lineup_of(&prj.layout, ei);
-        for h in self.control_handles(prj, an).into_iter().filter(|h| lineup.contains(&h.enclosure)) {
-            draw_handle(painter, face(&h.at), &h);
-        }
     }
 
     /// The routes drawn by [`Self::draw_routes_2d`] on the face shown: cables and tubes,
@@ -819,6 +821,11 @@ impl PanelUi {
         let missed = item.map(|i| i.missed.clone()).unwrap_or_default();
         let shown = passed.len() == c.points.len();
         let pending = self.control_pending(an, key);
+        let beside = c.beside();
+        let leader = |n: usize, j: Joint| {
+            let b = beside.iter().find(|b| if j == Joint::From { b.from == Some(n) } else { b.to == Some(n) });
+            b.map(|b| b.route.to_string()).map(|l| an.routing.item(&l).map_or(l, |i| i.label.clone())).unwrap_or_default()
+        };
         c.points
             .iter()
             .enumerate()
@@ -827,7 +834,7 @@ impl PanelUi {
                 let moved = self.control_drag.as_ref().filter(|d| d.key == key && d.index == index).map(|d| d.at);
                 let at = moved.or_else(|| (shown && !pending).then(|| passed[index])).or_else(|| routing3d::manual::shown_at(prj, p, half))?;
                 let selected = self.hand.marker == Some(index);
-                Some(Handle { index, at, enclosure, leaf: leaf_of(prj, p), ok: pending || (shown && !missed.contains(&index)), moving: moved.is_some(), pending, selected, joint: p.joint })
+                Some(Handle { index, at, enclosure, leaf: leaf_of(prj, p), ok: pending || (shown && !missed.contains(&index)), moving: moved.is_some(), pending, selected, joint: p.joint.map(|j| (j, leader(index, j))) })
             })
             .collect()
     }
@@ -902,8 +909,9 @@ impl PanelUi {
         self.status = match &it.control_error {
             Some(e) => e.clone(),
             None if it.follows.is_some() => {
-                let leader = it.follows.as_ref().and_then(|l| an.routing.item(l)).map(|l| l.label.clone()).unwrap_or_default();
-                tr_fmt!("{} {} runs beside {}: {} mm", it.kind.title(), it.label, leader, format!("{:.0}", it.length))
+                let mut leaders: Vec<String> = it.leaders().filter_map(|l| an.routing.item(l)).map(|l| l.label.clone()).collect();
+                leaders.dedup();
+                tr_fmt!("{} {} runs beside {}: {} mm", it.kind.title(), it.label, leaders.join(", "), format!("{:.0}", it.length))
             }
             None if !it.controls.is_empty() => tr_fmt!("{} {} is led through its control points: {} mm", it.kind.title(), it.label, format!("{:.0}", it.length)),
             None => return,

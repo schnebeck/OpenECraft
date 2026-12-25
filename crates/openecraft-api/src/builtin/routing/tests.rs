@@ -194,6 +194,7 @@ fn the_routing_commands_make_typed_steps_that_undo() {
     c.step("add_control_point", json!({ "key": "-W1", "enclosure": "+CAB1", "face": "plate", "x": 300, "y": 690 }));
     c.step("move_control_point", json!({ "key": "-W1", "index": 2, "enclosure": "+CAB1", "face": "plate", "x": 280, "y": 690 }));
     c.step("set_route_slant", json!({ "key": "-W1", "index": 2 }));
+    c.step("set_route_automatic", json!({ "key": "-W1", "index": 2 }));
     c.step("remove_control_point", json!({ "key": "-W1" }));
     c.step("lay_route", json!({ "key": "-Q1:2|-K1:1", "points": [{ "x": 300, "y": 460 }] }));
     c.step("remove_control_point", json!({ "key": "-Q1:2|-K1:1" }));
@@ -692,6 +693,27 @@ fn a_route_that_follows_from_a_place_on_keeps_its_points_before_it() {
     // All its way beside it: led by none of its own.
     let all = run(&mut s, "follow_route", json!({ "key": f, "leader": l })).unwrap();
     assert!(joints(&all).iter().all(Value::is_null) && all["follows"] == json!(l));
+}
+
+#[test]
+fn a_route_follows_two_others_with_a_stretch_of_the_automatic_routing_between() {
+    let mut s = demo();
+    let (a, b, f) = ("-T1:M|-K1:A2", "-Q1:21|-K1:14", "-F1:2|-T1:L");
+    run(&mut s, "lay_route", json!({ "key": a, "points": [{ "x": 250, "y": 290 }, { "x": 250, "y": 480 }] })).unwrap();
+    run(&mut s, "lay_route", json!({ "key": b, "points": [{ "x": 330, "y": 60 }, { "x": 330, "y": 240 }] })).unwrap();
+    run(&mut s, "follow_route", json!({ "key": f, "leader": a, "also": true, "from": { "x": 250, "y": 460 }, "to": { "x": 250, "y": 320 } })).unwrap();
+    // Both places are needed for one more.
+    assert!(run(&mut s, "follow_route", json!({ "key": f, "leader": b, "also": true, "from": { "x": 330, "y": 220 } })).is_err());
+    let out = run(&mut s, "follow_route", json!({ "key": f, "leader": b, "also": true, "from": { "x": 330, "y": 220 }, "to": { "x": 330, "y": 90 } })).unwrap();
+    assert_eq!((&out["route"]["follows"], &out["route"]["also_follows"]), (&json!(a), &json!([b])), "{out}");
+    let points = out["control_points"].as_array().unwrap();
+    assert_eq!(points.iter().map(|p| p["beside"].as_str().unwrap()).collect::<Vec<_>>(), [a, a, b, b]);
+    assert_eq!(points.iter().map(|p| p["automatic"] == json!(true)).collect::<Vec<_>>(), [false, false, true, false]);
+    assert!(run(&mut s, "show_route", json!({ "key": b })).unwrap()["followers"] == json!([f]));
+    // By hand between them instead.
+    let out = run(&mut s, "set_route_automatic", json!({ "key": f, "index": 3, "automatic": false })).unwrap();
+    assert!(out["control_points"][2]["automatic"].is_null() && out["route"]["problem"].is_null(), "{out}");
+    assert!(run(&mut s, "set_route_automatic", json!({ "key": f, "index": 9 })).is_err());
 }
 
 #[test]

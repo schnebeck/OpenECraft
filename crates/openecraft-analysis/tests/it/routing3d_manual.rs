@@ -11,7 +11,7 @@ const FIRST: &str = "-K1:4|-X1:2";
 const SECOND: &str = "-K1:6|-X1:3";
 
 fn plate(prj: &Project, x: f32, y: f32) -> ControlPoint {
-    ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [x, y, 0.0], on: Some(Surface::Face(Face::Plate)), slant: false, joint: None }
+    ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [x, y, 0.0], on: Some(Surface::Face(Face::Plate)), ..Default::default() }
 }
 
 fn lay(prj: &mut Project, key: &str, points: &[(f32, f32)]) {
@@ -28,7 +28,7 @@ fn lay(prj: &mut Project, key: &str, points: &[(f32, f32)]) {
 fn a_slot_goes_along_from_where_it_was_when_the_device_began_to_move() {
     let mut prj = demo_project();
     let duct = prj.layout.enclosures[0].items.iter().find(|i| i.kind == panel::ItemKind::Duct && i.w > i.h && i.y > 400.0).unwrap().clone();
-    let slot = |x: f32| ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [manual::slot_near(duct.w, x), 30.0, 0.0], on: Some(Surface::Duct(duct.id, 0)), slant: false, joint: None };
+    let slot = |x: f32| ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [manual::slot_near(duct.w, x), 30.0, 0.0], on: Some(Surface::Duct(duct.id, 0)), ..Default::default() };
     let points = [slot(80.0), slot(280.0)];
     let an = Analysis::build(&prj);
     manual::lay(&mut prj, &an.routing, LEAD, points.to_vec(), false).unwrap();
@@ -61,7 +61,7 @@ fn a_slot_beside_a_connection_point_is_beside_it_after_the_device_was_moved() {
         panel::device_points(prj, item).into_iter().find(|p| p.pin == "2").unwrap().pos[0] - duct.x
     };
     let step = panel::duct_fingers(duct.w).1;
-    let slot = |x: f32| ControlPoint { enclosure: e.id, at: [manual::slot_near(duct.w, x), 30.0, 0.0], on: Some(Surface::Duct(duct.id, 0)), slant: false, joint: None };
+    let slot = |x: f32| ControlPoint { enclosure: e.id, at: [manual::slot_near(duct.w, x), 30.0, 0.0], on: Some(Surface::Duct(duct.id, 0)), ..Default::default() };
     let put = |prj: &mut Project, x: f32| prj.layout.enclosures[0].items.iter_mut().find(|i| i.tag == "-K1").unwrap().x = x;
     let an = Analysis::build(&prj);
     for start in 0..13 {
@@ -271,7 +271,7 @@ fn a_hose_in_a_room_is_led_over_its_wall() {
     let (mut prj, r, _) = crate::routing3d_room::pump_room();
     let an = Analysis::build(&prj);
     let key = an.routing.items.iter().find(|i| i.kind == RouteKind::Tube && !i.key.contains("-QM1")).unwrap().key.clone();
-    let on = |x: f32, y: f32| ControlPoint { enclosure: prj.layout.enclosures[r].id, at: [x, y, 0.0], on: Some(Surface::Face(Face::Wall(1))), slant: false, joint: None };
+    let on = |x: f32, y: f32| ControlPoint { enclosure: prj.layout.enclosures[r].id, at: [x, y, 0.0], on: Some(Surface::Face(Face::Wall(1))), ..Default::default() };
     let points = [on(1300.0, 700.0), on(2100.0, 700.0)];
     for (n, p) in points.into_iter().enumerate() {
         manual::insert(&mut prj, &an.routing, &key, n, p).unwrap();
@@ -307,7 +307,7 @@ fn the_cores_of_a_cable_go_to_each_of_two_devices_at_its_end() {
     assert_eq!((w.ends[end].tag.as_str(), w.ends[end].apart.clone()), ("-X1", vec!["-X2:PE".to_string()]));
     assert_eq!(told(&an, "its cores to -X2:PE are not laid. Strip its sheath"), 1, "{:?}", an.routing.problems);
     // Stripped, each core runs to its own device.
-    let mark = ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [100.0, 755.0, 40.0], on: None, slant: false, joint: None };
+    let mark = ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [100.0, 755.0, 40.0], on: None, ..Default::default() };
     manual::strip(&mut prj, &an.routing, "-W1", end, Some(mark)).unwrap();
     let an = Analysis::build(&prj);
     let mut to: Vec<&str> = an.routing.items.iter().filter(|i| i.core.is_some() && i.routed()).map(|i| i.ends[1].tag.as_str()).collect();
@@ -352,7 +352,7 @@ fn a_core_to_a_device_that_is_not_placed_is_told_where_the_sheath_is_stripped() 
     let told = |an: &Analysis| an.routing.problems.iter().filter(|p| p.message.contains("are not laid")).map(|p| p.message.clone()).collect::<Vec<_>>();
     assert!(told(&an).is_empty(), "the check of the layout tells it: {:?}", told(&an));
     let end = usize::from(an.routing.item("-W1").unwrap().ends[1].tag == "-X1");
-    let mark = ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [100.0, 755.0, 40.0], on: None, slant: false, joint: None };
+    let mark = ControlPoint { enclosure: prj.layout.enclosures[0].id, at: [100.0, 755.0, 40.0], on: None, ..Default::default() };
     manual::strip(&mut prj, &an.routing, "-W1", end, Some(mark)).unwrap();
     let an = Analysis::build(&prj);
     assert!(told(&an).len() == 1 && told(&an)[0].contains("-X2:PE"), "{:?}", told(&an));
@@ -409,9 +409,9 @@ fn a_wire_follows_another_one_between_two_places_only() {
     let an = Analysis::build(&prj);
     let whole = beside(an.routing.item(FIRST).unwrap(), an.routing.item(LEAD).unwrap(), 12.0);
     let from = manual::joint_at(&prj, &an.routing, LEAD, an.routing.item(LEAD).unwrap().controls[0]).unwrap();
-    manual::join(&mut prj, &an.routing, FIRST, Joint::From, Some(from)).unwrap();
+    manual::join(&mut prj, &an.routing, FIRST, None, Joint::From, Some(from)).unwrap();
     let to = plate(&prj, 300.0, 470.0);
-    manual::join(&mut prj, &an.routing, FIRST, Joint::To, Some(to)).unwrap();
+    manual::join(&mut prj, &an.routing, FIRST, None, Joint::To, Some(to)).unwrap();
     let an = Analysis::build(&prj);
     // A point of its own after it leaves the other one.
     let own = plate(&prj, 340.0, 540.0);
@@ -435,7 +435,7 @@ fn a_wire_follows_another_one_between_two_places_only() {
     let mut alone = prj.clone();
     alone.layout.controls.retain(|c| c.key != LEAD);
     let kept = manual::hands(&alone.layout, &|k| k != LEAD).remove(FIRST).unwrap();
-    assert!(kept.leader.is_none() && kept.points.len() == 3);
+    assert!(kept.beside.is_empty() && kept.points.len() == 3);
     let mid = plate(&prj, 220.0, 450.0);
     manual::insert(&mut prj, &an.routing, FIRST, 1, mid).unwrap();
     let c = manual::control(&prj.layout, FIRST).unwrap();
@@ -446,10 +446,10 @@ fn a_wire_follows_another_one_between_two_places_only() {
 fn the_joints_of_a_route_go_with_it() {
     let mut prj = followed();
     let an = Analysis::build(&prj);
-    assert!(manual::join(&mut prj, &an.routing, LEAD, Joint::From, None).is_err(), "it follows none");
+    assert!(manual::join(&mut prj, &an.routing, LEAD, None, Joint::From, None).is_err(), "it follows none");
     let (a, b, own) = (plate(&prj, 200.0, 460.0), plate(&prj, 300.0, 500.0), plate(&prj, 100.0, 440.0));
-    manual::join(&mut prj, &an.routing, FIRST, Joint::To, Some(b)).unwrap();
-    manual::join(&mut prj, &an.routing, FIRST, Joint::From, Some(a)).unwrap();
+    manual::join(&mut prj, &an.routing, FIRST, None, Joint::To, Some(b)).unwrap();
+    manual::join(&mut prj, &an.routing, FIRST, None, Joint::From, Some(a)).unwrap();
     manual::insert(&mut prj, &an.routing, FIRST, 0, own).unwrap();
     let c = manual::control(&prj.layout, FIRST).unwrap().clone();
     assert_eq!(c.points.iter().map(|p| p.joint).collect::<Vec<_>>(), [None, Some(Joint::From), Some(Joint::To)]);
@@ -460,8 +460,8 @@ fn the_joints_of_a_route_go_with_it() {
     // Moved it stays what it is; without both it follows all its way again.
     manual::put(&mut prj, &an.routing, FIRST, 1, b).unwrap();
     assert_eq!(manual::control(&prj.layout, FIRST).unwrap().points[1].joint, Some(Joint::From));
-    manual::join(&mut prj, &an.routing, FIRST, Joint::From, None).unwrap();
-    manual::join(&mut prj, &an.routing, FIRST, Joint::To, None).unwrap();
+    manual::join(&mut prj, &an.routing, FIRST, None, Joint::From, None).unwrap();
+    manual::join(&mut prj, &an.routing, FIRST, None, Joint::To, None).unwrap();
     let c = manual::control(&prj.layout, FIRST).unwrap();
     assert!(c.points.is_empty() && c.follow.is_some());
 }
@@ -655,5 +655,253 @@ fn the_cores_of_a_cable_go_along_when_its_way_changes() {
     let (kept, fresh) = (db.analyse(&prj), Analysis::build(&prj));
     for k in &cores {
         assert_eq!(kept.routing.item(k).map(|i| &i.points), fresh.routing.item(k).map(|i| &i.points), "{k}");
+    }
+}
+
+/// The wires of [`beside_two`]: the last one runs beside the first ones, one after the other.
+const LOWER: &str = "-T1:M|-K1:A2";
+const UPPER: &str = "-Q1:21|-K1:14";
+const LONG: &str = "-F1:2|-T1:L";
+
+/// A wire beside two others laid by hand, each between two places, the automatic routing between.
+fn beside_two() -> Project {
+    let mut prj = demo_project();
+    lay(&mut prj, LOWER, &[(250.0, 290.0), (250.0, 480.0)]);
+    lay(&mut prj, UPPER, &[(330.0, 60.0), (330.0, 240.0)]);
+    for (leader, y) in [(LOWER, [460.0, 320.0]), (UPPER, [220.0, 90.0])] {
+        let an = Analysis::build(&prj);
+        let x = if leader == LOWER { 250.0 } else { 330.0 };
+        let ends = y.map(|y| plate(&prj, x, y));
+        manual::follow_between(&mut prj, &an.routing, &an.wiring, LONG, leader, ends).unwrap();
+    }
+    prj
+}
+
+fn sections(prj: &Project) -> Vec<(String, Option<usize>, Option<usize>)> {
+    manual::control(&prj.layout, LONG).unwrap().beside().into_iter().map(|b| (b.route.to_string(), b.from, b.to)).collect()
+}
+
+#[test]
+fn a_wire_follows_several_others_one_after_the_other() {
+    let prj = beside_two();
+    assert_eq!(sections(&prj), [(LOWER.to_string(), Some(0), Some(1)), (UPPER.to_string(), Some(2), Some(3))]);
+    let an = openecraft_analysis::checked_analysis(&prj);
+    let it = an.routing.item(LONG).unwrap();
+    assert_eq!((it.control_error.as_ref(), it.leaders().collect::<Vec<_>>()), (None, vec![LOWER, UPPER]));
+    assert!(it.missed.is_empty() && it.automatic.is_empty(), "{:?} {:?}", it.missed, it.automatic);
+    for leader in [LOWER, UPPER] {
+        assert!(beside(it, an.routing.item(leader).unwrap(), 12.0) > 0.12, "{leader}: {:?}", it.points);
+    }
+    // It goes along with each of them.
+    let mut moved = prj.clone();
+    let p = plate(&prj, 400.0, 60.0);
+    let q = plate(&prj, 400.0, 240.0);
+    manual::put(&mut moved, &an.routing, UPPER, 0, p).unwrap();
+    manual::put(&mut moved, &an.routing, UPPER, 1, q).unwrap();
+    let an = Analysis::build(&moved);
+    // (On the inside of its corners there, a lane farther away.)
+    assert!(beside(an.routing.item(LONG).unwrap(), an.routing.item(UPPER).unwrap(), 24.0) > 0.12);
+    // None can follow it.
+    assert!(manual::follow(&mut moved, &an.routing, &an.wiring, UPPER, LONG).is_err());
+    // Without one of them it still follows the other one.
+    moved.layout.controls.retain(|c| c.key != UPPER);
+    let h = manual::hands(&moved.layout, &|k| k != UPPER).remove(LONG).unwrap();
+    assert!(h.beside.len() == 1 && h.beside[0].leader == LOWER && h.points.len() == 4);
+}
+
+#[test]
+fn from_here_and_up_to_here_make_several_stretches_beside_others() {
+    let mut prj = demo_project();
+    lay(&mut prj, LOWER, &[(250.0, 290.0), (250.0, 480.0)]);
+    lay(&mut prj, UPPER, &[(330.0, 60.0), (330.0, 240.0)]);
+    // Told on the way of the route, each time as it runs then.
+    for (leader, joint, x, y) in [(Some(LOWER), Joint::From, 250.0, 460.0), (None, Joint::To, 250.0, 320.0), (Some(UPPER), Joint::From, 330.0, 220.0), (None, Joint::To, 330.0, 90.0)] {
+        let an = Analysis::build(&prj);
+        let on = manual::shown_at(&prj, &plate(&prj, x, y), 2.0).unwrap();
+        let at = grid::simplify(an.routing.item(LONG).unwrap().points.clone()).windows(2).flat_map(|s| (0..=100).map(move |k| [0, 1, 2].map(|a| s[0][a] + (s[1][a] - s[0][a]) * k as f32 / 100.0))).min_by(|a, b| dist(*a, on).total_cmp(&dist(*b, on))).unwrap();
+        manual::follow_from(&mut prj, &an.routing, &an.wiring, LONG, leader.map(|l| (l, on)), joint, at).unwrap();
+    }
+    let routes: Vec<String> = sections(&prj).into_iter().map(|s| s.0).collect();
+    assert_eq!(routes, [LOWER, UPPER], "{:?}", manual::control(&prj.layout, LONG));
+    let an = Analysis::build(&prj);
+    let it = an.routing.item(LONG).unwrap();
+    assert!(it.control_error.is_none() && it.missed.is_empty(), "{:?}", it.control_error);
+}
+
+#[test]
+fn a_point_on_one_of_several_stretches_ends_only_that_one() {
+    let mut prj = beside_two();
+    let an = Analysis::build(&prj);
+    let own = plate(&prj, 400.0, 150.0);
+    manual::insert(&mut prj, &an.routing, LONG, 3, own).unwrap();
+    assert_eq!(sections(&prj), [(LOWER.to_string(), Some(0), Some(1))]);
+    let mut prj = beside_two();
+    assert!(manual::unfollow(&mut prj, LONG, 1));
+    assert_eq!(sections(&prj), [(UPPER.to_string(), Some(0), Some(1))]);
+    let c = manual::control(&prj.layout, LONG).unwrap();
+    assert!(c.points[0].auto, "the automatic routing brings it there");
+}
+
+#[test]
+fn the_automatic_routing_lays_a_stretch_between_those_laid_by_hand() {
+    let mut prj = demo_project();
+    let points = [(300.0, 460.0), (480.0, 460.0), (480.0, 220.0), (300.0, 220.0)];
+    let laid = points.map(|(x, y)| plate(&prj, x, y)).to_vec();
+    let an = Analysis::build(&prj);
+    manual::lay(&mut prj, &an.routing, LONG, laid, false).unwrap();
+    for n in [1, 4] {
+        let an = Analysis::build(&prj);
+        manual::set_auto(&mut prj, &an.routing, LONG, n, true).unwrap();
+    }
+    let an = openecraft_analysis::checked_analysis(&prj);
+    let it = an.routing.item(LONG).unwrap();
+    assert!(it.control_error.is_none() && it.automatic.is_empty() && it.missed.is_empty(), "{:?}", it.control_error);
+    assert!(it.controls.iter().all(|q| passes(it, *q)), "{:?}", it.points);
+    assert_eq!(manual::asked_ways(&prj.layout, it).len(), 2);
+    // By hand again; the last one as the stretch to the end.
+    manual::set_auto(&mut prj, &an.routing, LONG, 4, false).unwrap();
+    let c = manual::control(&prj.layout, LONG).unwrap();
+    assert!(!c.auto_end && c.points[1].auto);
+    // One that follows it all its way has none of its own.
+    manual::follow(&mut prj, &an.routing, &an.wiring, LOWER, LONG).unwrap();
+    let an = Analysis::build(&prj);
+    assert!(an.routing.item(LOWER).unwrap().follows.is_some() && manual::asked_ways(&prj.layout, an.routing.item(LOWER).unwrap()).is_empty());
+}
+
+/// Where the way of the wire comes nearest to the place on the plate.
+fn on_way(prj: &Project, it: &RoutedItem, x: f32, y: f32) -> V3 {
+    let q = manual::shown_at(prj, &plate(prj, x, y), 2.0).unwrap();
+    let on = it.points.windows(2).flat_map(|s| (0..=100).map(move |k| [0, 1, 2].map(|a| s[0][a] + (s[1][a] - s[0][a]) * k as f32 / 100.0)));
+    on.min_by(|a, b| dist(*a, q).total_cmp(&dist(*b, q))).unwrap()
+}
+
+/// Without the point where it leaves the first one it goes from that one straight over to the
+/// second: what is changed on the one stretch leaves the other one as it is.
+#[test]
+fn two_stretches_that_share_a_point_are_changed_one_by_one() {
+    let at = |r: &str, from: Option<usize>, to: Option<usize>| (r.to_string(), from, to);
+    let mut shared = beside_two();
+    controls::remove_control(&mut shared, LONG, Some(1)).unwrap();
+    assert_eq!(sections(&shared), [at(LOWER, Some(0), Some(1)), at(UPPER, Some(1), Some(2))]);
+    let an = Analysis::build(&shared);
+    let it = an.routing.item(LONG).unwrap();
+    let here = on_way(&shared, it, 250.0, 400.0);
+    // Up to here.
+    let mut prj = shared.clone();
+    manual::follow_from(&mut prj, &an.routing, &an.wiring, LONG, None, Joint::To, here).unwrap();
+    assert_eq!(sections(&prj), [at(LOWER, Some(0), Some(1)), at(UPPER, Some(2), Some(3))]);
+    // Another one from here.
+    let mut prj = shared.clone();
+    manual::follow_from(&mut prj, &an.routing, &an.wiring, LONG, Some((LEAD, here)), Joint::From, here).unwrap();
+    assert_eq!(sections(&prj), [at(LOWER, Some(0), Some(1)), at(LEAD, Some(2), Some(3)), at(UPPER, Some(3), Some(4))]);
+    // Not here.
+    for (index, left) in [(1, UPPER), (2, LOWER)] {
+        let mut prj = shared.clone();
+        assert!(manual::unfollow(&mut prj, LONG, index));
+        assert_eq!(sections(&prj), [at(left, Some(0), Some(1))]);
+    }
+}
+
+#[test]
+fn a_joint_is_moved_on_the_stretch_beside_the_route_named() {
+    let mut prj = beside_two();
+    let an = Analysis::build(&prj);
+    let new = plate(&prj, 330.0, 200.0);
+    manual::join(&mut prj, &an.routing, LONG, Some(UPPER), Joint::From, Some(new)).unwrap();
+    let c = manual::control(&prj.layout, LONG).unwrap();
+    assert_eq!((c.points.iter().map(|p| p.at[1]).collect::<Vec<_>>(), sections(&prj).len()), (vec![460.0, 320.0, 200.0, 90.0], 2));
+}
+
+/// The stretch becomes control points then: the new one comes where it lies among them.
+#[test]
+fn a_point_set_on_one_of_several_stretches_lies_in_order_with_its_corners() {
+    let mut prj = demo_project();
+    lay(&mut prj, LOWER, &[(250.0, 290.0), (250.0, 360.0), (300.0, 360.0), (300.0, 480.0)]);
+    lay(&mut prj, UPPER, &[(330.0, 60.0), (330.0, 240.0)]);
+    for (leader, ends) in [(LOWER, [(300.0, 470.0), (250.0, 300.0)]), (UPPER, [(330.0, 220.0), (330.0, 90.0)])] {
+        let an = Analysis::build(&prj);
+        let ends = ends.map(|(x, y)| plate(&prj, x, y));
+        manual::follow_between(&mut prj, &an.routing, &an.wiring, LONG, leader, ends).unwrap();
+    }
+    let an = Analysis::build(&prj);
+    let new = plate(&prj, 256.0, 342.0);
+    let n = manual::insert(&mut prj, &an.routing, LONG, 1, new).unwrap();
+    let c = manual::control(&prj.layout, LONG).unwrap();
+    assert!(n > 1 && c.points[n].at == new.at, "{n}: {:?}", c.points);
+    let y = |n: usize| c.points[n].at[1];
+    assert!((0..n).all(|k| y(k) > 350.0) && y(n + 1) < 335.0, "{:?}", c.points);
+    assert_eq!(c.leaders().map(|l| l.to_string()).collect::<Vec<_>>(), [UPPER]);
+}
+
+#[test]
+fn a_point_of_its_own_after_a_stretch_that_is_not_ended_leads_no_way_back() {
+    let mut prj = beside_two();
+    let an = Analysis::build(&prj);
+    let own = plate(&prj, 290.0, 270.0);
+    manual::insert(&mut prj, &an.routing, LONG, 2, own).unwrap();
+    let with_end = Analysis::build(&prj).routing.item(LONG).unwrap().length;
+    controls::remove_control(&mut prj, LONG, Some(1)).unwrap();
+    let an = Analysis::build(&prj);
+    let it = an.routing.item(LONG).unwrap();
+    assert!(it.control_error.is_none() && it.length < 1.15 * with_end, "{:?} {} {with_end} {:?}", it.control_error, it.length, it.points);
+    for leader in [LOWER, UPPER] {
+        assert!(beside(it, an.routing.item(leader).unwrap(), 12.0) > 0.1, "{leader}: {:?}", it.points);
+    }
+}
+
+#[test]
+fn a_stretch_added_beside_another_route_takes_the_place_of_the_points_between() {
+    let mut prj = demo_project();
+    lay(&mut prj, LOWER, &[(250.0, 290.0), (250.0, 480.0)]);
+    lay(&mut prj, UPPER, &[(330.0, 60.0), (330.0, 240.0)]);
+    lay(&mut prj, LONG, &[(300.0, 460.0), (400.0, 460.0), (400.0, 150.0), (300.0, 60.0)]);
+    for (leader, ends) in [(LOWER, [(250.0, 470.0), (250.0, 420.0)]), (UPPER, [(330.0, 220.0), (330.0, 90.0)])] {
+        let an = Analysis::build(&prj);
+        let ends = ends.map(|(x, y)| plate(&prj, x, y));
+        manual::follow_between(&mut prj, &an.routing, &an.wiring, LONG, leader, ends).unwrap();
+    }
+    let ys: Vec<f32> = manual::control(&prj.layout, LONG).unwrap().points.iter().map(|p| p.at[1].round()).collect();
+    assert_eq!(ys, [470.0, 420.0, 460.0, 460.0, 220.0, 90.0, 60.0], "the one at 150 lay between");
+}
+
+#[test]
+fn no_two_stretches_run_beside_the_same_part_of_a_route() {
+    let mut prj = beside_two();
+    let an = Analysis::build(&prj);
+    let before = prj.layout.controls.clone();
+    for ends in [[360.0, 420.0], [420.0, 360.0], [470.0, 400.0]] {
+        let ends = ends.map(|y| plate(&prj, 250.0, y));
+        assert!(manual::follow_between(&mut prj, &an.routing, &an.wiring, LONG, LOWER, ends).is_err());
+    }
+    assert_eq!(prj.layout.controls, before);
+}
+
+#[test]
+fn a_stretch_beside_another_route_is_not_laid_automatically() {
+    let mut prj = beside_two();
+    let an = Analysis::build(&prj);
+    for (n, ok) in [(0, true), (1, false), (2, true), (3, false), (4, true)] {
+        assert_eq!(manual::set_auto(&mut prj, &an.routing, LONG, n, true).is_ok(), ok, "{n}");
+    }
+}
+
+#[test]
+fn a_route_that_stops_following_keeps_its_way_and_its_automatic_stretches() {
+    let mut one = demo_project();
+    lay(&mut one, LOWER, &[(250.0, 290.0), (250.0, 480.0)]);
+    lay(&mut one, LONG, &[(300.0, 150.0)]);
+    let an = Analysis::build(&one);
+    let ends = [460.0, 320.0].map(|y| plate(&one, 250.0, y));
+    manual::follow_between(&mut one, &an.routing, &an.wiring, LONG, LOWER, ends).unwrap();
+    for (mut prj, autos) in [(one, 0), (beside_two(), 1)] {
+        let an = Analysis::build(&prj);
+        assert!(manual::settle(&mut prj, &an.routing, LONG));
+        let c = manual::control(&prj.layout, LONG).unwrap();
+        assert!(c.follow.is_none() && c.further.is_empty() && c.points.iter().all(|p| p.joint.is_none()));
+        assert_eq!(c.points.iter().filter(|p| p.auto).count(), autos, "{:?}", c.points);
+        let after = Analysis::build(&prj);
+        let [a, b] = [&an, &after].map(|an| an.routing.item(LONG).unwrap());
+        // (It leaves the other one in right angles then, not at an angle.)
+        assert!(b.control_error.is_none() && (a.length - b.length).abs() < 0.07 * a.length, "{} {} {:?}", a.length, b.length, b.points);
     }
 }

@@ -3890,7 +3890,7 @@ fn the_cores_of_a_stripped_cable_are_drawn_in_their_colours() {
     let mut prj = openecraft_core::sample::demo_project();
     let an = Analysis::build(&prj);
     let e = prj.layout.enclosures[0].id;
-    let mark = openecraft_core::model::routing3d::ControlPoint { enclosure: e, at: [115.0, 712.5, 37.5], on: None, slant: false, joint: None };
+    let mark = openecraft_core::model::routing3d::ControlPoint { enclosure: e, at: [115.0, 712.5, 37.5], on: None, ..Default::default() };
     openecraft_core::routing3d::manual::strip(&mut prj, &an.routing, "-W1", 0, Some(mark)).unwrap();
     let an = Analysis::build(&prj);
     let ui = PanelUi { show_wires: true, ..Default::default() };

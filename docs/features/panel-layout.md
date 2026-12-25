@@ -1528,6 +1528,11 @@ first), then click the surfaces it passes.
   angle instead. Where a stretch finds no way like that, the automatic routing lays this
   stretch only, it is drawn in orange and the routing reports it; a control point that
   lies in something or too near an end of the route is left out and reported.
+- **By hand and automatic in one route:** with *Layout space › Routing › Automatic stretch*
+  (also in the context menu) the automatic routing lays the stretch between two control
+  points, through the cable ducts where there are some, and takes the route over again on
+  every stretch set like this. By hand before and after it, as often as needed, in the
+  cabinet and on the door. A dashed line marks these stretches while the route is selected.
 - **Rays:** from the control point selected rays go out along the axes of the enclosure.
   Near one of them the pointer is caught and the point moves exactly along this axis, in
   the 3D view also away from the surface.
@@ -1548,18 +1553,27 @@ other one is laid another way, it goes along. A route can follow one that follow
 another one itself, but not in a circle. When the route
 followed is deleted, the first of those that followed it takes over its control points
 and the others follow that one; undo brings everything back. A wire that follows one in
-the cable ducts takes the same ducts. *Follow from here* and *Follow up to here* in the
+the cable ducts takes the same ducts. *Follow … from here* and *Follow … up to here* in the
 context menu let a route run beside the other one on a part of its way only. The two places
 are control points that can be moved like the others; they lie where the other route comes
 nearest to them, also when it is laid another way. Control points added before and after
-them are its own. One added on the stretch beside the other route ends the following: it
-keeps its way as control points. A wire or cable to the door can follow another one along the
+them are its own.
+
+A route can follow several others one after the other, or the same one several times:
+*Follow another route from here…* and *Follow another route up to here…* ask for a click on
+the other route, where this one goes over to it or leaves it. What lies between two such
+parts is laid automatically, or by hand through control points added there. A control point
+added on a part beside another route ends the following on this part only: it keeps its way
+as control points. *Do not follow … here* hands this part to the automatic routing, *Stop
+following* turns the whole way into control points. A wire or cable to the door can follow another one along the
 door, in the cabinet or both.
 
 Commands: `add_control_point` and `move_control_point` take `face` (and `z`, how far the
 point is lifted off it) or `duct` and `side`, `add_control_point` also `before` and `slant`; `set_route_slant`
-changes a stretch, `follow_route` lays a route beside its `leader`, all its way or `from` and
-`to` a point (its own control points before and after stay), and without any of them stops it. `show_route` tells how one route runs, corner by corner, with the faces and cable
+changes a stretch, `set_route_automatic` hands one to the automatic routing or takes it
+back, `follow_route` lays a route beside its `leader`, all its way or `from` and
+`to` a point (its own control points before and after stay), with `also` as a further part
+beside the routes it follows already, and without any of them stops it. `show_route` tells how one route runs, corner by corner, with the faces and cable
 ducts its points can lie on; `lay_route` lays it through a list of `points` in one step,
 with `followers` beside it, on the control point grid unless `exact`. Each of these
 commands answers with the `route` that came out: its length and way, `missed_points`,
